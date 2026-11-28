@@ -3474,15 +3474,16 @@ function tickCloud(dt){
     if(!a||a.staged)return;
     if(a.cleanStart>0)a.cleanStart=Math.max(0,a.cleanStart-dt);
     if(a.down){spend("downtime",TIER[a.tier].drain*dt);S.err-=TIER[a.tier].sla*dt;return;} // failed cutover: offline in the cloud
-    if(a.out){spend("downtime",TIER[a.tier].drain*dt);S.err-=TIER[a.tier].sla*dt;return;} // burned out: an outage, restored like one on-prem
-    if(a.fire>0){
+    /* A fire and a burnout don't stop anything else: a breach on the same app keeps draining security and spreading, and
+       a leak keeps growing while it burns. Burning out leaves the breach and the leak where they were (a burned-out
+       app's leak waits until it's back up). */
+    if(a.out){spend("downtime",TIER[a.tier].drain*dt);S.err-=TIER[a.tier].sla*dt;} // burned out: an outage, restored like one on-prem
+    else if(a.fire>0&&!freezeActive()){
       // a cloud fire (from an escalation) grows slower than one on-prem and never spreads: a smaller blast radius
-      if(freezeActive())return;
       a.fire+=6*CLOUD_FIRE*dt*Math.pow(0.8,lvl("suppress"));spend("fires",0.35*dt);
-      if(a.fire>=100){sfx("offline");a.fire=0;a.out=true;a.downT=S.time;a.prog=0;a.leakOn=false;a.leak=0;spend("fires",5);S.ss.lost++;
+      if(a.fire>=100){sfx("offline");a.fire=0;a.out=true;a.downT=S.time;a.prog=0;spend("fires",5);S.ss.lost++;
         toast(a.tier==="gold"?`💀 ${a.name} (gold) burned out in the cloud. RED ALERT.`:`💀 ${a.name} burned out in the cloud. Hold E on it to bring it back up.`);
         fl(SLOTS[i],"OFFLINE",C.danger);clipEv("offline");}
-      return;
     }
     if(a.breach){
       // a breach stays until contained, drains security, and spreads to one neighbor at a time
@@ -3490,6 +3491,7 @@ function tickCloud(dt){
       if(a.spreadT<=0){a.spreadT=spreadTime();const n=cloudNeighbors(i).filter(j=>S.cloud[j]&&!S.cloud[j].staged&&!S.cloud[j].breach&&!S.cloud[j].down);if(n.length)breach(pick(n),a.name,i);}
       return;
     }
+    if(a.out)return;
     // drift: an unpatched cloud app gets riskier over time (up to 2x after ~3 min). Auto-patching keeps it fresh.
     if(S.upgrades.autopatch)a.age=0;else a.age=(a.age||0)+dt;
     if(!a.leakOn){if(a.grace>0){a.grace-=dt;return;}if(!S.tut&&Math.random()<lc*driftMult(a)*(a.cleanStart>0?0.5:1)*dt){a.leakOn=true;a.leak=4;a.tfT=0;clipEv("leak");}return;}

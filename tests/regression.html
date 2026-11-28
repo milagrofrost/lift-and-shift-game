@@ -691,6 +691,22 @@ test("cloud escalations: the fire grows slower than on-prem, never spreads, burn
   G.keys.fix = false;
   check(!c.out, "holding E didn't bring it back");
 });
+test("cloud fires are no cover: a breach keeps draining and spreading while its app burns and after it burns out; a leak keeps growing", () => {
+  const {S, c, c2} = cloudSetup(); S.racks = S.racks.map(() => null);
+  S.cloud[5] = null; S.cloud[1] = c2; // a neighbour for the breach to reach
+  c.breach = true; c.spreadT = 3; c.fire = 20; S.security = 100;
+  G.tickCloud(1);
+  check(S.security < 100 && near(c.spreadT, 2, 1e-6) && c.fire > 20, `burning and breached: sec ${S.security} spread ${c.spreadT} fire ${c.fire}`);
+  for (let k = 0; k < 400 && !c.out; k++) G.tickCloud(0.1);
+  check(c.out && c.breach, `burning out fixed the breach (out ${c.out} breach ${c.breach})`);
+  check(c2.breach, "the breach didn't spread while its app burned");
+  const s0 = S.security; G.tickCloud(1); check(S.security < s0, "a burned-out breached app stopped draining security");
+  // a leaking app on fire: the leak keeps growing, and burning out leaves it
+  const d = cloudSetup(); d.S.racks = d.S.racks.map(() => null); d.c.leakOn = true; d.c.leak = 10; d.c.fire = 20;
+  G.tickCloud(1); check(d.c.leak > 10, `the leak froze while burning (${d.c.leak})`);
+  for (let k = 0; k < 400 && !d.c.out; k++) G.tickCloud(0.1);
+  check(d.c.out && d.c.leakOn && d.c.leak > 10 || d.c.breach, `burning out wiped the leak (leakOn ${d.c.leakOn} leak ${d.c.leak})`);
+});
 test("afterparty: an AI agent you own keeps working the client's queues", () => {
   const S = fresh(); S.ss.human = 1; S.ss.acts = 1; S.upgrades.agent = 1; G.spawnAgent();
   const rs = S.racks.filter(Boolean); S.cloud[0] = rs[0]; S.racks = S.racks.map(() => null); S.wave = []; G.setMode("play"); G.finishEngagement();
