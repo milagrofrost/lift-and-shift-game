@@ -40,7 +40,8 @@ export const SCENES = [
     hint: {key: /^Hold Space: roll back  ·  Hold E: retry \d+%$/, touch: /^Hold ROLLBACK: roll back  ·  Hold RETRY \d+%$/}},
   {name: '08-red-alert', build: `const S = fresh(); const a = S.racks.find(a => a && a.tier === 'gold') || S.racks[known(S)]; a.tier = 'gold'; a.down = true;
     stand(S, {x: 480, y: 280}); tick();`, mode: 'play', alert: true},
-  {name: '09-pause', build: `fresh(); G.togglePause();`, mode: 'paused'},
+  {name: '09-pause', build: `fresh(); G.NAG.force = false; G.togglePause();`, mode: 'paused'},
+  {name: '09b-premium-nag', build: `fresh(); G.NAG.force = true; G.togglePause(); G.NAG.force = false; document.querySelector('[data-act=premium]').click();`, mode: 'paused'},
   {name: '10-review', build: `const S = fresh(); S.time = 95; S.ss.human = 1; S.ss.acts = 1; const r = S.racks.find(a => a); S.ss.up = {fire: S.errMax * 0.34}; S.ss.upWho = {fire: {[r.name]: S.errMax * 0.34}}; S.ss.esc = 3; S.ss.why = {esc: 1.5, audit: 1}; S.ss.audits = 1; S.ss.sec = {audit: 4}; G.finishEngagement();`, mode: 'review'},
   {name: '11-debug', build: `const S = fresh(); S.racks[known(S)].fire = 30; S.tk = [{age: 0}, {age: 0}]; G.setLogLv(3);
     stand(S, {x: 480, y: 120}); for (let k = 0; k < 5; k++) G.update(0.05);`, mode: 'play'},
@@ -86,7 +87,7 @@ export async function buildScene(page, scene) {
       overlayOpen: !ov.hidden, overlayScroll: ov.hidden ? 0 : ov.scrollTop + (ov.firstElementChild ? ov.firstElementChild.scrollTop : 0),
       scrollW: document.documentElement.scrollWidth, innerW: innerWidth, innerH: innerHeight,
       card: ov.hidden || !ov.firstElementChild ? null : (r => ({top: r.top, bottom: innerHeight - r.bottom, left: r.left, right: innerWidth - r.right}))(ov.firstElementChild.getBoundingClientRect()),
-      wins: ['devterm', 'gitamp', 'packetdrop', 'statuspage', 'wiresnark', 'grifana'].map(id => document.getElementById(id)).filter(e => e && !e.hidden && !(document.fullscreenElement === e))
+      wins: ['devterm', 'gitamp', 'packetdrop', 'statuspage', 'wiresnark', 'grifana', 'nag'].map(id => document.getElementById(id)).filter(e => e && !e.hidden && !(document.fullscreenElement === e))
         .map(e => { const r = e.getBoundingClientRect(); return {id: e.id, left: r.left, right: innerWidth - r.right, top: r.top, bottom: innerHeight - r.bottom}; })};
   })()`);
 }
