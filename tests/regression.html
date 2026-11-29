@@ -2133,12 +2133,17 @@ test("Premium Plus Pro X: about 1 pause in 5 shows the offer, its nag won't stay
     const esc = new W.KeyboardEvent("keydown", {key: "Escape", code: "Escape", bubbles: true});
     nag.querySelector('[data-nag="buy"]').focus(); nag.querySelector('[data-nag="buy"]').dispatchEvent(esc);
     check(nag.hidden && G.mode === "paused", "Esc in the nag should close it, not unpause");
-    G.nagShow(true); nag.querySelector('[data-nag="buy"]').click();
-    check(/charged \$0\.00/.test(nag.textContent) && NAG.t, "Subscribe should charge nothing and schedule the lapse");
-    W.clearTimeout(NAG.t); NAG.state = "ask"; G.nagShow(true);
-    const tip = nag.querySelector('a[href*="github.com/sponsors/"]');
-    check(tip && tip.target === "_blank" && /noopener/.test(tip.rel), "the nag should link the real Tip jar (GitHub Sponsors) in a new tab");
+    G.nagShow(true);
+    // Subscribe is the Tip jar: a real link to GitHub Sponsors, opening a new tab and saying so; the nag's only link
+    const sub = nag.querySelector('[data-nag="buy"]');
+    check(sub && sub.tagName === "A" && /github\.com\/sponsors\//.test(sub.href) && sub.target === "_blank" && /noopener/.test(sub.rel), "Subscribe should be the Tip jar link, opening in a new tab");
+    check(/↗/.test(sub.textContent) && /new tab/.test(sub.getAttribute("aria-label")) && /new tab/.test(nag.textContent), "Subscribe doesn't say it opens a new tab");
     check(nag.querySelectorAll("a").length === 1, "the Tip jar should be the nag's only link");
+    sub.addEventListener("click", e => e.preventDefault(), {once: true}); sub.click(); // the test doesn't open the tab
+    check(/considering/.test(nag.textContent) && !NAG.t && W.document.activeElement === nag.querySelector('[data-nag="later"]'), "Subscribe should thank you for considering it");
+    nag.querySelector('[data-nag="later"]').click(); W.clearTimeout(NAG.t); G.nagShow(true);
+    check(/subscription has expired/.test(nag.textContent), "after Subscribe the nag should come back saying your subscription expired");
+    W.clearTimeout(NAG.t); G.nagShow(true); check(!/expired/.test(nag.querySelector("h3").textContent), "the expiry should only be said once");
     // honor system: a pretend check, then it believes you and thanks you instead, still coming back
     const st = W.setTimeout; let later = null; W.setTimeout = (fn, ms) => { later = fn; return st(() => {}, 0); };
     try { nag.querySelector('[data-nag="sponsor"]').click(); } finally { W.setTimeout = st; }
