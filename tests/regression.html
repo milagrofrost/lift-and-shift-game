@@ -33,7 +33,7 @@ const NAMES = ("encRun,decRun,careerSave,careerSaved,careerDrop,careerResume,car
   "K,keyHint,TOUCH,fixWord,grabWord,setSilentPlay,silentBtn,HAS_SESSION,AU,toastsCover,FIX_WORDS,rollbackTarget,tickEscalation,cancelDeadCopies,useFreeze,startFreeze,freezeActive,liveCopy,slotUnder,rackUnder,RACKS,SLOTS,DESK," +
   "SELFTEST,loadIn,LOADIN,moverBot,mkBot,tickChatbots,spawnChatbots,tickTemp,devRun,devSet,DEV,keys,uptimeRegen,uptimeCap,tickManager,musicHeat,tickHazards,stick,stickVector,wantMood,SONG_SETS,MOODS,SONGS,DONUT_SET,NIGHT_SET,setMood,advanceBar,songPos,songStep,moodGain,MOOD_GAIN,curChord,agentOdds,agentFixOdds,agentPick,tickAgent,AGENT_LV,AGENT_FOUNDATIONS,BK,restoresForRun,setDifficulty,RESTORE_TIME,BACKUP_EVERY,backupTick,bkPoints,logEv,beginRestore,tickRestore,devShow,devClose,showEnd,resign,shareFacts,sharePostText,shareLink,shareAct,SHARE,SHARE_NETS,SHARE_URL,shareCode,TITLES,verdict,carnageRows,notMyProblem,tickUsers,tickShouts,RANKS,HUMAN_LINES,financeExtension,finishEngagement,doFix,spawnManager,canBuy,discoverTime,ticketLimit,rollCredits,creditsDone,CREDITS,ALERT_SLOW,slowDepth,doorOpen,doorCross,spawnTemp,SFX,AU,EMAIL,outsourced,skilledShare,OUTSOURCE_FROM,START_GRACE,toolkitHtml,show,ROUTINE,cleanAvatar,setAvatar,titleScreen,LEARN,learnMore,aboutAuthor,AUTHOR_LINKS,hideTip,creditsOld,clipTwin,clipEv,clipReset,tickClip,CLIP_LINES,CLIP_SHOP,clipMood,CLIP_SVG,TUT,tutorial,TUTOR,tutTick,tutAck,tutGrabOK,tutDone,buy,review,INBOX,handsOn,hud,fl,buildPrompt,logLv,LOG_LEVELS,logLevelBtn,togglePause,draw,drawDebug,audio,mDrum,MUS,DBG_LOG,CHEATER,devLog,devClose,PANEL,pipeJob,jammed,tickPipeline,sendToPipeline,fixTarget,unjam,jamUnder,laneY,pipeX,PIPE_FIX,PIPE_BREAK_LO,PIPE_BREAK_HI,patchBot,tickJamAlarm,JAM_BUZZ_FIRST,JAM_BUZZ_EVERY," +
   "spawnVendor,tickVendor,tickSwag,tossSwag,venDealCost,venFirst,venNext,venOn,isVendor,VENDORS,VEN_HOLD,VEN_DEMO,VEN_LIFE,SWAG_E,SWAG_STUN,READERS,licCost," +
-  "D2,GA,SP,WS,GF,warroom,warLayout,WAR_WINS,TIPJAR,TJ,tjShow,tjTick,tjHide,hateJar,hjRead,hjIssue,HATE_ITEMS,HATE_FEE,HATE_REPO,NAG,nagShow,nagEvery,shakeOff,shakeRate,SHAKE_STICK,SHAKE_PX,stickJerk,SHAKE_MAX,SHAKE_WIN,SHAKE_SLOW,SHAKE_FAST,SHAKE_BONUS,SHAKE_LINES,SHAKE_BYE,vpLeave,hunting,spawnHunter,infected,CLONE_MAX,FORK_COST,spawnAgent,ciOffered,ciLeft,ciLockable,CI_NEW,salary,salaryText,tickSpecials,client,lvl,revealApp,unplugMiner,isMiner,MINER_TIME,MINER_ODDS,downCount,grabTarget,tickMinerCha,AP,afterOn,startAfterparty,tickAfterparty,drawAfterparty,apSummary,ticketLimit,spawnAgent,escTarget,CLOUD_ESC,tickAgent,CLOUD_FIRE,onPremApps,tickCloud,downCount,engagementReady,rollbackTarget,doFix,tickEscalation,discoOn,songSet,review,show,finishEngagement").split(",");
+  "D2,GA,SP,WS,GF,warroom,warLayout,WAR_WINS,TIPJAR,TJ,tjShow,tjTick,tjHide,hateJar,hjRead,hjIssue,HATE_ITEMS,HATE_FEE,HATE_REPO,NAG,nagShow,nagEvery,premiumAd,setSponsor,NAG_KEY,shakeOff,shakeRate,SHAKE_STICK,SHAKE_PX,stickJerk,SHAKE_MAX,SHAKE_WIN,SHAKE_SLOW,SHAKE_FAST,SHAKE_BONUS,SHAKE_LINES,SHAKE_BYE,vpLeave,hunting,spawnHunter,infected,CLONE_MAX,FORK_COST,spawnAgent,ciOffered,ciLeft,ciLockable,CI_NEW,salary,salaryText,tickSpecials,client,lvl,revealApp,unplugMiner,isMiner,MINER_TIME,MINER_ODDS,downCount,grabTarget,tickMinerCha,AP,afterOn,startAfterparty,tickAfterparty,drawAfterparty,apSummary,ticketLimit,spawnAgent,escTarget,CLOUD_ESC,tickAgent,CLOUD_FIRE,onPremApps,tickCloud,downCount,engagementReady,rollbackTarget,doFix,tickEscalation,discoOn,songSet,review,show,finishEngagement").split(",");
 const EXPOSE = 'window.__G={get S(){return S},get mode(){return mode},get LOGLV(){return LOGLV},setLogLv:v=>{LOGLV=v},setMode:m=>{mode=m},' +
   NAMES.map(n => `${n}:(typeof ${n}!=="undefined"?${n}:undefined)`).join(",") + '};newRun();titleScreen();';
 
@@ -2107,6 +2107,7 @@ test("the hate jar bills the author: its invoice adds up and Send opens a pre-fi
 });
 test("Premium Plus Pro X: about 1 pause in 5 shows the offer, its nag won't stay closed, never traps play, and never touches S or Math.random", () => {
   const S = fresh(), d = W.document, nag = d.getElementById("nag"), NAG = G.NAG, random = W.Math.random;
+  const wasSponsor = W.localStorage.getItem(G.NAG_KEY) === "1"; G.setSponsor(false); // the tester's own honor-system answer comes back afterwards
   let calls = 0; W.Math.random = () => { calls++; return random(); };
   const was = NAG.force; G.togglePause(); G.togglePause(); // the page's first play() can add a Friday toast
   const snap = JSON.stringify(S);
@@ -2134,12 +2135,27 @@ test("Premium Plus Pro X: about 1 pause in 5 shows the offer, its nag won't stay
     check(nag.hidden && G.mode === "paused", "Esc in the nag should close it, not unpause");
     G.nagShow(true); nag.querySelector('[data-nag="buy"]').click();
     check(/charged \$0\.00/.test(nag.textContent) && NAG.t, "Subscribe should charge nothing and schedule the lapse");
-    W.clearTimeout(NAG.t);
+    W.clearTimeout(NAG.t); NAG.state = "ask"; G.nagShow(true);
+    const tip = nag.querySelector('a[href*="github.com/sponsors/"]');
+    check(tip && tip.target === "_blank" && /noopener/.test(tip.rel), "the nag should link the real Tip jar (GitHub Sponsors) in a new tab");
+    check(nag.querySelectorAll("a").length === 1, "the Tip jar should be the nag's only link");
+    // honor system: a pretend check, then it believes you and thanks you instead, still coming back
+    const st = W.setTimeout; let later = null; W.setTimeout = (fn, ms) => { later = fn; return st(() => {}, 0); };
+    try { nag.querySelector('[data-nag="sponsor"]').click(); } finally { W.setTimeout = st; }
+    const saved = () => W.localStorage.getItem(G.NAG_KEY);
+    check(/Verifying your sponsorship/.test(nag.textContent) && saved() === null, "I already sponsor you should start a pretend check, not believe you at once");
+    later(); check(saved() === "1" && /Verified/.test(nag.textContent), "after the check it should believe you, saved on this device");
+    check(!nag.querySelector('[data-nag="buy"]'), "a sponsor still got asked to subscribe");
+    nag.querySelector('[data-nag="later"]').click(); W.clearTimeout(NAG.t); G.nagShow(true);
+    check(!nag.hidden && /thank-you #/.test(nag.textContent) && !nag.querySelector('[data-nag="buy"]'), "a sponsor's nag should come back, as thanks");
+    check(/Sponsor Edition/.test(G.premiumAd()), "a sponsor's pause menu offer should be the Sponsor Edition");
+    nag.querySelector('[data-nag="unsponsor"]').click();
+    check(saved() === null && nag.querySelector('[data-nag="buy"]') && /Get Lift/.test(G.premiumAd()), "Actually, I'm not a sponsor should forget it and go back to selling");
     G.togglePause(); check(G.mode === "play" && nag.hidden && !NAG.t, "unpausing should hide the nag and cancel its return");
     G.nagShow(true); check(nag.hidden, "the nag showed outside the pause menu");
     check(JSON.stringify(S) === snap, "the offer or its nag changed the run");
     check(calls === 0, `the offer used Math.random ${calls} times`);
-  } finally { W.Math.random = random; NAG.force = was; G.newRun(); }
+  } finally { W.Math.random = random; NAG.force = was; G.setSponsor(wasSponsor); G.newRun(); }
 });
 test("Gitamp: the terminal opens it, it plays any song, AUTO follows the game's mood, and Stop hands the music back", () => {
   const GA = G.GA; check(GA, "assets/gitamp.js didn't load, so GA is null");

@@ -556,6 +556,7 @@ blockquote cite{display:block;font-style:normal;color:var(--muted);font-size:12p
 .nag-body li::before{content:"✓ ";color:var(--ok);font-weight:700}
 .nag-price{color:var(--amber);font-family:var(--f-display);font-weight:700}
 .nag-small{font-size:12px;color:var(--muted)}
+.nag-body a{color:var(--leak);font-weight:600}
 .nag-body .row{gap:10px;margin-top:4px}
 .share{display:grid;grid-template-columns:minmax(150px,240px) 1fr;gap:14px;align-items:start}
 .share canvas{width:100%;height:auto;aspect-ratio:1/1;touch-action:auto;border-radius:8px;border:1px solid var(--line);display:block}
@@ -6701,29 +6702,47 @@ function nagEvery(){
     return `${num(nagInt(b[1],b[2]),b[0])}, ${num(nagInt(b[4],b[5]),b[3])}`;}
   const u=nagPick([["day",1,90],["week",1,26],["month",1,30],["year",1,9],["fortnight",2,13],["hour",2,200],["minute",37,90],["decade",1,3]]);
   return pl(nagInt(u[1],u[2]),u[0]);}
-function premiumAd(){const on=NAG.force!=null?NAG.force:nagRand()<NAG_ODDS;
-  return on?`<div class="premium-ad"><button class="btn ghost sm" data-act="premium">✨ Get Lift &amp; Shift Premium Plus Pro X</button><span>Limited-time offer. All time is limited.</span></div>`:"";}
+/* Sponsors, on the honor system: the game can't know who sponsors (no sign-in), so "I already sponsor you" takes your
+   word for it after a pretend check. It's saved on this device only (NAG_KEY, like the theme: never in S, report links
+   or share images), and from then on the nag thanks you instead of selling to you. It still won't go away. */
+const NAG_KEY="liftshift-sponsor",NAG_VERIFY=2500,TIP_URL=AUTHOR_LINKS.find(l=>l[3]==="tipjar")[2];
+let SPONSOR=(()=>{try{return localStorage.getItem(NAG_KEY)==="1";}catch(e){return false;}})();
+function setSponsor(on){SPONSOR=!!on;try{if(SPONSOR)localStorage.setItem(NAG_KEY,"1");else localStorage.removeItem(NAG_KEY);}catch(e){}return SPONSOR;}
+const NAG_THANKS=["Thank you for sponsoring","Thank you again","Still grateful","Just checking in to say thanks","Gentle reminder: thank you","Friendly reminder: you're great","We noticed you closed this. Thanks anyway"];
+function premiumAd(){const on=NAG.force!=null?NAG.force:nagRand()<NAG_ODDS;if(!on)return "";
+  return SPONSOR?`<div class="premium-ad"><button class="btn ghost sm" data-act="premium">💖 Lift &amp; Shift Premium Plus Pro X: Sponsor Edition</button><span>Your support has been noticed. Repeatedly.</span></div>`
+    :`<div class="premium-ad"><button class="btn ghost sm" data-act="premium">✨ Get Lift &amp; Shift Premium Plus Pro X</button><span>Limited-time offer. All time is limited.</span></div>`;}
 function nagRender(){
-  const n=$("nag"),ask=NAG.state!=="paid",expired=NAG.state==="expired";
-  const title=expired?"Your subscription has expired":NAG.state==="paid"?"Thank you!":NAG_TITLES[(NAG.n-1)%NAG_TITLES.length];
-  const perks=NAG_PERKS.map(p=>`<li>${esc(p[(NAG.n-1)%p.length])}</li>`).join("");
-  n.innerHTML=`<div class="nag-bar"><span id="nag-t">📦 Lift &amp; Shift Premium Plus Pro X</span><button class="nag-x" type="button" data-nag="later" aria-label="Close (it will be back)" title="Close (it will be back)">×</button></div>
-  <div class="nag-body"><h3>${title}</h3>${ask?`
+  const n=$("nag"),st=NAG.state,expired=st==="expired",i=NAG.n-1;
+  const perks=NAG_PERKS.map(p=>`<li>${esc(p[i%p.length])}</li>`).join("");
+  const tip=`<a href="${TIP_URL}" target="_blank" rel="noopener">❤️ Tip jar</a>`,later=`<button class="btn ghost sm" type="button" data-nag="later">`;
+  const body=st==="paid"?`<h3>Thank you!</h3>
+    <p>You now own Lift &amp; Shift Premium Plus Pro X. It does nothing. You were charged $0.00, because there's nothing to charge and nowhere to send it.</p>
+    <p class="nag-price">Renews every ${NAG.every}, starting now.</p>
+    <div class="row"><button class="btn sm" type="button" data-nag="later">You're welcome</button></div>`
+  :st==="verify"?`<h3>Verifying your sponsorship…</h3>
+    <p>Checking with GitHub. (We're not. We have no way to. We'll take your word for it.)</p>`
+  :SPONSOR?`<h3>${st==="verified"?"Verified. Thank you!":NAG_THANKS[i%NAG_THANKS.length]}</h3>
+    <p>You sponsor Lift &amp; Shift (according to you, and we believe you). Premium Plus Pro X is already yours. It still does nothing, but now it does nothing gratefully.</p>
+    <p>Your Sponsor Edition includes:</p><ul>${perks}<li>Being thanked every ${NAG.every}</li></ul>
+    <p class="nag-small">This is thank-you #${NAG.n}. It will keep thanking you. Feeling generous again? The ${tip} is still there.</p>
+    <div class="row">${later}You're welcome</button><button class="btn ghost sm" type="button" data-nag="unsponsor">Actually, I'm not a sponsor</button></div>`
+  :`<h3>${expired?"Your subscription has expired":NAG_TITLES[i%NAG_TITLES.length]}</h3>
     <p>${expired?"It lapsed a moment ago, as they do. We've already picked a new billing period for you.":`Your 40-day free trial ended <b>${NAG.days.toLocaleString("en-US")}</b> days ago.`} You can keep playing forever: nothing is locked, and nothing ever will be.</p>
     <p>Premium Plus Pro X includes:</p><ul>${perks}</ul>
     <p class="nag-price">${esc(NAG.price)} · billed every ${NAG.every}</p>
-    <p class="nag-small">You'd pay purely out of the kindness of your heart. (It's a joke: nothing is sold and no money moves.)</p>
-    <div class="row"><button class="btn sm" type="button" data-nag="buy">Subscribe</button><button class="btn ghost sm" type="button" data-nag="later">${NAG_LATER[(NAG.n-1)%NAG_LATER.length]}</button></div>`:`
-    <p>You now own Lift &amp; Shift Premium Plus Pro X. It does nothing. You were charged $0.00, because there's nothing to charge and nowhere to send it.</p>
-    <p class="nag-price">Renews every ${NAG.every}, starting now.</p>
-    <div class="row"><button class="btn sm" type="button" data-nag="later">You're welcome</button></div>`}</div>`;}
+    <p class="nag-small">You'd pay purely out of the kindness of your heart. (It's a joke: Subscribe charges nothing.) If you'd like to give something real, there's a ${tip} (GitHub Sponsors, one-time, no strings).</p>
+    <div class="row"><button class="btn sm" type="button" data-nag="buy">Subscribe</button>${later}${NAG_LATER[i%NAG_LATER.length]}</button><button class="btn ghost sm" type="button" data-nag="sponsor">I already sponsor you</button></div>`;
+  n.innerHTML=`<div class="nag-bar"><span id="nag-t">📦 Lift &amp; Shift Premium Plus Pro X</span><button class="nag-x" type="button" data-nag="later" aria-label="Close (it will be back)" title="Close (it will be back)">×</button></div>
+  <div class="nag-body">${body}</div>`;}
 // shows it (only while paused): a new showing is a few days further past the trial, at a new price and billing period
 function nagShow(focus){
   clearTimeout(NAG.t);NAG.t=0;const n=$("nag");if(!n||mode!=="paused")return;
-  NAG.n++;NAG.days=NAG.days?NAG.days+nagInt(1,9):nagInt(300,4000);NAG.every=nagEvery();NAG.price=nagPick(NAG_PRICES);if(NAG.state!=="expired")NAG.state="ask";
+  NAG.n++;NAG.days=NAG.days?NAG.days+nagInt(1,9):nagInt(300,4000);NAG.every=nagEvery();NAG.price=nagPick(NAG_PRICES);if(NAG.state!=="expired"&&NAG.state!=="verified")NAG.state="ask";
   nagRender();n.style.setProperty("--nagoff",`${((NAG.n-1)%5)*14}px`);n.hidden=false;n.classList.remove("pop");void n.offsetWidth;n.classList.add("pop");
-  if(focus)n.querySelector("[data-nag=buy]").focus({preventScroll:true});
-  dbgLog(1,`license: Premium Plus Pro X trial expired ${NAG.days} days ago (nag #${NAG.n}, billed every ${NAG.every})`);}
+  if(focus)nagFocus();
+  dbgLog(1,SPONSOR?`license: sponsor (self-reported). Thanking them anyway (nag #${NAG.n})`:`license: Premium Plus Pro X trial expired ${NAG.days} days ago (nag #${NAG.n}, billed every ${NAG.every})`);}
+function nagFocus(){const b=$("nag").querySelector(".nag-body .btn");if(b)b.focus({preventScroll:true});}
 // back is where focus goes when it closes with focus inside: the pause menu's offer, else its first button
 function nagHide(back){
   clearTimeout(NAG.t);NAG.t=0;const n=$("nag");if(!n||n.hidden)return;
@@ -6736,7 +6755,15 @@ function nagBuy(){
   dbgLog(2,`billing: charged $0.00 for Premium Plus Pro X. Renews every ${NAG.every}.`);
   NAG.t=setTimeout(()=>{NAG.t=0;const n=$("nag");if(mode!=="paused"||!n||n.hidden)return;
     const f=n.contains(document.activeElement);NAG.state="expired";nagShow(f);dbgLog(1,"billing: Premium Plus Pro X subscription expired");},NAG_LAPSE);}
-$("nag").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.nag==="buy")nagBuy();else if(b.dataset.nag==="later")nagLater();});
+// honor system: a pretend check, then it believes you (saved on this device); the nag keeps coming, as thanks
+function nagSponsor(){
+  const n=$("nag"),f=n.contains(document.activeElement);NAG.state="verify";nagRender();if(f)n.querySelector("[data-nag=later]").focus({preventScroll:true});
+  dbgLog(2,"billing: verifying sponsorship with GitHub... (not really)");
+  NAG.t=setTimeout(()=>{NAG.t=0;if(mode!=="paused"||n.hidden)return;const f2=n.contains(document.activeElement);
+    setSponsor(true);NAG.state="verified";nagRender();sfx("buy");if(f2)nagFocus();dbgLog(2,"billing: sponsorship verified (we took their word for it)");},NAG_VERIFY);}
+function nagUnsponsor(){setSponsor(false);NAG.state="ask";const f=$("nag").contains(document.activeElement);nagRender();if(f)nagFocus();dbgLog(1,"license: sponsor status withdrawn. Resuming normal nagging.");}
+$("nag").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const a=b.dataset.nag;
+  if(a==="buy")nagBuy();else if(a==="later")nagLater();else if(a==="sponsor")nagSponsor();else if(a==="unsponsor")nagUnsponsor();});
 $("nag").addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();nagLater();}}); // Esc closes it (for now); P still unpauses
 function togglePause(){
   if(mode==="play"&&S.d2){mode="paused";show(`<h2>Paused</h2><p>${D2.pauseText()}</p>
