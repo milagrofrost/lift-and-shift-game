@@ -5,8 +5,8 @@
    time-series panels with a gradient under every line, a legend with the last value, dashed thresholds and a time range
    picker. The numbers are the ones the floor and the HUD already show (the DEBUG metrics scrape is the source list):
    uptime budget and security, energy, the ticket queue and the inbox, IT spend and burn rate, servers on-prem, in flight
-   and in the cloud, the incidents you can see (fires, outages, breaches, visible leaks), coffee (cups drunk in the last
-   minute, cups waiting in the hallway, and the career's total) and, with the AI agent, its token bill. Only known servers count: a hidden rack burning away stays off the dashboard, as it does off the floor.
+   and in the cloud, the incidents you can see (fires, outages, breaches, visible leaks), coffee (cups consumed this career,
+   cumulative) and, with the AI agent, its token bill. Only known servers count: a hidden rack burning away stays off the dashboard, as it does off the floor.
 
    It samples once per game second, so pausing the game pauses the graphs, and a restore to earlier or a new client
    starts the history again. It keeps the last 10 minutes (600 samples) and redraws twice a second, and only while open.
@@ -43,7 +43,7 @@ function sample() {
     breaches: cloud.filter(c => c.breach).length,
     leaks: cloud.filter(c => c.leakOn && !c.breach).length,
     ai: s.upgrades && s.upgrades.agent ? n(ss.ai && ss.ai.cost) : null,
-    cups: n(s.snacks && s.snacks.coffee), cupsOut: (s.st || []).filter(k => k && k.kind === "coffee").length, cupsMin: 0,
+    cups: n(s.snacks && s.snacks.coffee),
     alert: !!s.alert,
   };
 }
@@ -58,9 +58,6 @@ function tick() {
   if (G.mode !== "play" && hist.rows.length) return; // game time stands still, so do the graphs
   if (hist.rows.length && s.time < hist.next) return;
   const r = sample(); if (!r) return;
-  // cups drunk in the last game minute (the counter is the career's, so the history only ever sees differences)
-  const ago = hist.rows.find(x => x.t >= r.t - 60);
-  r.cupsMin = ago ? Math.max(0, r.cups - ago.cups) : 0;
   hist.rows.push(r); hist.next = r.t + STEP;
   if (hist.rows.length > KEEP) hist.rows.splice(0, hist.rows.length - KEEP);
 }
@@ -84,7 +81,7 @@ const PANELS = [
   {id: "inc", title: "Active incidents (within normal parameters)", step: true, unit: "", minMax: 3,
     series: [["Fires", "fires", COL.orange], ["Outages", "outages", COL.red], ["Breaches", "breaches", COL.purple], ["Leaks", "leaks", COL.teal]]},
   {id: "coffee", title: "Coffee consumption (the only SLO we hit)", step: true, unit: "", minMax: 3,
-    series: [["Cups in the last minute", "cupsMin", COL.orange], ["Waiting in the hallway", "cupsOut", COL.yellow]]},
+    series: [["Cups consumed (career)", "cups", COL.orange]]},
   {id: "ai", title: "AI token spend (ROI: next quarter)", unit: "k", money: true, needs: "ai",
     empty: "No data. You haven't bought the AI agent yet. The board has questions.",
     series: [["Tokens billed", "ai", COL.purple]]},
