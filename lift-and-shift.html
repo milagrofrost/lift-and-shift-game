@@ -4135,6 +4135,8 @@ function drawFloor(){
 /* December's client: a garland of lights across the top of the floor and down the walls, a little tree in the hallway,
    and snow falling in us-east-1. Draw-only and no randomness: every bulb and flake has a fixed place, and the twinkle and
    the snowfall read decoT, so under reduced motion the lights hold one pattern and the snow hangs still. */
+// the servers on a rack (and the one you carry) are wrapped presents at December's client
+const rackIcon=()=>xmasOn()?"🎁":"🖥️";
 const XMAS_BULBS=["#ff4d4d","#3ddc84","#ffd23f","#4da6ff"];
 function drawXmas(){
   const t=decoT();
@@ -4223,7 +4225,7 @@ function drawRack(i,a){
     ctx.fillStyle="rgba(0,0,0,.55)";for(const[sx,sy,sr]of[[-14,-12,10],[12,6,12],[-6,14,8],[16,-16,7]]){ctx.beginPath();ctx.arc(p.x+sx,p.y+sy,sr,0,7);ctx.fill();}
     ctx.strokeStyle=T.dark;ctx.lineWidth=2;ctx.setLineDash([5,3]);rr(x,y,w,h,6);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle=T.dark;ctx.fillRect(x+1,y+1,w-2,5);
-    ctx.globalAlpha=.25;em("🖥️",p.x,p.y-8,24);ctx.globalAlpha=1;
+    ctx.globalAlpha=.25;em(rackIcon(),p.x,p.y-8,24);ctx.globalAlpha=1;
     for(let k=0;k<3;k++){const f=(decoT()*0.6+k/3)%1;ctx.fillStyle=`rgba(150,150,150,${0.45*(1-f)})`;ctx.beginPath();ctx.arc(p.x-8+k*8+Math.sin(decoT()*2+k)*3,y-4-f*26,4+f*6,0,7);ctx.fill();}
     tx("OFFLINE",p.x,p.y-8,11,C.danger,{font:DISP,weight:700});
     tx(a.name,p.x,p.y+15,10.5,C.muted,{max:w-8,weight:600});
@@ -4241,7 +4243,7 @@ function drawRack(i,a){
   const pc=successChance(a.tier);
   tx(`${Math.round(pc*100)}%`,x+5,y+13,9.5,ratioColor(pc),{align:"left",weight:700});
   tx(T.label,x+w-5,y+12,7.5,T.c,{align:"right",weight:600});
-  em("🖥️",p.x,p.y-6,22);
+  em(rackIcon(),p.x,p.y-6,22);
   tx(a.name,p.x,p.y+15,10.5,C.ink,{max:w-8,weight:600});
   bar(x+6,y+h-10,w-12,5,r,a.covered?C.ok:ratioColor(r),"#1a252d");
   if(!a.covered&&r<=0.5&&!a.fire){ctx.beginPath();ctx.arc(p.x,p.y,43+(RM?0:2*Math.sin(S.t*3)),0,Math.PI*2);ctx.strokeStyle=r<=0.25?C.danger:C.amber;ctx.lineWidth=1.5;ctx.stroke();}
@@ -4660,7 +4662,7 @@ function drawCarryTile(a,x,y){
     ctx.strokeStyle="#7fd4ff";ctx.lineWidth=1.5;ctx.setLineDash([4,3]);rr(left,t,w,h,5);ctx.stroke();ctx.setLineDash([]);}
   else{ctx.fillStyle=C.rack;rr(left,t,w,h,5);ctx.fill();ctx.strokeStyle=T.c;ctx.lineWidth=2;rr(left,t,w,h,5);ctx.stroke();
     ctx.fillStyle=T.c;ctx.fillRect(left+1,t+1,w-2,3);}
-  ctx.globalAlpha=copy?.8:.55;em("🖥️",left+12,t+14.5,13);ctx.globalAlpha=1;
+  ctx.globalAlpha=copy?.8:.55;em(rackIcon(),left+12,t+14.5,13);ctx.globalAlpha=1;
   tx(a.name,left+22+(w-26)/2,t+15,9.5,copy?"#dff4ff":C.ink,{max:w-28,weight:600});
   const b=copy?"COPY":"OFF",bw=copy?30:24; // the badge on its top-right corner
   ctx.fillStyle=copy?"#7fd4ff":"#5b6670";rr(left+w-bw+4,t-6,bw,11,3);ctx.fill();
