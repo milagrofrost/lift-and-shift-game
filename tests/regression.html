@@ -2072,6 +2072,19 @@ test("the tip jar's tooltip tells its story a line at a time, with ticking dots,
     G.tjShow(a, 300, 300, true); check(lines().length === G.TIPJAR.length, "keyboard focus should show the whole story at once"); G.tjHide();
   } finally { G.tjHide(); }
 });
+test("every client's name shows in full on the floor: a whole short name that fits the on-prem room's label", () => {
+  const c = W.document.createElement("canvas").getContext("2d"), seen = new Set();
+  try {
+    G.newRun();
+    for (let n = 1; n <= 30; n++) {
+      const cl = G.getClient(n); if (seen.has(cl.short)) continue; seen.add(cl.short);
+      check(cl.short && !/[&,·-]\s*$/.test(cl.short), `${cl.name}'s short name "${cl.short}" is cut off`);
+      c.font = `700 13px "Chakra Petch","Segoe UI",sans-serif`;
+      const w = c.measureText(`ON-PREM · ${cl.short.toUpperCase()}`).width;
+      check(w <= 330, `${cl.name}'s floor label is ${Math.round(w)}px at full size, over the 330px it has`);
+    }
+  } finally { G.newRun(); }
+});
 test("the hate jar bills the author: its invoice adds up and Send opens a pre-filled GitHub issue", () => {
   const was = G.mode;
   try {
