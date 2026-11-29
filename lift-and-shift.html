@@ -6412,7 +6412,7 @@ function careerAskNew(){
   const c=careerSaved();mode="title";
   show(`<div class="eyebrow">Start over?</div><h2>You have a career in progress</h2>
   <p>${careerWhere(c)}. Starting a new career deletes it for good.</p>
-  <div class="row"><button class="btn" data-act="resumecareer">▶ Resume it instead</button><button class="btn ghost" data-act="startfresh">Start a new career</button><button class="btn ghost sm" data-act="menu">Back</button></div>`);
+  <div class="row"><button class="btn" data-act="resumecareer">▶ Resume it instead</button><button class="btn ghost" data-act="startfresh">Start a new career</button><button class="btn ghost" data-act="menu">Back</button></div>`);
 }
 function careerResume(){
   const c=careerSaved();if(!c)return titleScreen();
