@@ -7,8 +7,9 @@
    v7: Gitamp gains PacketDrop, its visualizer.
    v10: adds the status page (assets/statuspage.js), opened with `curl status`.
    v11: adds WireSnark (assets/wiresnark.js), opened with `wiresnark` or `tcpdump`.
-   v15: adds Grifana (assets/grifana.js), the dashboard opened with `grafana` or `htop`. */
-const CACHE = 'lift-shift-shell-v15';
+   v15: adds Grifana (assets/grifana.js), the dashboard opened with `grafana` or `htop`.
+   v16: WireSnark gets more snark. */
+const CACHE = 'lift-shift-shell-v16';
 const GAME = '/lift-and-shift.html';
 const ASSETS = [GAME, '/pwa.js', '/manifest.webmanifest', '/assets/day2.js', '/assets/gitamp.js', '/assets/statuspage.js', '/assets/wiresnark.js', '/assets/grifana.js',
   '/assets/lift-and-shift-logo.png', '/assets/icon-192.png',
