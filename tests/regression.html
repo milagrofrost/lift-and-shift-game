@@ -691,6 +691,22 @@ test("cloud escalations: the fire grows slower than on-prem, never spreads, burn
   G.keys.fix = false;
   check(!c.out, "holding E didn't bring it back");
 });
+test("cloud fires are no cover: a breach keeps draining and spreading while its app burns and after it burns out; a leak keeps growing", () => {
+  const {S, c, c2} = cloudSetup(); S.racks = S.racks.map(() => null);
+  S.cloud[5] = null; S.cloud[1] = c2; // a neighbour for the breach to reach
+  c.breach = true; c.spreadT = 3; c.fire = 20; S.security = 100;
+  G.tickCloud(1);
+  check(S.security < 100 && near(c.spreadT, 2, 1e-6) && c.fire > 20, `burning and breached: sec ${S.security} spread ${c.spreadT} fire ${c.fire}`);
+  for (let k = 0; k < 400 && !c.out; k++) G.tickCloud(0.1);
+  check(c.out && c.breach, `burning out fixed the breach (out ${c.out} breach ${c.breach})`);
+  check(c2.breach, "the breach didn't spread while its app burned");
+  const s0 = S.security; G.tickCloud(1); check(S.security < s0, "a burned-out breached app stopped draining security");
+  // a leaking app on fire: the leak keeps growing, and burning out leaves it
+  const d = cloudSetup(); d.S.racks = d.S.racks.map(() => null); d.c.leakOn = true; d.c.leak = 10; d.c.fire = 20;
+  G.tickCloud(1); check(d.c.leak > 10, `the leak froze while burning (${d.c.leak})`);
+  for (let k = 0; k < 400 && !d.c.out; k++) G.tickCloud(0.1);
+  check(d.c.out && d.c.leakOn && d.c.leak > 10 || d.c.breach, `burning out wiped the leak (leakOn ${d.c.leakOn} leak ${d.c.leak})`);
+});
 test("afterparty: an AI agent you own keeps working the client's queues", () => {
   const S = fresh(); S.ss.human = 1; S.ss.acts = 1; S.upgrades.agent = 1; G.spawnAgent();
   const rs = S.racks.filter(Boolean); S.cloud[0] = rs[0]; S.racks = S.racks.map(() => null); S.wave = []; G.setMode("play"); G.finishEngagement();
@@ -698,6 +714,19 @@ test("afterparty: an AI agent you own keeps working the client's queues", () => 
   T.tk = Array.from({length: 4}, () => ({age: 0}));
   const n0 = T.ss.ai.n; for (let k = 0; k < 300; k++) G.tickAfterparty(0.1);
   check(T.ss.ai.n > n0, "the agent did nothing in the afterparty");
+  check(!G.AP.bots.length, "dancing bots appeared with none owned");
+});
+test("afterparty: Patch Bot and Mover Bot clock off and dance (a temp's bot doesn't come); the AI agent keeps working", () => {
+  const S = fresh(); S.ss.human = 1; S.ss.acts = 1; S.upgrades.agent = 1; G.spawnAgent();
+  S.bots = [G.mkBot("patch"), G.mkBot("move"), G.mkBot("patch", true)];
+  const rs = S.racks.filter(Boolean); S.cloud[0] = rs[0]; S.racks = S.racks.map(() => null); S.wave = []; G.setMode("play"); G.finishEngagement();
+  const T = G.AP.S;
+  check(G.AP.bots.map(b => b.kind).join() === "patch,move", "the dancing bots aren't Patch Bot and Mover Bot: " + G.AP.bots.map(b => b.kind));
+  check(!T.bots.length && T.agent, "the copy should have no working bots but keep its agent");
+  check(S.bots.length === 3, "the run lost its bots");
+  for (let k = 0; k < 60; k++) G.tickAfterparty(0.1);
+  const near = G.AP.bots.every(b => Math.hypot(b.x - 177, b.y - 300) < 80);
+  check(near, "the bots didn't reach the dance floor");
 });
 test("afterparty: minimizing hides the card behind a bar that brings it back; leaving the review ends it", () => {
   const S = partyReview(); const doc = W.document, ov = doc.getElementById("overlay"), bar = doc.getElementById("apbar");

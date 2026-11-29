@@ -1801,7 +1801,7 @@ function useSpecial(s,by){sfx("special");clipEv(s.kind);
    ball while the server owner gives a eulogy for the hardware you just decommissioned. Meanwhile the client's cloud keeps
    running on the game's own rules: leaks grow into breaches that spread, tickets and email pile up, a full ticket queue
    still escalates (with nothing left on-prem, every escalation sets a cloud app on fire), and an AI agent
-   you own keeps working it. You're gone, so nobody else does. It's not in your contract, so none of it counts: the
+   you own keeps working it. Patch Bot and Mover Bot clock off and join the dance; the AI agent doesn't. You're gone, so nobody else does. It's not in your contract, so none of it counts: the
    simulation runs on a copy of the run (AP.S) with the game's random rolls swapped for the afterparty's own generator,
    toasts muted and sound only while you're watching, and it never changes the run, the score, the shop or the next
    client; a restore ignores it. Never in the tutorial or Day 2. */
@@ -1825,9 +1825,11 @@ function startAfterparty(){
   for(let n=crowd.length;n<5;n++)crowd.push({x:420+(n*47)%120,y:n%2?470:130,rank:n%4});
   const copy=structuredClone(S);
   // you've left: nobody's carrying anything, nobody's chasing you, and the freeze, focus and pickups are over
-  Object.assign(copy,{users:[],cbots:[],st:[],sp:[],temp:null,mgr:null,carry:null,fix:null,fl:[],fx:[],atk:[],freezeT:0,focus:0,window:0,pizza:null,alert:false,shake:0});
+  // Patch Bot and Mover Bot (yours, not a temp's) clock off and dance too; the AI agent keeps working
+  const bots=S.bots.filter(b=>!b.temp).map(b=>({kind:b.kind,x:b.x,y:b.y,flash:0,dance:true}));
+  Object.assign(copy,{users:[],cbots:[],bots:[],st:[],sp:[],temp:null,mgr:null,carry:null,fix:null,fl:[],fx:[],atk:[],freezeT:0,focus:0,window:0,pizza:null,alert:false,shake:0});
   copy.p={...copy.p,x:-999,y:-999,heldBy:null,stun:0};
-  Object.assign(AP,{on:true,key,run:S,min:false,t:0,S:copy,users:crowd.map(u=>({...u,dance:true})),seed:k||7,line:k%AP_SPEECH.length,say:"",sayT:1.2,tick:"",shots:0,owner:AP_OWNERS[k%AP_OWNERS.length],base:{br:copy.ss.breaches}});
+  Object.assign(AP,{on:true,key,run:S,min:false,t:0,S:copy,users:crowd.map(u=>({...u,dance:true})),bots,seed:k||7,line:k%AP_SPEECH.length,say:"",sayT:1.2,tick:"",shots:0,owner:AP_OWNERS[k%AP_OWNERS.length],base:{br:copy.ss.breaches}});
   sfx("disco");apSync();
 }
 // pairs facing each other on a ring around the ball
@@ -1838,6 +1840,7 @@ function tickAfterparty(dt){
   if(mode!=="review"){AP.on=false;AP.min=false;AP.S=null;apSync();return;}
   AP.t+=dt;
   AP.users.forEach((u,i)=>{const p=apSpot(i);goTo(u,p.x,p.y,70,dt);});
+  AP.bots.forEach((b,i)=>{const p=apSpot(AP.users.length+i);goTo(b,p.x,p.y,85,dt);});
   // the eulogy covers everything you decommissioned, one server at a time
   AP.sayT-=dt;const apps=AP.S.cloud.filter(Boolean);
   if(AP.sayT<=0&&apps.length){AP.say=AP_SPEECH[AP.line%AP_SPEECH.length].replace("{s}",apps[AP.line%apps.length].name);AP.line++;AP.sayT=AP_SAY;}
@@ -1903,6 +1906,12 @@ function drawDiscoLight(){
   }
   ctx.globalAlpha=1;
 }
+// the bots do the robot, naturally: stepped, jerky moves (drawing only; still under reduced motion)
+function drawApBot(b){
+  if(RM){drawBot(b);return;}
+  const k=Math.floor(AP.t*4+(b.kind==="patch"?0:2))%4;
+  ctx.save();ctx.translate([0,3,0,-3][k],[0,-2,-3,-2][k]);drawBot(b);ctx.restore();
+}
 // the afterparty's floor, drawn from its copy of the run (you're not on it: you've left)
 function drawAfterparty(){apWith(()=>{
   drawFloor();drawReaders();
@@ -1914,6 +1923,7 @@ function drawAfterparty(){apWith(()=>{
   for(const e of S.atk){ctx.fillStyle="rgba(255,93,77,.3)";ctx.beginPath();ctx.arc(e.x,e.y,18+3*Math.sin(decoT()*14),0,7);ctx.fill();em("🚨",e.x,e.y,22);tx("ESCALATION",e.x,e.y+20,8.5,C.danger,{weight:600});}
   drawApFloor();
   for(const u of AP.users)drawUser(u);
+  for(const b of AP.bots)drawApBot(b);
   drawApBall();
   drawAgents();drawAgentMarks();drawExtinguish();
   for(const f of S.fl){ctx.globalAlpha=1-f.t/f.life;tx(f.text,f.x,f.y-f.t*26,11,f.color,{weight:600});ctx.globalAlpha=1;}
@@ -3464,15 +3474,16 @@ function tickCloud(dt){
     if(!a||a.staged)return;
     if(a.cleanStart>0)a.cleanStart=Math.max(0,a.cleanStart-dt);
     if(a.down){spend("downtime",TIER[a.tier].drain*dt);S.err-=TIER[a.tier].sla*dt;return;} // failed cutover: offline in the cloud
-    if(a.out){spend("downtime",TIER[a.tier].drain*dt);S.err-=TIER[a.tier].sla*dt;return;} // burned out: an outage, restored like one on-prem
-    if(a.fire>0){
+    /* A fire and a burnout don't stop anything else: a breach on the same app keeps draining security and spreading, and
+       a leak keeps growing while it burns. Burning out leaves the breach and the leak where they were (a burned-out
+       app's leak waits until it's back up). */
+    if(a.out){spend("downtime",TIER[a.tier].drain*dt);S.err-=TIER[a.tier].sla*dt;} // burned out: an outage, restored like one on-prem
+    else if(a.fire>0&&!freezeActive()){
       // a cloud fire (from an escalation) grows slower than one on-prem and never spreads: a smaller blast radius
-      if(freezeActive())return;
       a.fire+=6*CLOUD_FIRE*dt*Math.pow(0.8,lvl("suppress"));spend("fires",0.35*dt);
-      if(a.fire>=100){sfx("offline");a.fire=0;a.out=true;a.downT=S.time;a.prog=0;a.leakOn=false;a.leak=0;spend("fires",5);S.ss.lost++;
+      if(a.fire>=100){sfx("offline");a.fire=0;a.out=true;a.downT=S.time;a.prog=0;spend("fires",5);S.ss.lost++;
         toast(a.tier==="gold"?`💀 ${a.name} (gold) burned out in the cloud. RED ALERT.`:`💀 ${a.name} burned out in the cloud. Hold E on it to bring it back up.`);
         fl(SLOTS[i],"OFFLINE",C.danger);clipEv("offline");}
-      return;
     }
     if(a.breach){
       // a breach stays until contained, drains security, and spreads to one neighbor at a time
@@ -3480,6 +3491,7 @@ function tickCloud(dt){
       if(a.spreadT<=0){a.spreadT=spreadTime();const n=cloudNeighbors(i).filter(j=>S.cloud[j]&&!S.cloud[j].staged&&!S.cloud[j].breach&&!S.cloud[j].down);if(n.length)breach(pick(n),a.name,i);}
       return;
     }
+    if(a.out)return;
     // drift: an unpatched cloud app gets riskier over time (up to 2x after ~3 min). Auto-patching keeps it fresh.
     if(S.upgrades.autopatch)a.age=0;else a.age=(a.age||0)+dt;
     if(!a.leakOn){if(a.grace>0){a.grace-=dt;return;}if(!S.tut&&Math.random()<lc*driftMult(a)*(a.cleanStart>0?0.5:1)*dt){a.leakOn=true;a.leak=4;a.tfT=0;clipEv("leak");}return;}
@@ -4922,7 +4934,7 @@ function howToPlay(){
     <div><span class="ic">🌏</span><span><b>Old school (main menu checkbox).</b> A career with no AI upskills: the AI Agent and AI Chatbots never reach the shop. From your 10th client on, if under 15% of what you do by hand is skilled work (migrating, pipeline sends and repairs, rollbacks, fires, outages, leaks, breaches, cutover retries, freezes) and the rest is checklist work (tickets, email, patching, investigating, FinOps approvals), the job gets outsourced after the review. That's a win too.</span></div>
     <div><span class="ic">👔</span><span><b>Your manager (upgrade).</b> Level 1 answers your email, but chats with users and sometimes wanders over to look at a server. Half the time, just looking takes it offline. While they're at a server, hold E there to shoo them away. Each one they break sends them on a slow walk of shame to the inbox, and they stay out of the data center longer every time. Every level speeds up uptime recovery. Level 2 sticks to email, but drops it to go open any pizza party that shows up in the hallway. Level 3 also guards your doorway and shoves users out of your way as you cross the hallway.</span></div>
     <div><span class="ic">✨</span><span><b>Special pickups.</b> Every 30–45 seconds something rarer shows up in the hallway. <b>Temp worker:</b> helps with fires, restarts, patches and tickets for 30 seconds, gets unknown racks 10–75% investigated (you finish the job), then quits. Users ignore them, 15% of their patches take a server down, some only want snacks, and some were never onboarded: their badge doesn't work, so they stand at the door and quit early. <b>Maintenance window:</b> +25% cutover odds for 20 seconds. <b>Pizza party:</b> users crowd the pizza for 15 seconds (a level 2+ manager goes and opens one for you). <b>Headphones:</b> 15 seconds of focus: no new tickets or emails, and queues stop aging.</span></div>
-    <div><span class="ic">🕺</span><span><b>The afterparty.</b> Every client review comes with a disco in the old server room. Press ▾ Watch the afterparty to minimize the review and watch the client's cloud carry on without you: leaks become breaches, tickets pile up and escalate into blue cloud fires, and only an AI agent you own is still working. It's not in your contract, so none of it counts.</span></div>
+    <div><span class="ic">🕺</span><span><b>The afterparty.</b> Every client review comes with a disco in the old server room. Press ▾ Watch the afterparty to minimize the review and watch the client's cloud carry on without you: leaks become breaches, tickets pile up and escalate into blue cloud fires, and only an AI agent you own is still working (your Patch Bot and Mover Bot are on the dance floor). It's not in your contract, so none of it counts.</span></div>
     <div><span class="ic">❓</span><span><b>Unknown rack.</b> The client forgot to mention these. Hold E on one to investigate (6 seconds, free) and you'll find it with a healthy timer. Hidden servers never reveal themselves through migration progress. From client 4 on they can be any tier, even gold. They may come with an expired or approaching license. Escalations can ignite unknown racks; going offline reveals them. Asset Inventory cuts investigation time to 3 seconds.</span></div>
     <div><span class="ic">⛏️</span><span><b>Crypto miner.</b> About one unknown rack in five turns out to be somebody's crypto miner on the client's power bill, with coins flying out of it. It isn't the client's server, so it drops out of the migration count, has no patch cycle or license, and won't migrate. Hold E on it for 3 seconds to shut it down (that also ends any fire or outage on it). The client can't finish until you do. A level 2+ AI agent will shut one down for you.</span></div>
   </div>
