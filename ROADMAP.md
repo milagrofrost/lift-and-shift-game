@@ -5,6 +5,7 @@ Ideas and loose ends. Nothing here is a commitment.
 ## To do
 
 ### Check by hand
+- [ ] Resume a saved career on a real phone and in the installed app (refresh at a review, and mid-client).
 - [ ] Play with Matt's seven song sets and 8 Bit Love in real play and judge how the four music stages ramp (try one with `?music=journey&mood=alert`).
 - [ ] Try phone controls on more real phones: button size, see-through level, stick feel.
 - [ ] Watch max-level chatbots and the pipeline-only Mover Bot in a live round.
@@ -44,11 +45,10 @@ Late-game AI was a disaster on a 10-client career with no Patch Bot: patching sa
 - If the repair fails, the problem falls to the player as it does now.
 
 ## Next up
-1. **Saved sessions.** Autosave between clients only, with a "Resume career" button. Today a refresh wipes the career.
-2. **Chaos Monkey.** Opt-in modifier for bigger rewards. A monkey randomly kills servers, lanes or the inbox; enough resilience makes it barely matter. Covers the "game day" idea.
-3. **Résumé lies and permanent unlocks.** Earn "LinkedIn endorsements" across careers to unlock starting lies, such as "Claimed Kubernetes experience": start with Terraform, but gold servers are harder.
-4. **More achievements as bad performance reviews.** "Took down prod on a Friday." A few exist already (Mouse Jiggler, Job Hopper, Automated Yourself Out of a Job).
-5. **Daily client.** Same seeded client for everyone, one attempt, lowest-IT-spend leaderboard.
+1. **Chaos Monkey.** Opt-in modifier for bigger rewards. A monkey randomly kills servers, lanes or the inbox; enough resilience makes it barely matter. Covers the "game day" idea.
+2. **Résumé lies and permanent unlocks.** Earn "LinkedIn endorsements" across careers to unlock starting lies, such as "Claimed Kubernetes experience": start with Terraform, but gold servers are harder.
+3. **More achievements as bad performance reviews.** "Took down prod on a Friday." A few exist already (Mouse Jiggler, Job Hopper, Automated Yourself Out of a Job).
+4. **Daily client.** Same seeded client for everyone, one attempt, lowest-IT-spend leaderboard.
 
 ## Nice to have
 - More odd clients: insolvent crypto startup, slow government agency, the server in Grandpa's closet.
