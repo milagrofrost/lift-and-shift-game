@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1240" width="1240" height="1240">
+<title>Lift &amp; Shift — balanced logo</title>
+<!--
+  Grid rules (drawing units, before the 0.9 fit-to-canvas transform):
+  centre axis x=620 for LIFT, the ampersand, the motion lines and SHIFT.
+  LIFT: caps 325–643, one weight 84, counters 34, letter gap 18.
+  SHIFT: caps 820–1095, one weight 72, counters 29.5, letter gap 18.
+  Corner cuts: 40 only: top-left of both F's, all of the S's curve, top-right of SHIFT's T. No small cuts.
+  Outline 25 everywhere. Vents 45°. Panels pitch 42. Circuit traces: dot at each end, 45° jog, centred in the stem.
+  Arrow: points right (on-prem left, cloud right, as on the game floor). A clean 90° head, 31 from the T (a 6-unit visible gap
+  between the outlines). Its top edge continues the T's top-right cut (both on x-y=232) and its base sits on SHIFT's baseline (1095).
+  H: two server panels on a 110-tall bridge centred on SHIFT (902.5–1012.5), so the notches above and below match.
+  Speed lines: trail on the left of the S, 30 from it, centred on the arrow's tip (y=993), 100/140/100.
+  Both arrowheads are 90°. Ampersand: walls about 30, every cut 45°.
+  Colours (game tokens): gold = amber #ffb547, details = line #2a4558; silver and outline are shades of ink and bg.
+  No motion bars under LIFT: the I's arrow carries "up" and the ampersand gets the space.
+-->
+<defs><linearGradient id="gold" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#ffb547"/><stop offset="1" stop-color="#ffa735"/></linearGradient><linearGradient id="silver" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#edf3f6"/><stop offset="1" stop-color="#dce6ec"/></linearGradient><clipPath id="above-baseline"><rect x="-200" y="0" width="1640" height="1107.5"/></clipPath></defs>
+<g id="logo" transform="translate(620 620) scale(0.9) translate(-610 -624)">
+<g id="lift" fill="url(#gold)" stroke="#091215" stroke-width="25" stroke-linejoin="miter" paint-order="stroke fill">
+<path id="L" d="M199 325H283V559H439V643H199Z"/>
+<path id="I-arrow" d="M457 643V278H379L499 158 619 278H541V643Z"/>
+<path id="F" d="M559 365 599 325H795V409H643V443H766V527H643V643H559Z"/>
+<path id="T" d="M813 325H1041V409H969V643H885V409H813Z"/>
+</g>
+<g id="ampersand" transform="translate(2.5 0)" fill="url(#silver)" stroke="#091215" stroke-width="25" stroke-linejoin="miter" paint-order="stroke fill"><path fill-rule="evenodd" d="M584 663H643L659 679V712L637 734 652 749 665 736H683V750L663 770 683 790V801H657L640 784 623 801H570L552 783V746L577 721 568 712V679Z M603 693H624L629 698V701L614 716 598 700V698Z M600 742 582 760V766L587 771H615L622 764Z"/></g>
+<g id="shift" fill="url(#silver)" stroke="#091215" stroke-width="25" stroke-linejoin="miter" paint-order="stroke fill">
+<path id="S" d="M148 860 188 820H358V892H220V921.5H318L358 961.5V1055L318 1095H148V1023H286V993.5H188L148 953.5Z"/>
+<path id="H" d="M376 820H448V902.5H508V820H580V1095H508V1012.5H448V1095H376Z"/>
+<path id="I" d="M598 820H670V1095H598Z"/>
+<path id="F2" d="M688 860 728 820H876V892H760V921.5H856V993.5H760V1095H688Z"/>
+<path id="T2" d="M894 820H1052L1092 860V892H1029V1095H957V892H894Z"/>
+</g>
+<path id="left-arrow" d="M1123 891V1095L1225 993Z" fill="url(#gold)" stroke="#091215" stroke-width="25" stroke-linejoin="miter" clip-path="url(#above-baseline)" paint-order="stroke fill"/>
+<g id="server-indicators" fill="#2a4558">
+<g><rect x="210" y="386" width="62" height="28" rx="10"/><circle cx="238" cy="400" r="6.5" fill="#ffb547"/><circle cx="256" cy="400" r="6.5" fill="#ffb547"/></g>
+<g><rect x="210" y="428" width="62" height="28" rx="10"/><circle cx="238" cy="442" r="6.5" fill="#ffb547"/><circle cx="256" cy="442" r="6.5" fill="#ffb547"/></g>
+<g><rect x="210" y="470" width="62" height="28" rx="10"/><circle cx="238" cy="484" r="6.5" fill="#ffb547"/><circle cx="256" cy="484" r="6.5" fill="#ffb547"/></g>
+<g><rect x="422" y="922.5" width="112" height="28" rx="10"/><circle cx="500" cy="936.5" r="6.5" fill="#ffb547"/><circle cx="518" cy="936.5" r="6.5" fill="#ffb547"/></g>
+<g><rect x="422" y="964.5" width="112" height="28" rx="10"/><circle cx="500" cy="978.5" r="6.5" fill="#ffb547"/><circle cx="518" cy="978.5" r="6.5" fill="#ffb547"/></g>
+</g>
+<g id="vent-slashes" fill="#2a4558"><path d="M648 385l36 -36h23l-36 36Z"/><path d="M684 385l36 -36h23l-36 36Z"/><path d="M720 385l36 -36h23l-36 36Z"/><path d="M750 871l30 -30h20l-30 30Z"/><path d="M781 871l30 -30h20l-30 30Z"/><path d="M812 871l30 -30h20l-30 30Z"/></g>
+<g id="circuits" fill="none" stroke="#2a4558" stroke-width="11"><path d="M945 451V507L909 543V599"/><circle cx="945" cy="440" r="11"/><circle cx="909" cy="610" r="11"/><path d="M1008 933V977L978 1007V1051"/><circle cx="1008" cy="922" r="11"/><circle cx="978" cy="1062" r="11"/></g>
+<g id="speed-lines" fill="#2a4558" stroke="#091215" stroke-width="2"><rect x="18" y="924.5" width="100" height="34" rx="17"/><rect x="-22" y="976.5" width="140" height="34" rx="17"/><rect x="18" y="1028.5" width="100" height="34" rx="17"/></g>
+</g>
+</svg>

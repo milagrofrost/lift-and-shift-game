@@ -22,7 +22,7 @@ Lift & Shift teaches cloud migration alongside BAU: email, tickets, maintenance,
 
 ## Where things live
 
-`lift-and-shift.html` is one file: styles, markup, then one script wrapped in `(()=>{ ... })()`. The logo is `assets/lift-and-shift-logo.png`, loaded by path (the menu and the share card both use it). Sections start with a `==== Name ====` comment; list them with `grep -n "==== " lift-and-shift.html`. In order:
+`lift-and-shift.html` is one file: styles, markup, then one script wrapped in `(()=>{ ... })()`. The logo's source is `assets/lift-and-shift-logo.svg` (its grid rules are in a comment at the top); `assets/lift-and-shift-logo.png` is exported from it for the share card and link previews. The main menu shows `assets/lift-and-shift-logo-animated.svg`, the same artwork regrouped by word: LIFT rises, the ampersand stamps down, SHIFT slides in from the left (about 1.75 s, still under reduced motion). It plays once per page load: the first `titleScreen` uses it and later redraws use the still SVG, which is its last frame with the same framing (`logoPlayed`; a fresh image of the animation would start over). The logo is a button (`data-act="logo"`, "Play it again"): clicking it, or Enter or Space, swaps in a fresh image of the animation so it plays again; under reduced motion that changes nothing. Change the artwork in both SVGs, re-export the PNG, and bump `sw.js`, which precaches all three. Sections start with a `==== Name ====` comment; list them with `grep -n "==== " lift-and-shift.html`. In order:
 
 | Section | What's in it |
 | --- | --- |

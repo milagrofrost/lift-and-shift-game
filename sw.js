@@ -8,11 +8,13 @@
    v10: adds the status page (assets/statuspage.js), opened with `curl status`.
    v11: adds WireSnark (assets/wiresnark.js), opened with `wiresnark` or `tcpdump`.
    v15: adds Grifana (assets/grifana.js), the dashboard opened with `grafana` or `htop`.
-   v16: WireSnark gets more snark. */
-const CACHE = 'lift-shift-shell-v16';
+   v16: WireSnark gets more snark.
+   v17: the new logo, and the menu's animated version (assets/lift-and-shift-logo-animated.svg)
+       and the still SVG it shows on later redraws. */
+const CACHE = 'lift-shift-shell-v17';
 const GAME = '/lift-and-shift.html';
 const ASSETS = [GAME, '/pwa.js', '/manifest.webmanifest', '/assets/day2.js', '/assets/gitamp.js', '/assets/statuspage.js', '/assets/wiresnark.js', '/assets/grifana.js',
-  '/assets/lift-and-shift-logo.png', '/assets/icon-192.png',
+  '/assets/lift-and-shift-logo.png', '/assets/lift-and-shift-logo-animated.svg', '/assets/lift-and-shift-logo.svg', '/assets/icon-192.png',
   '/assets/icon-512.png', '/assets/icon-maskable-512.png', '/assets/apple-touch-icon.png'];
 const GAME_PATHS = new Set(['/', '/index', '/index.html', '/lift-and-shift', GAME]);
 // Safari won't show a response that went through a redirect if a service worker hands it over, so anything cached
