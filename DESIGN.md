@@ -10,7 +10,7 @@ The game is an operations console in a server room after hours: dark, compact, r
 
 Priority is: active incident and recovery action; work target and progress; operational pressure; supporting explanation; comedy and decoration. Routine maintenance must not look like a service failure. Mature automation should feel helpful and visibly reduce intervention.
 
-Use the existing logo asset. Keep controls in familiar positions as labels and state change. Do not obscure an actionable rack, cloud app, or queue with feedback panels.
+Use the existing logo asset. Its colours are the tokens below (gold is `--amber`, details are `--line`) and its geometry follows the grid rules in `assets/lift-and-shift-logo.svg`. Keep controls in familiar positions as labels and state change. Do not obscure an actionable rack, cloud app, or queue with feedback panels.
 
 ## 2. Colour and state
 

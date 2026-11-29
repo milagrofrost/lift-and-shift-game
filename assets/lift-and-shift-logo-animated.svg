@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1240" width="1240" height="1240">
+<title>Lift &amp; Shift</title>
+<!--
+  Animated version of lift-and-shift-logo.svg (same artwork, regrouped by word). Plays once, about 1.75 s:
+  LIFT rises into place, the ampersand stamps down under it (LIFT takes the thud), then SHIFT slides in from the left edge.
+  Under reduced motion nothing moves: the logo is simply there.
+-->
+<style>
+  .lift  { animation: rise  .8s cubic-bezier(.2,.8,.3,1) both; }
+  .amp   { animation: stamp .3s cubic-bezier(.55,0,.9,.5) .6s both; transform-box: fill-box; transform-origin: 50% 50%; }
+  .thud  { animation: thud  .3s ease-out .88s both; }
+  .shift { animation: slide .7s cubic-bezier(.2,.8,.3,1) 1.05s both; }
+  @keyframes rise  { 0% { transform: translateY(620px); opacity: 0; } 30% { opacity: 1; } 75% { transform: translateY(-10px); } 100% { transform: none; } }
+  @keyframes slide { 0% { transform: translateX(-1400px); } 80% { transform: translateX(16px); } 100% { transform: none; } }
+  @keyframes stamp { 0% { transform: scale(3.2); opacity: 0; } 40% { opacity: 1; } 92% { transform: scale(.94); } 100% { transform: none; } }
+  @keyframes thud  { 0% { transform: none; } 30% { transform: translateY(7px); } 65% { transform: translateY(-2px); } 100% { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .lift, .shift, .amp, .thud { animation: none; } }
+</style>
+<defs><linearGradient id="gold" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#ffb547"/><stop offset="1" stop-color="#ffa735"/></linearGradient><linearGradient id="silver" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#edf3f6"/><stop offset="1" stop-color="#dce6ec"/></linearGradient><clipPath id="above-baseline"><rect x="-200" y="0" width="1640" height="1107.5"/></clipPath></defs>
+<g id="logo" transform="translate(620 620) scale(0.9) translate(-610 -624)">
+<g class="thud">
+<g id="lift-word" class="lift">
+<g id="lift" fill="url(#gold)" stroke="#091215" stroke-width="25" stroke-linejoin="miter" paint-order="stroke fill">
+<path id="L" d="M199 325H283V559H439V643H199Z"/>
+<path id="I-arrow" d="M457 643V278H379L499 158 619 278H541V643Z"/>
+<path id="F" d="M559 365 599 325H795V409H643V443H766V527H643V643H559Z"/>
+<path id="T" d="M813 325H1041V409H969V643H885V409H813Z"/>
+</g>
+<g fill="#2a4558">
+<g><rect x="210" y="386" width="62" height="28" rx="10"/><circle cx="238" cy="400" r="6.5" fill="#ffb547"/><circle cx="256" cy="400" r="6.5" fill="#ffb547"/></g>
+<g><rect x="210" y="428" width="62" height="28" rx="10"/><circle cx="238" cy="442" r="6.5" fill="#ffb547"/><circle cx="256" cy="442" r="6.5" fill="#ffb547"/></g>
+<g><rect x="210" y="470" width="62" height="28" rx="10"/><circle cx="238" cy="484" r="6.5" fill="#ffb547"/><circle cx="256" cy="484" r="6.5" fill="#ffb547"/></g>
+<path d="M648 385l36 -36h23l-36 36Z"/><path d="M684 385l36 -36h23l-36 36Z"/><path d="M720 385l36 -36h23l-36 36Z"/>
+</g>
+<g fill="none" stroke="#2a4558" stroke-width="11"><path d="M945 451V507L909 543V599"/><circle cx="945" cy="440" r="11"/><circle cx="909" cy="610" r="11"/></g>
+</g>
+<g id="shift-word" class="shift">
+<g id="speed-lines" fill="#2a4558" stroke="#091215" stroke-width="2"><rect x="18" y="924.5" width="100" height="34" rx="17"/><rect x="-22" y="976.5" width="140" height="34" rx="17"/><rect x="18" y="1028.5" width="100" height="34" rx="17"/></g>
+<g id="shift" fill="url(#silver)" stroke="#091215" stroke-width="25" stroke-linejoin="miter" paint-order="stroke fill">
+<path id="S" d="M148 860 188 820H358V892H220V921.5H318L358 961.5V1055L318 1095H148V1023H286V993.5H188L148 953.5Z"/>
+<path id="H" d="M376 820H448V902.5H508V820H580V1095H508V1012.5H448V1095H376Z"/>
+<path id="I" d="M598 820H670V1095H598Z"/>
+<path id="F2" d="M688 860 728 820H876V892H760V921.5H856V993.5H760V1095H688Z"/>
+<path id="T2" d="M894 820H1052L1092 860V892H1029V1095H957V892H894Z"/>
+</g>
+<path id="shift-arrow" d="M1123 891V1095L1225 993Z" fill="url(#gold)" stroke="#091215" stroke-width="25" stroke-linejoin="miter" clip-path="url(#above-baseline)" paint-order="stroke fill"/>
+<g fill="#2a4558">
+<g><rect x="422" y="922.5" width="112" height="28" rx="10"/><circle cx="500" cy="936.5" r="6.5" fill="#ffb547"/><circle cx="518" cy="936.5" r="6.5" fill="#ffb547"/></g>
+<g><rect x="422" y="964.5" width="112" height="28" rx="10"/><circle cx="500" cy="978.5" r="6.5" fill="#ffb547"/><circle cx="518" cy="978.5" r="6.5" fill="#ffb547"/></g>
+<path d="M750 871l30 -30h20l-30 30Z"/><path d="M781 871l30 -30h20l-30 30Z"/><path d="M812 871l30 -30h20l-30 30Z"/>
+</g>
+<g fill="none" stroke="#2a4558" stroke-width="11"><path d="M1008 933V977L978 1007V1051"/><circle cx="1008" cy="922" r="11"/><circle cx="978" cy="1062" r="11"/></g>
+</g>
+<g transform="translate(2.5 0)"><g id="ampersand" class="amp" fill="url(#silver)" stroke="#091215" stroke-width="25" stroke-linejoin="miter" paint-order="stroke fill"><path fill-rule="evenodd" d="M584 663H643L659 679V712L637 734 652 749 665 736H683V750L663 770 683 790V801H657L640 784 623 801H570L552 783V746L577 721 568 712V679Z M603 693H624L629 698V701L614 716 598 700V698Z M600 742 582 760V766L587 771H615L622 764Z"/></g></g>
+</g>
+</g>
+</svg>
