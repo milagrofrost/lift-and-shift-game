@@ -502,6 +502,7 @@ blockquote cite{display:block;font-style:normal;color:var(--muted);font-size:12p
 .toolkit span[data-tip]:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
 .tip .tj{margin:0 0 4px}.tip .tj:last-child{margin:0}.tip .tjd{display:inline-block;min-width:1.4em}
 .tip{position:fixed;z-index:70;max-width:min(300px,calc(100vw - 16px));background:var(--panel);color:var(--ink);border:1px solid var(--amber);border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.45);pointer-events:none}
+.savedcareer{font-size:13px;color:var(--muted);margin:4px 0 10px}
 .modcard{border:1px dashed var(--amber);border-radius:8px;padding:10px 12px;font-size:13.5px}
 .modcard b{color:var(--amber)}
 .grade{font-family:var(--f-display);font-size:64px;font-weight:700;line-height:1;color:var(--amber)}
@@ -4599,7 +4600,7 @@ ov.addEventListener("focusout",e=>{if(e.target.closest("[data-tip]"))hideTip();}
 ov.addEventListener("scroll",hideTip,true);
 addEventListener("keydown",e=>{if(e.key==="Escape"&&tipFor)hideTip();},true);
 function hide(){hideTip();AP.min=false;ov.classList.remove("ovmin");{const b=$("apbar");if(b)b.hidden=true;}ov.hidden=true;ov.innerHTML="";if(document.activeElement)document.activeElement.blur();}
-function play(){for(const k in keys)keys[k]=false;grabPressed=false;hide();mode="play";if(S)fridayTip();}
+function play(){for(const k in keys)keys[k]=false;grabPressed=false;hide();mode="play";if(S){fridayTip();if(S.time===0)careerSave("client");}} // a client starting saves the career
 /* ---------- main menu, tutorial, how to play, design notes ---------- */
 let DIFF="normal";try{const d=localStorage.getItem("liftshift-diff");if(d&&DIFFS[d])DIFF=d;}catch(e){}
 let HARDCORE=false;try{HARDCORE=DIFF==="hard"&&localStorage.getItem("liftshift-hardcore")==="on";}catch(e){}
@@ -4635,7 +4636,7 @@ function titleScreen(){
   <div class="diffs">${opts}</div>
   <label class="hardcore noai"><input type="checkbox" id="noai" ${NOAI?"checked":""}><span><b>Old school:</b> no AI upskills. The AI Agent and AI Chatbots never reach the shop. Keep it up long enough with only checklist work left and the job may get outsourced.</span></label>
   <div class="avatar"><label for="avatar"><b>Your avatar:</b></label><input id="avatar" value="${AVATAR}" aria-label="Your avatar: type or paste any emoji" autocomplete="off" spellcheck="false">${AVATAR_PICKS.map(a=>`<button type="button" class="avpick${a===AVATAR?" on":""}" data-avatar="${a}" aria-label="Use ${a} as your avatar" aria-pressed="${a===AVATAR}">${a}</button>`).join("")}<small>or any emoji (Win + . / Ctrl + Cmd + Space)</small></div>
-  <div class="row startrow"><button class="btn" data-act="start">Start new career</button>${D2&&D2ON?`<button class="btn ghost" data-act="d2" title="Prototype: get the last temp ready to run the night shift without you">🌙 Day 2 (prototype)</button>`:""}</div>
+  <div class="row startrow">${careerSaved()?`<button class="btn" data-act="resumecareer">▶ Resume career</button>`:""}<button class="btn${careerSaved()?" ghost":""}" data-act="start">Start new career</button>${D2&&D2ON?`<button class="btn ghost" data-act="d2" title="Prototype: get the last temp ready to run the night shift without you">🌙 Day 2 (prototype)</button>`:""}</div>${careerMenuHtml()}
   <div class="row menulinks">
     <button class="btn ghost sm" data-act="tut">Tutorials</button>
     <button class="btn ghost sm" data-act="howto">How to play</button>
@@ -5510,6 +5511,7 @@ function review(){
   ${handsBlock()}
   ${S.obsolete?obsoleteBlock():S.outsourced?outsourcedBlock():`${fireBossBlock()}${sprint()}`}`);
   if(keep){ov.scrollTop=keep[0];ov.firstElementChild.scrollTop=keep[1];}
+  careerSave("review"); // every change in the review (purchases, the retro pick) is saved
 }
 // everything you've bought this career, stackables with their level: shown in the improvement sprint and on pause
 function toolkitHtml(){
@@ -5713,7 +5715,8 @@ function shareAct(act){
 function showEnd(reason){
   // obsolete is a win: the AI ran a whole client without you, then got you fired. It scores like retiring.
   const obs=reason==="obsolete",outs=reason==="outsourced";if(obs||outs){reason=null;sfx("celebrate");}
-  mode="end";BK.fired=!!reason;setHiss(false);if(reason==="uptime"||reason==="security")sfx("fired");
+  mode="end";BK.fired=!!reason;setHiss(false);if(!(reason&&BK.left>0))careerDrop(); // fired with a restore left keeps the save, like the fired screen's restore
+ if(reason==="uptime"||reason==="security")sfx("fired");
   const n=S.career.length,avg=n?S.career.reduce((s,c)=>s+c.stars,0)/n:0;let title,body;
   if(reason==="uptime"){title="Fired: SLA blown";body=`${client().name} had too much downtime. The uptime budget ran out, and so did your badge access.`;}
   else if(reason==="security"){const sl=S.secLoss||{};if((sl.audit||0)>(sl.breach||0)){title="Fired: Failed compliance";body=`The auditors at ${client().name} wrote you up ${S.run.audits+S.ss.audits} times. Your badge didn't pass inspection either.`;}else{title="Fired: Breached";body=`${client().name} is in the news, and not for the cloud migration.`;}}
@@ -5907,7 +5910,7 @@ function creditsDone(){
 const STAMPS={fired:"Fired",retired:"Retired",letgo:"Let go",outsourced:"Outsourced",resigned:"Resigned"};
 function stampHtml(k,still){if(!still)sfx("stamp");return`<div class="stamp ${k}${still?" still":""}" aria-hidden="true">${STAMPS[k]}</div>`;}
 function resign(again){
-  mode="end";BK.fired=false;
+  mode="end";BK.fired=false;careerDrop();
   const t=runStats(),rows=carnageRows(t);let score=0;
   const body=rows.map(([label,v,w,clean,messy])=>{const p=v*w,quip=pick(v?messy:clean);score+=p;return`<span>${label}<small>${quip}</small></span><span>${v}</span><span class="${p>0?"neg":""}">${p?"+"+(Math.round(p*10)/10):"0"}</span>`;}).join("");
   score=Math.round(score);const[title,line]=verdict(score);
@@ -6034,7 +6037,7 @@ function backupCmd(cmd){
 }
 function beginRestore(row){
   if(!row.pt||row.reverted||BK.left<=0||!canRestore())return;
-  BK.left--;BK.used++;BK.armed=null;BK.open=false;
+  BK.left--;BK.used++;BK.armed=null;BK.open=false;careerSpend();
   $("devterm").hidden=true;resetTouch();for(const k in keys)keys[k]=false;
   mode="restoring";setHiss(false);sfx("special");BK.job={row,t:0,fired:BK.fired};
   show(`<div class="eyebrow">Disaster recovery</div><h2>Restoring to ${mmss(row.t)} state</h2>
@@ -6063,6 +6066,78 @@ function finishRestore(){
   <div class="restorestat"><span>Uptime ${row.pt.up}% · security ${row.pt.sec}</span><b>${BK.left} restore${BK.left===1?"":"s"} left</b></div>
   <p style="font-size:13.5px;color:var(--muted);margin-top:12px">The future wasn't backed up, so it may go differently this time.</p>
   <div class="row"><button class="btn" data-act="resume">Press any key to resume</button></div>`);
+}
+/* ---------- saved careers ----------
+   A career saves itself in this browser (localStorage, CAREER_KEY) whenever the client review is drawn (so purchases,
+   the retro pick and brainstorms are kept) and when a client starts. "Resume career" on the main menu picks up there:
+   from a review it reopens the review; from a client start (the page was closed, or you quit to the menu, mid-client) it
+   restarts that client from the beginning and uses one of the career's restores. With none left (Hardcore included)
+   you walked out, and the career ends as Resigned. Ending a career deletes the save; getting fired keeps it while a
+   restore is left, as the fired screen's own restore does. The tutorial and Day 2 never save. encRun keeps shared
+   references and cycles, as the structuredClone restore points do, so a server is the same object everywhere it's held.
+   Saving only reads the run. */
+const CAREER_KEY="liftshift-career",CAREER_V=1;
+function encRun(v){
+  const ids=new Map();
+  const go=x=>{
+    if(x===undefined)return{$u:1};
+    if(typeof x==="number"&&!Number.isFinite(x))return{$n:String(x)};
+    if(x===null||typeof x!=="object")return x;
+    if(ids.has(x))return{$r:ids.get(x)};
+    const id=ids.size;ids.set(x,id);
+    if(Array.isArray(x))return{$a:id,v:Array.from(x,go)};
+    if(Object.prototype.toString.call(x)!=="[object Object]")throw new Error(`can't save a ${Object.prototype.toString.call(x)}`);
+    const o={};for(const k of Object.keys(x))o[k]=go(x[k]);return{$o:id,v:o};
+  };
+  return go(v);
+}
+function decRun(v){
+  const ids=[];
+  const go=x=>{
+    if(x===null||typeof x!=="object")return x;
+    if(x.$u)return undefined;if("$n"in x)return Number(x.$n);if("$r"in x)return ids[x.$r];
+    if("$a"in x){const a=ids[x.$a]=[];for(const e of x.v)a.push(go(e));return a;}
+    const o=ids[x.$o]={};for(const k of Object.keys(x.v))o[k]=go(x.v[k]);return o;
+  };
+  return go(v);
+}
+let careerWarned=false;
+function careerSave(kind){
+  if(!S||S.tut||S.d2)return false;
+  try{localStorage.setItem(CAREER_KEY,JSON.stringify({v:CAREER_V,kind,at:Date.now(),left:BK.left,used:BK.used,
+    sprint:S.sprint,client:client().name,title:careerTitle(),diff:S.diff,hardcore:!!S.hardcore,noAI:!!S.noAI,S:encRun(S)}));return true;}
+  catch(e){if(!careerWarned){careerWarned=true;console.warn("Lift & Shift couldn't save this career",e);}return false;}
+}
+function careerSaved(){try{const c=JSON.parse(localStorage.getItem(CAREER_KEY)||"null");return c&&c.v===CAREER_V&&c.S?c:null;}catch(e){return null;}}
+const careerDrop=()=>{if(S&&(S.tut||S.d2))return;try{localStorage.removeItem(CAREER_KEY);}catch(e){}};
+// a restore spent mid-client is spent in the save too, so closing the page can't give it back
+function careerSpend(){const c=careerSaved();if(!c||!S||S.tut||S.d2)return;c.left=BK.left;c.used=BK.used;try{localStorage.setItem(CAREER_KEY,JSON.stringify(c));}catch(e){}}
+const careerWhere=c=>`Client ${c.sprint}: ${esc(c.client)} · ${esc(c.title)} · ${esc((DIFFS[c.diff]||DIFFS.normal).label)}${c.hardcore?" Hardcore":""}${c.noAI?" · old school":""}`;
+function careerMenuHtml(){
+  const c=careerSaved();if(!c)return"";
+  return`<p class="savedcareer">💾 ${careerWhere(c)}. ${c.kind==="review"?"Saved at the client review.":`You left in the middle of this client: resuming restarts it and uses a restore${c.left>0?` (${c.left} left)`:". You have none left, so it counts as walking out"}.`}</p>`;
+}
+function careerAskNew(){
+  const c=careerSaved();mode="title";
+  show(`<div class="eyebrow">Start over?</div><h2>You have a career in progress</h2>
+  <p>${careerWhere(c)}. Starting a new career deletes it for good.</p>
+  <div class="row"><button class="btn" data-act="resumecareer">▶ Resume it instead</button><button class="btn ghost" data-act="startfresh">Start a new career</button><button class="btn ghost sm" data-act="menu">Back</button></div>`);
+}
+function careerResume(){
+  const c=careerSaved();if(!c)return titleScreen();
+  let run;try{run=decRun(c.S);}catch(e){careerDrop();titleScreen();toast("That saved career couldn't be read. Sorry, it's gone.");return;}
+  newRun();S=Object.assign(S,run); // fresh defaults first, for anything a newer version of the game added
+  BK.left=Math.max(0,c.left|0);BK.used=c.used|0;BK.fired=false;BK.log=[];BK.fresh=null;BK.armed=null;BK.open=false;BK.job=null;
+  if(GA)GA.client(songSet());
+  if(c.kind==="review"){review();toast(`💾 Welcome back. ${client().name}'s review is where you left it.`);return;}
+  if(BK.left<=0){toast("📭 You left in the middle of a client with no restores left. That's walking out.");resign();return;}
+  BK.left--;BK.used++;clipReset();backupStart();careerSave("client");
+  mode="restored";sfx("migrateOK");
+  show(`<div class="eyebrow">Disaster recovery</div><h2>Back to the start of ${esc(client().name)}</h2>
+  <p>You left in the middle of this client, so it starts over from the beginning. That used a restore.</p>
+  <div class="restorebar"><i style="width:100%"></i></div>
+  <div class="restorestat"><span>Client ${S.sprint} · ${esc(careerTitle())}</span><b>${BK.left} restore${BK.left===1?"":"s"} left</b></div>
+  <div class="row"><button class="btn" data-act="resume">Get back to work</button></div>`);
 }
 /* Terminal commands. Everything here only reads or jokes: never change S, and never show what the player can't already see.
    CLI drives Cisco-style help (?, ping ?, p?). The cheat is deliberately not in it. */
@@ -6296,7 +6371,9 @@ ov.addEventListener("click",e=>{
   const a=b.dataset.act;
   if(a&&/^d2/.test(a)&&D2)return D2.act(a); // Day 2 prototype screens
   if(a==="restorelog"){devShow();BK.open=true;bkRender();}
-  else if(a==="start"){newRun();welcomeMail();}
+  else if(a==="start"){if(careerSaved())careerAskNew();else{newRun();welcomeMail();}}
+  else if(a==="startfresh"){careerDrop();newRun();welcomeMail();}
+  else if(a==="resumecareer")careerResume();
   else if(a==="hired"){toast(`${diffLabel()} career. First client: ${client().name}${endDot(client().name)} Grab an app and carry it right.`);silentTip();play();}
   else if(a==="next")goNext();
   else if(a==="onward"){toast(`New client: ${client().name}${endDot(client().name)} Your tools came with you.`);play();}
@@ -6315,7 +6392,7 @@ ov.addEventListener("click",e=>{
   else if(a==="cino"){S.retroAsk=null;review();}
   else if(a==="paycut"){if(S.obsolete||S.outsourced){S.payCuts=(S.payCuts||0)+1;S.payCutAt=S.sprint;S.obsolete=S.outsourced=false;sfx("buy");}review();}  // adopting it reshuffles this sprint's shelf too, so it starts working right away
   else if(a==="ciyes"){if(!S.retroPick&&ciOffered()){S.ciLock=ciLockable().map(u=>u.id);S.retroPick="ci";S.retro.ci=1;S.retroAsk=null;sfx("buy");S.offers=rollOffers();shownOffers(S.offers);}review();}
-  else if(a==="restart"){newRun();welcomeMail();}
+  else if(a==="restart"){careerDrop();newRun();welcomeMail();}
   else if(a==="menu"){newRun();titleScreen();}
   else if(a==="tut")tutorial(0);
   else if(a==="handson")handsOn();
@@ -6327,7 +6404,7 @@ ov.addEventListener("click",e=>{
   else if(a==="learn")learnMore();
   else if(a==="author")aboutAuthor();
   else if(a==="quit"||a==="reletter")resign(a==="reletter");
-  else if(a==="again"){newRun();welcomeMail();}
+  else if(a==="again"){careerDrop();newRun();welcomeMail();}
 });
 
 /* ==== Main loop ==== */

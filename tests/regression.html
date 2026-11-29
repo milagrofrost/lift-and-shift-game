@@ -29,7 +29,7 @@
    Results: the page title becomes "PASS n/n" or "FAIL k/n", and window.__RESULTS holds the details. */
 const HOOK = 'newRun();titleScreen();requestAnimationFrame(frame);';
 // a missing function becomes undefined (that test fails) instead of stopping the game from loading
-const NAMES = ("costRank,costBlock,upLose,alertRoot,COST_WHY,UP_ROOT,setTheme,readColors,C,aiCo,CO,letter,rumorBlock,RUMORS,crowd,userLines,alertLines,humanLines,BREAK_CLIENTS,welcomeMail,mailRecap,unicornMail,aiMail,lastMail,spawns,inboxLimit,importantMail,cloudSpend,tickFinops,approveNear,tickAgent,agentPick,jiggler,cloudRate,burnRate,outageBurn,migrateBurn,migrateMult,rollOffers,patchBotStocked,missShops,shownOffers,PITY_MAX,BREAK_CLIENTS,needsBreak,capNext,DAY,isBreak,stage,CLIENTS,retroOptions,getClient,haz,UPGRADES,newRun,startSprint,engagementCfg,update,applyPatch,patchDue,tickOnPrem,engagementReady,migrate,cutoverOK,doGrab," +
+const NAMES = ("encRun,decRun,careerSave,careerSaved,careerDrop,careerResume,careerSpend,CAREER_KEY,goNext,finishRestore,play,costRank,costBlock,upLose,alertRoot,COST_WHY,UP_ROOT,setTheme,readColors,C,aiCo,CO,letter,rumorBlock,RUMORS,crowd,userLines,alertLines,humanLines,BREAK_CLIENTS,welcomeMail,mailRecap,unicornMail,aiMail,lastMail,spawns,inboxLimit,importantMail,cloudSpend,tickFinops,approveNear,tickAgent,agentPick,jiggler,cloudRate,burnRate,outageBurn,migrateBurn,migrateMult,rollOffers,patchBotStocked,missShops,shownOffers,PITY_MAX,BREAK_CLIENTS,needsBreak,capNext,DAY,isBreak,stage,CLIENTS,retroOptions,getClient,haz,UPGRADES,newRun,startSprint,engagementCfg,update,applyPatch,patchDue,tickOnPrem,engagementReady,migrate,cutoverOK,doGrab," +
   "K,keyHint,TOUCH,fixWord,grabWord,setSilentPlay,silentBtn,HAS_SESSION,AU,toastsCover,FIX_WORDS,rollbackTarget,tickEscalation,cancelDeadCopies,useFreeze,startFreeze,freezeActive,liveCopy,slotUnder,rackUnder,RACKS,SLOTS,DESK," +
   "SELFTEST,loadIn,LOADIN,moverBot,mkBot,tickChatbots,spawnChatbots,tickTemp,devRun,devSet,DEV,keys,uptimeRegen,uptimeCap,tickManager,musicHeat,tickHazards,stick,stickVector,wantMood,SONG_SETS,MOODS,SONGS,DONUT_SET,NIGHT_SET,setMood,advanceBar,songPos,songStep,moodGain,MOOD_GAIN,curChord,agentOdds,agentFixOdds,agentPick,tickAgent,AGENT_LV,AGENT_FOUNDATIONS,BK,restoresForRun,setDifficulty,RESTORE_TIME,BACKUP_EVERY,backupTick,bkPoints,logEv,beginRestore,tickRestore,devShow,devClose,showEnd,resign,shareFacts,sharePostText,shareLink,shareAct,SHARE,SHARE_NETS,SHARE_URL,shareCode,TITLES,verdict,carnageRows,notMyProblem,tickUsers,tickShouts,RANKS,HUMAN_LINES,financeExtension,finishEngagement,doFix,spawnManager,canBuy,discoverTime,ticketLimit,rollCredits,creditsDone,CREDITS,ALERT_SLOW,slowDepth,doorOpen,doorCross,spawnTemp,SFX,AU,EMAIL,outsourced,skilledShare,OUTSOURCE_FROM,START_GRACE,toolkitHtml,show,ROUTINE,cleanAvatar,setAvatar,titleScreen,LEARN,learnMore,aboutAuthor,AUTHOR_LINKS,hideTip,creditsOld,clipTwin,clipEv,clipReset,tickClip,CLIP_LINES,CLIP_SHOP,clipMood,CLIP_SVG,TUT,tutorial,TUTOR,tutTick,tutAck,tutGrabOK,tutDone,buy,review,INBOX,handsOn,hud,fl,buildPrompt,logLv,LOG_LEVELS,logLevelBtn,togglePause,draw,drawDebug,audio,mDrum,MUS,DBG_LOG,CHEATER,devLog,devClose,PANEL,pipeJob,jammed,tickPipeline,sendToPipeline,fixTarget,unjam,jamUnder,laneY,pipeX,PIPE_FIX,PIPE_BREAK_LO,PIPE_BREAK_HI,patchBot,tickJamAlarm,JAM_BUZZ_FIRST,JAM_BUZZ_EVERY," +
   "D2,GA,SP,WS,TIPJAR,TJ,tjShow,tjTick,tjHide,shakeOff,shakeRate,SHAKE_STICK,SHAKE_PX,stickJerk,SHAKE_MAX,SHAKE_WIN,SHAKE_SLOW,SHAKE_FAST,SHAKE_BONUS,SHAKE_LINES,SHAKE_BYE,vpLeave,hunting,spawnHunter,infected,CLONE_MAX,FORK_COST,spawnAgent,ciOffered,ciLeft,ciLockable,CI_NEW,salary,salaryText,tickSpecials,client,lvl,revealApp,unplugMiner,isMiner,MINER_TIME,MINER_ODDS,downCount,grabTarget,tickMinerCha,AP,afterOn,startAfterparty,tickAfterparty,drawAfterparty,apSummary,ticketLimit,spawnAgent,escTarget,CLOUD_ESC,tickAgent,CLOUD_FIRE,onPremApps,tickCloud,downCount,engagementReady,rollbackTarget,doFix,tickEscalation,discoOn,songSet,review,show,finishEngagement").split(",");
@@ -334,6 +334,54 @@ test("tutorial triage: the briefing freezes every clock; then only the staged pa
   check(S.ss.esc === 0 && !S.ss.audits, "patching first and closing one ticket should defuse both");
   S.tk = []; S.em = []; G.tutTick(0);
   check(!G.TUTOR[S.tut.i].live, "the lesson didn't finish once everything was handled");
+});
+/* ---------- saved careers ---------- */
+const noSave = () => W.localStorage.removeItem(G.CAREER_KEY);
+test("the career encoder keeps shared objects, cycles, Infinity and undefined, and refuses what it can't store", () => {
+  const a = {name: "Billing", n: Infinity, gone: undefined}, run = {racks: [a, null], carry: a, list: [1, -Infinity, NaN]}; a.self = a;
+  const back = G.decRun(JSON.parse(JSON.stringify(G.encRun(run))));
+  check(back.carry === back.racks[0] && back.racks[0].self === back.racks[0], "shared references or the cycle came back as copies");
+  check(back.carry.n === Infinity && back.list[1] === -Infinity && Number.isNaN(back.list[2]) && "gone" in back.carry && back.racks[1] === null, "special values were lost");
+  let threw = false; try { G.encRun({m: new W.Map()}); } catch (e) { threw = true; } check(threw, "a Map was saved silently");
+});
+test("a career saves at the review (purchases included) and resumes there", () => {
+  noSave(); let S = fresh(); S.points = 13; S.ss.human = 1; G.finishEngagement();
+  let c = G.careerSaved(); check(c && c.kind === "review" && c.sprint === 1, `no review save: ${c && c.kind}`);
+  const id = S.offers.find(i => G.canBuy(G.UPGRADES.find(u => u.id === i))); G.buy(id);
+  check(G.decRun(G.careerSaved().S).points === S.points, "a purchase wasn't saved");
+  const offers = S.offers.join(), up = JSON.stringify(S.upgrades), left = G.BK.left;
+  G.newRun(); G.titleScreen(); check(W.document.querySelector('[data-act="resumecareer"]'), "no Resume career button on the menu");
+  G.careerResume(); S = G.S;
+  check(G.mode === "review" && S.offers.join() === offers && JSON.stringify(S.upgrades) === up && G.BK.left === left, "the review didn't come back as it was");
+  check(W.document.querySelector('[data-act="next"]'), "the resumed review has no way on to the next client");
+  noSave();
+});
+test("leaving mid-client: resume restarts that client and uses a restore; with none left you walked out", () => {
+  noSave(); let S = fresh(); G.S.ss.human = 1; G.finishEngagement(); G.goNext(); if (G.mode !== "play") G.play();
+  let c = G.careerSaved(); check(c && c.kind === "client" && c.sprint === 2, `no client-start save: ${c && c.kind} ${c && c.sprint}`);
+  const names = G.S.racks.map(a => a && a.name).join(), left = G.BK.left;
+  G.update(0.5); G.S.time = 40; G.newRun(); // closed the page mid-client
+  G.careerResume(); S = G.S;
+  check(S.sprint === 2 && S.time === 0 && S.racks.map(a => a && a.name).join() === names, "it didn't restart the same client from its start");
+  check(G.BK.left === left - 1 && G.careerSaved().left === left - 1, `restores: ${left} → ${G.BK.left} (saved ${G.careerSaved().left})`);
+  G.play(); check(G.mode === "play", "can't get back to work");
+  // a restore used mid-client stays used in the save
+  G.BK.left = 1; G.update(0.1); G.beginRestore(G.bkPoints()[0]); check(G.careerSaved().left === 0, "a restore came back by closing the page");
+  G.finishRestore();
+  // no restores left: closing the page mid-client is walking out
+  G.newRun(); G.careerResume(); check(G.mode === "end" && W.document.body.textContent.includes("Notice submitted") && !G.careerSaved(), "with no restores left it should end as Resigned");
+  noSave();
+});
+test("ending a career deletes the save; fired with a restore left keeps it; the tutorial never saves", () => {
+  noSave(); let S = fresh(); G.S.ss.human = 1; G.finishEngagement(); G.showEnd(null); check(!G.careerSaved(), "retiring kept the save");
+  S = fresh(); G.S.ss.human = 1; G.finishEngagement(); G.goNext(); if (G.mode !== "play") G.play(); G.BK.left = 1; G.showEnd("uptime"); check(G.careerSaved(), "fired with a restore left lost the save");
+  G.BK.left = 0; G.showEnd("uptime"); check(!G.careerSaved(), "fired with no restores kept the save");
+  S = fresh(); G.S.ss.human = 1; G.finishEngagement(); W.document.querySelector('[data-act="start"]') || G.titleScreen();
+  G.titleScreen(); W.document.querySelector('[data-act="start"]').click();
+  check(W.document.querySelector('[data-act="startfresh"]') && G.careerSaved(), "starting over didn't ask first");
+  W.document.querySelector('[data-act="startfresh"]').click(); check(!G.careerSaved() || G.careerSaved().sprint === 1 && G.careerSaved().kind === "client", "starting over kept the old career");
+  noSave(); seed(3); G.newRun(true); G.play(); G.finishEngagement(); check(!G.careerSaved(), "the tutorial saved a career");
+  noSave();
 });
 test("tutorial completes every lesson through report, upskill and clean career restart", () => {
   seed(3);G.newRun(true);G.setMode("play");const S=G.S;
