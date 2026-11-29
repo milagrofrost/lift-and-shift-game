@@ -845,12 +845,12 @@ const UPGRADES=[
   {id:"bluegreen",name:"Blue-Green Cutovers",icon:"🔀",cost:6,desc:"Run old and new side by side. You carry a see-through copy while the original stays live in its rack, so moving it costs no downtime. The original still takes fires and escalations, and if it goes offline the copy is canceled. Failed cloud deployments stay gray; hold E there to retry."},
   {id:"spin",name:"Redefine \"Uptime\"",icon:"🎤",cost:3,max:3,desc:"Leadership skills. That outage was a \"planned degradation event.\" Your uptime recovers faster and can recover further: up to 65%, 80%, then 95% of the budget. Migrations also cost 20% less uptime per level."},
   {id:"statuspage",name:"Status Page",icon:"📣",cost:3,desc:"During a red alert, users check the status page instead of grabbing you. (Execs you ignored still come find you.)"},
-  {id:"badge",name:"Badge Access Audit",icon:"🪪",cost:3,desc:"Somebody finally audited who can badge into the data center. A VP hunting you gets denied at the server-room door three times, then calls Bob in Facilities and gets in anyway. Buys you about 12 seconds. Don't let them piggyback in behind you. (Your manager keeps their badge.)"},
+  {id:"badge",name:"Badge Access Audit",icon:"🪪",cost:3,desc:"Somebody finally audited who can badge into the data center. A VP hunting you gets denied at the server-room door three times, then calls Bob in Facilities and gets in anyway. Buys you about 12 seconds. Don't let them piggyback in behind you. Vendor reps don't get past the lobby at all. (Your manager keeps their badge.)"},
   {id:"postmortem",name:"Blameless Postmortems",icon:"📝",cost:3,desc:"Learn from every incident. Each red alert you resolve gives back half the story point it cost."},
   {id:"oncall",name:"On-Call Rotation",icon:"📟",cost:3,desc:"You're not the only hero anymore. Energy regenerates 50% faster."},
   {id:"observe",name:"Observability",icon:"📈",cost:4,desc:"Early warnings: racks about to fail compliance and leaks about to breach get a pulsing ring and an alert. You can see what's oversized, so cloud apps cost 10% less to run."},
   {id:"snacks",name:"Snack Budget",icon:"🍩",cost:2,max:3,desc:"Finance approved more donuts and coffee. Pickups show up at 35% shorter intervals per level, and one more can be out at a time."},
-  {id:"vendor",name:"Vendor Negotiation",icon:"🤝",cost:2,max:3,desc:"License renewals cost 20% less per level."},
+  {id:"vendor",name:"Vendor Negotiation",icon:"🤝",cost:2,max:3,desc:"License renewals cost 20% less per level. Sit through a whole vendor demo and the next renewal is 20% off on top."},
   {id:"manager",name:"A Manager Who Fights for You",icon:"👔",cost:5,max:3,desc:"All levels automatically call a change freeze for gold outages or breaches (10/14/18 seconds; cooldown 60/50/40 seconds). They also speed up uptime recovery. Level 1: answers your email, but chats with users and sometimes wanders over to look at a server (half the time, it goes offline; hold E at that server to shoo them away). Each server they break keeps them out of the data center longer. Level 2: focuses on email and rarely touches servers, and goes and opens any pizza party that shows up in the hallway. Level 3: also stands guard at your doorway and shoves users out of your way as you cross the hallway."},
   {id:"clip",name:"Mr Paperclip · Reverse Shadow",icon:"📎",cost:2,desc:"A senior migration assistant reverse shadows you: helpful insights and coaching through every migration, at your shoulder in every client. +1⚡ every time he says something. Results may vary. Results will vary."},
   {id:"agent",name:"AI Agent",icon:"🧠",cost:6,max:4,ai:true,req:()=>S.career.length>=3,desc:"Answers email, closes tickets, patches servers and seals leaks, fast, anywhere, and faster at every level. Every attempt costs tokens. When either queue is half full it works the queues; otherwise it hunts for fixes on-prem and in the cloud. L1 pilot, bronze servers only: 50% right, 25% does nothing, 25% breaks something. L2 better instructions, adds silver: 80/15/5, and investigates unknown racks start to finish. L3 agentic workflows, adds gold: 90/7/3, and chases an escalation it caused to the server to clean it up. L4 guardrails and evals: harmful actions get blocked, it fights fires, restores outages, contains breaches and retries failed cutovers, and you can fire your manager. L4 also forks a copy of itself for every job nobody's on (up to 8 at once, each billed) and takes over your Patch Bot and Mover Bot: faster, sparkly, and billed in tokens. When it breaks something it apologizes (billed in tokens) and tries once to fix it (40% at L1, 60% at L2, 80% at L3), except that L1 can't bring back a server it knocked offline and below L3 it can't put out a fire its escalation started. It amplifies what you already have: with good foundations for a job, it's right far more often."},
@@ -936,6 +936,9 @@ const SFX={
   coffee:()=>{noiseBurst(0.22,{vol:0.14,freq:900,q:5});tone(500,0.18,{vol:0.1,slide:400,delay:0.05});},
   donut:()=>{noiseBurst(0.07,{vol:0.22,freq:350});noiseBurst(0.07,{vol:0.22,freq:350,delay:0.13});},
   special:()=>[784,988,1175,1568].forEach((f,i)=>tone(f,0.14,{vol:0.12,delay:i*0.05})),
+  vendor:()=>[523,659,784,659].forEach((f,i)=>tone(f,0.13,{type:"triangle",vol:0.1,delay:i*0.09})), // a cheery jingle: someone's here to sell you something
+  swagToss:()=>tone(520,0.16,{type:"triangle",vol:0.08,slide:880}),
+  swag:()=>{noiseBurst(0.05,{vol:0.12,freq:1800});tone(880,0.1,{type:"triangle",vol:0.1,delay:0.03});},
   disco:()=>{tone(90,0.45,{type:"triangle",vol:0.2,slide:-40});[523,659,784,1047,1319].forEach((f,i)=>tone(f,0.18,{vol:0.08,delay:0.18+i*0.06}));}, // the ball drops: a thump and a sparkle
   discover:()=>[600,900].forEach((f,i)=>tone(f,0.16,{type:"triangle",vol:0.14,delay:i*0.08})),
   quit:()=>tone(330,0.45,{type:"triangle",vol:0.2,slide:-180}),
@@ -1693,7 +1696,7 @@ function shakeOff(P,dt){
   const max=(P.holdMax||P.stun)*SHAKE_MAX,done=P.shook||0;if(done>=max-1e-6)return;
   const k=clamp((P.taps.length/SHAKE_WIN-SHAKE_SLOW)/(SHAKE_FAST-SHAKE_SLOW),0,1);if(k<=0)return;
   const cut=Math.min(max-done,SHAKE_BONUS*k*dt,P.stun);P.stun-=cut;P.shook=done+cut;
-  if(P.shook>=max-1e-6&&P.heldBy){P.heldBy.line=pick(SHAKE_LINES[P.heldBy.rank]||SHAKE_LINES[2]);P.heldBy.shookOff=true;sfx("shook");}
+  if(P.shook>=max-1e-6&&P.heldBy){P.heldBy.line=P.heldBy.vendor?venLine(VEN_BYE):pick(SHAKE_LINES[P.heldBy.rank]||SHAKE_LINES[2]);P.heldBy.shookOff=true;sfx("shook");}
 }
 function spawnUsers(){
   S.users=[];if(S.tut)return; // the tutorial brings its one user in when it gets to people
@@ -1726,18 +1729,21 @@ function tickChatbots(dt){
     if(c.tgt&&(c.tgt.gone||!S.users.includes(c.tgt)||S.p.heldBy===c.tgt)){if(c.tgt.chat===c)c.tgt.chat=null;c.tgt=null;}
     if(!c.tgt&&c.cool<=0){
       let best=null,bd=1e9;
-      for(const u of S.users){if(u.chat||u.hunter||S.p.heldBy===u||(u.noBot||0)>S.t||S.cbots.some(o=>o!==c&&o.tgt===u))continue;const d=dist(u,c);if(d<bd){bd=d;best=u;}}
+      for(const u of S.users){if(u.chat||u.hunter||u.leaving||u.pitched||S.p.heldBy===u||(u.noBot||0)>S.t||S.cbots.some(o=>o!==c&&o.tgt===u))continue;const d=dist(u,c);if(d<bd){bd=d;best=u;}}
       c.tgt=best;
     }
     if(!c.tgt){c.wT=(c.wT||0)-dt;if(c.wT<=0){c.wT=rand(2,4);c.hx=rand(395,565);c.hy=rand(130,450);}goTo(c,c.hx,c.hy,60,dt);continue;}
     const u=c.tgt;
     if(u.chat!==c){
       if(u.chat){c.tgt=null;continue;} // another bot got there first; never talk over it
-      if(goTo(c,u.x+(c.x<u.x?-24:24),u.y,115,dt)||dist(c,u)<34){u.chat=c;c.chatT=0;c.need=1.6+u.rank*0.6;c.line=pick(BOT_LINES);u.line=pick(userLines(RANKS[u.rank]));c.swap=1.1;}
+      if(goTo(c,u.x+(c.x<u.x?-24:24),u.y,115,dt)||dist(c,u)<34){u.chat=c;c.chatT=0;c.need=1.6+u.rank*0.6;c.line=pick(BOT_LINES);u.line=u.vendor?venLine(VEN_BOT):pick(userLines(RANKS[u.rank]));c.swap=1.1;}
       continue;
     }
-    c.chatT+=dt;c.swap-=dt;if(c.swap<=0){c.swap=1.1;c.line=pick(BOT_LINES);}
+    if(u.vendor)goTo(c,u.x+(c.x<u.x?-24:24),u.y,115,dt); // he doesn't stop for a bot: it has to keep up
+    c.chatT+=dt;c.swap-=dt;if(c.swap<=0){c.swap=1.1;c.line=pick(BOT_LINES);if(u.vendor)u.line=venLine(VEN_BOT);}
     if(c.chatT<c.need)continue;
+    // a vendor rep is unfazed: no resolving him, no panic, and the bot leaves him alone for a while
+    if(u.vendor){u.chat=null;u.noBot=S.t+20;c.cool=1.5;c.tgt=null;fl(u,"Chatbot gave up",C.ai,2);continue;}
     if(Math.random()<0.15){u.chat=null;u.noBot=u.frantic=S.t+FRANTIC_T;u.cd=0;u.turn=0;u.shout=pick(humanLines());u.shoutT=2.2;c.cool=1.5;}
     else{u.gone=true;S.fx.push({type:"dissolve",x:u.x,y:u.y,t:0,life:0.9});fl(u,"Resolved by chatbot",C.ai);c.cool=0.8;}
     c.tgt=null;
@@ -1831,7 +1837,7 @@ function startAfterparty(){
   const key=S.career.length;if(AP.on&&AP.key===key&&AP.run===S)return;
   const names=S.cloud.filter(Boolean).map(a=>a.name).join("|"),k=[...names].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,key+7);
   // the hallway crowd heads in (at least five of them: word gets around)
-  const crowd=S.users.filter(u=>!u.hunter&&!u.leaving).slice(0,10).map(u=>({x:u.x,y:u.y,rank:u.rank}));
+  const crowd=S.users.filter(u=>!u.hunter&&!u.vendor&&!u.leaving).slice(0,10).map(u=>({x:u.x,y:u.y,rank:u.rank}));
   for(let n=crowd.length;n<5;n++)crowd.push({x:420+(n*47)%120,y:n%2?470:130,rank:n%4});
   const copy=structuredClone(S);
   // you've left: nobody's carrying anything, nobody's chasing you, and the freeze, focus and pickups are over
@@ -2044,7 +2050,7 @@ function tickShouts(dt){
     else if(frantic(u)&&!u.chat&&S.p.heldBy!==u&&Math.random()<dt*1.5){u.shout=pick(humanLines());u.shoutT=1.8;}}
   if(!S.alert)return;
   S.shoutCd=(S.shoutCd||0)-dt;
-  if(S.shoutCd<=0){S.shoutCd=rand(0.6,1.4);const pool=S.users.filter(u=>!u.hunter&&!u.chat&&!(u.shoutT>0)&&S.p.heldBy!==u);
+  if(S.shoutCd<=0){S.shoutCd=rand(0.6,1.4);const pool=S.users.filter(u=>!u.hunter&&!u.vendor&&!u.pitched&&!u.chat&&!(u.shoutT>0)&&S.p.heldBy!==u);
     if(pool.length){const u=pick(pool);u.shout=pick(alertLines());u.shoutT=2.2;}}
 }
 function drawShouts(){
@@ -2052,7 +2058,154 @@ function drawShouts(){
     if(u.panic&&!u.hunter){ctx.fillStyle=C.danger;tx("!",u.x+10,u.y-24+Math.sin(S.t*20+u.x)*2,14,C.danger,{font:DISP,weight:700});}
     if(S.p.heldBy===u||logLv()<1)continue;
     if(u.byeT>0)smallBubble(u.line,u.x,u.y-30,"#f6f8fa","#14212b"); // shaken off: the exit line, in the hold bubble's colours
-    else if(u.shoutT>0)smallBubble(u.shout,u.x,u.y-30,"#ffe8e4","#7a1f17");
+    else if(u.shoutT>0){const calm=u.vendor||(u.calm||0)>S.t;smallBubble(u.shout,u.x,u.y-30,u.vendor?"#fff6e0":calm?"#f6f8fa":"#ffe8e4",u.vendor?"#4a2a00":calm?"#14212b":"#7a1f17");}
+  }
+}
+/* ---------- vendor reps: a sales rep from a new startup drops by now and then ----------
+   He turns up on his own (on a fixed, uneven schedule from the client number and visit count, never a dice roll, so
+   the game's odds don't move) and works the hallway, pitching users one at a time. A pitched user stands there until
+   he's done, so they reach your queue later. The moment you step into the hallway he drops them mid-sentence and comes
+   for you. He never sets foot in a server room: step out of the hallway and he goes back to chatting up users while he
+   waits for you. Catching you is a long demo hold (shake-off works). While he chases you he tosses swag near you: it's
+   a little energy, but you stop to look at it, and that's all he needs. Users grab it too. AI chatbots try him and get
+   nowhere: he doesn't even slow down, and the bot gives up. With Vendor Negotiation, sitting through the whole demo
+   takes 20% off your next license renewal. A level 2+ manager takes the meeting for you. Badge Access Audit keeps
+   vendors out of the building entirely. Every visit is a new startup with its own colour on his cap and vest; the rep
+   is always Tanner. Never in the tutorial, Day 2 or a break client. Nothing he does is a human action. */
+const VENDORS=[
+  {co:"Synergize.io",col:"#ff7a1a",tag:"Alignment as a service."},
+  {co:"Paneful",col:"#19c3b3",tag:"A single pane of glass."},
+  {co:"Leverage.ly",col:"#ff4fa3",tag:"AI-powered, human-adjacent."},
+  {co:"Opsium",col:"#b8e04a",tag:"Observability for your observability."},
+  {co:"Stackrz",col:"#ffd400",tag:"We consolidate your tool sprawl."},
+  {co:"Agentiq",col:"#e040fb",tag:"We're agentic now."},
+  {co:"Blockchain Bros",col:"#c9a227",tag:"Hear me out…"},
+];
+const VEN_REP="Tanner",VEN_HOLD=4.2,VEN_LIFE=45,VEN_SPEED=88,VEN_PITCH_T=4.5,VEN_SWAG_GAP=6,VEN_DEAL=0.8,VEN_MGR_T=5;
+const SWAG_E=8,SWAG_STUN=0.9,SWAG_LIFE=30,SWAG_MAX=3;
+const VEN_OPEN=["Hey! Saw you on our pricing page!","Got 15 minutes? Just a quick sync.","Did you get my email? And my voicemail?","Just circling back!","I was just in the neighborhood!","Who owns the budget for this?","Hey! Are you the decision-maker?","Bumping this to the top of your inbox!"];
+const VEN_DEMO=["Have a few hours to go over a demo?","I'll need to talk to my engineer for that one.","It's a single pane of glass.","That's on the roadmap.","That's in our Enterprise tier.","SSO is an add-on.","Customers see 10x ROI in the first quarter.","What keeps you up at night?","This pricing is only good until end of quarter.","It's usage-based, so it scales with you.","We integrate with everything.","It's basically plug and play.","We're not a vendor, we're a partner.","Auto-renews. Cancel anytime with 90 days' written notice."];
+const VEN_PITCH=["Who owns the budget for this?","Can I scan your badge?","Who else should I be talking to?","Are you the decision-maker?","What are your pain points?","Mind if I mention your name?","Who's your CIO? Do they have a cell?","What does your current stack look like?","Here's a QR code. It's for free coffee.","When's your renewal with your current vendor?","If you had a magic wand…","Can I get a warm intro?","Is there an org chart I could see?","Even a no helps my funnel."];
+const VEN_REPLY=["I just work here.","Is that free?","Talk to IT.","Uh… sure?","Can I get a hoodie?","We already have one of those.","Who let you in?","I'm on mute.","I'll forward it to someone.","My manager handles that.","Is this a phishing test?","I just came for the pizza."];
+const VEN_CUT=["…and he's gone.","Oh. Okay then.","Was it something I said?","He took my badge photo."];
+const VEN_WAIT=["I'll wait. I've got all day.","No rush! I'll be right here.","Take your time. I'm networking.","I'll catch you on the way out!"];
+const VEN_BOT=["Love that. Who owns your budget?","Cool bot. Can I demo to it?","Does your bot have signing authority?","I'm not a ticket. I'm a partner."];
+const VEN_BYE=["I'll send you a deck!","I'll follow up next week!","Totally understand, I'll circle back in Q3.","Can I connect with you on LinkedIn?","No worries! I'll put you in a nurture sequence.","I'll just leave this one-pager."];
+const SWAG=[{k:"socks",label:"FREE SOCKS",say:"Free socks! Just come grab them!"},{k:"ball",label:"STRESS BALL",say:"Free stress ball! You look like you need it!"},{k:"bottle",label:"WATER BOTTLE",say:"Free water bottle! It's insulated!"},{k:"spinner",label:"FIDGET SPINNER",say:"Fidget spinner! Limited edition!"},{k:"hoodie",label:"FREE HOODIE",say:"Got a hoodie in your size!"}];
+const venOn=()=>!S.tut&&!S.d2&&!isBreak(S.sprint)&&!S.upgrades.badge; // Badge Access Audit: no badge, no visit
+// fixed, uneven gaps (a little sooner at later stages) and a counter for his lines and swag: no dice
+const venFirst=()=>45+(S.sprint*23)%30;
+const venNext=n=>(70+(n*37)%40)/(1+0.12*Math.max(0,pace()-1));
+const venLine=list=>list[(S.venL=(S.venL||0)+1)%list.length];
+const isVendor=u=>!!(u&&u.vendor);
+function spawnVendor(){
+  const n=S.venN||0,v=VENDORS[(n+S.sprint*3)%VENDORS.length];
+  S.venN=n+1;S.ss.vendors=(S.ss.vendors||0)+1;
+  const spot=[{x:400,y:540},{x:560,y:540},{x:400,y:130},{x:560,y:130}].sort((a,b)=>dist(b,S.p)-dist(a,S.p))[0];
+  const u={x:spot.x,y:spot.y,home:{...spot},rank:3,vendor:{...v,st:"pitch",tgt:null,pitchT:0,lineT:0,swagT:2,demo:0,wait:0},life:VEN_LIFE,cd:0,line:"",vx:0,vy:0,turn:0};
+  u.shout=n?`${VEN_REP}'s back! I'm at ${v.co} now!`:`Hi! ${VEN_REP} from ${v.co}!`;u.shoutT=2.6;
+  S.users.push(u);sfx("vendor");clipEv("salesrep");
+  toast(`🧢 ${VEN_REP} from ${v.co} is in the hallway. "${v.tag}" Step into the hallway and he'll want 15 minutes.`);
+  return u;
+}
+// let go of whoever he's pitching (cut: because he just spotted you)
+function venDrop(u,cut){const V=u.vendor,t=V.tgt;
+  if(t){if(t.pitched===u)t.pitched=null;t.venCd=S.t+12;t.cd=Math.max(t.cd||0,0.8);if(cut){t.shout=venLine(VEN_CUT);t.shoutT=1.8;t.calm=S.t+1.8;}}
+  V.tgt=null;}
+function venBye(u,line){vpLeave(u);u.line=line||venLine(VEN_BYE);u.byeT=SHAKE_BYE;}
+// the demo is over: sat through it (a deal, with Vendor Negotiation) or shook him off
+function venDone(u){
+  const V=u.vendor,shook=u.shookOff;vpLeave(u);if(!shook){u.line=venLine(VEN_BYE);u.byeT=SHAKE_BYE;}
+  if(!shook&&S.upgrades.vendor&&!S.venDeal){S.venDeal=true;sfx("chaching");toast(`🤝 You sat through the whole ${V.co} demo. Vendor Negotiation got you 20% off your next license renewal.`);}
+  else toast(shook?`🧢 You shook off ${VEN_REP}. He'll send a deck.`:`🧢 You sat through the whole ${V.co} demo. You learned nothing. He'll send a deck.`);
+}
+// a deal from a demo comes off the next license renewal, once
+function venDealCost(c){if(!S.venDeal)return c;S.venDeal=false;const d=Math.round(c*VEN_DEAL);toast(`🤝 That ${VEN_REP} demo paid off: $${c-d}k off the renewal.`);return d;}
+function tickVendor(u,dt){
+  const V=u.vendor,P=S.p,pz=zoneOf(P.x);
+  u.life-=dt;if(u.life<=0){venDrop(u);venBye(u);fl(u,"left a one-pager",C.muted,2);return;}
+  // you stepped into the hallway: he drops whoever he's pitching and comes for you. He never goes into a server room:
+  // the moment you leave the hallway he goes back to working it while he waits for you
+  if(pz===1&&V.st!=="chase"){venDrop(u,true);V.st="chase";u.shout=venLine(VEN_OPEN);u.shoutT=2.4;V.swagT=Math.min(V.swagT,2.5);}
+  else if(pz!==1&&V.st==="chase"){V.st="pitch";V.wait=0.8;u.shout=venLine(VEN_WAIT);u.shoutT=2.2;}
+  if(V.st==="chase"){
+    goTo(u,clamp(P.x,386,574),P.y,VEN_SPEED,dt);
+    // free swag, tossed just in front of you on his side
+    V.swagT-=dt;const d=dist(u,P);
+    if(V.swagT<=0&&d>50&&d<230&&S.vswag.length<SWAG_MAX){V.swagT=VEN_SWAG_GAP;tossSwag(u);}
+  }else venPitch(u,dt);
+  u.x=clamp(u.x,384,576); // the hallway is as far as he goes
+}
+// while he waits: chat up users one at a time
+function venPitch(u,dt){
+  const V=u.vendor,P=S.p;
+  let t=V.tgt;
+  if(t&&(t.gone||!S.users.includes(t)||t.chat||t.mgrChat||t.leaving||P.heldBy===t||(t.pitched&&t.pitched!==u))){venDrop(u);t=null;}
+  if(!t){
+    V.wait-=dt;let best=null,bd=1e9;
+    if(V.wait<=0)for(const o of S.users){if(o===u||o.vendor||o.hunter||o.leaving||o.chat||o.mgrChat||o.pitched||(o.venCd||0)>S.t||P.heldBy===o)continue;const dd=dist(o,u);if(dd<bd){bd=dd;best=o;}}
+    if(!best){V.wT=(V.wT||0)-dt;if(V.wT<=0){const k=(S.venL=(S.venL||0)+1);V.wT=2.5;V.wx=400+(k*53)%160;V.wy=140+(k*97)%300;}goTo(u,V.wx??480,V.wy??300,50,dt);return;}
+    V.tgt=t=best;
+  }
+  if(t.pitched!==u){if(goTo(u,t.x+(u.x<t.x?-24:24),t.y,VEN_SPEED*0.8,dt)||dist(u,t)<34){t.pitched=u;V.pitchT=VEN_PITCH_T;V.lineT=0;}return;}
+  V.pitchT-=dt;V.lineT-=dt;
+  if(V.lineT<=0){V.lineT=1.6;V.said=false;u.shout=venLine(VEN_PITCH);u.shoutT=1.5;}
+  if(!V.said&&V.lineT<0.8){V.said=true;t.shout=venLine(VEN_REPLY);t.shoutT=1.2;t.calm=S.t+1.2;}
+  if(V.pitchT<=0){venDrop(u);V.wait=1.5;}
+}
+function tossSwag(u){
+  const P=S.p,V=u.vendor,s=SWAG[(S.venL=(S.venL||0)+1)%SWAG.length],d=dist(u,P)||1;
+  const x=clamp(P.x+(u.x-P.x)/d*48,395,565),y=clamp(P.y+(u.y-P.y)/d*48,120,H-90);
+  S.vswag.push({k:s.k,label:s.label,x,y,col:V.col,co:V.co,life:SWAG_LIFE});u.shout=s.say;u.shoutT=2.2;sfx("swagToss");
+}
+// swag on the floor: yours for a little energy (you stop to look at it), or the first user who walks over it
+function tickSwag(dt){
+  if(!S.vswag||!S.vswag.length)return;const P=S.p;
+  for(const s of S.vswag){s.life-=dt;
+    if(dist(s,P)<24){s.dead=true;S.energy=Math.min(100,S.energy+SWAG_E);P.stun=Math.max(P.stun,SWAG_STUN);sfx("swag");clipEv("swag");fl(s,`🎁 ${s.co} ${s.label.replace("FREE ","").toLowerCase()}: +${SWAG_E}⚡ (size medium?)`,C.amber,2);continue;}
+    for(const u of S.users){if(u.vendor||u.hunter||u.leaving||u.pitched||u.chat||dist(s,u)>20)continue;s.dead=true;u.swagT=S.t+1.5;u.shout="Ooh, free stuff!";u.shoutT=1.4;u.calm=S.t+1.4;break;}
+  }
+  S.vswag=S.vswag.filter(s=>!s.dead&&s.life>0);
+}
+// the rep: a quarter-zip vest and a logo cap in the startup's colour, a lanyard, and a bag full of swag
+function drawVendorBody(u,noLabel){
+  const{x,y}=u,V=u.vendor,col=V.col;
+  ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x,y+17,13,4,0,0,7);ctx.fill();
+  ctx.fillStyle="#e6ecf0";ctx.beginPath();ctx.moveTo(x-14,y+16);ctx.quadraticCurveTo(x-14,y-1,x,y-1);ctx.quadraticCurveTo(x+14,y-1,x+14,y+16);ctx.closePath();ctx.fill();
+  ctx.fillStyle=col;
+  ctx.beginPath();ctx.moveTo(x-14,y+16);ctx.quadraticCurveTo(x-14,y-1,x-3,y-1);ctx.lineTo(x-1.2,y+16);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(x+14,y+16);ctx.quadraticCurveTo(x+14,y-1,x+3,y-1);ctx.lineTo(x+1.2,y+16);ctx.closePath();ctx.fill();
+  ctx.strokeStyle="#5a3a1e";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-10,y+1);ctx.lineTo(x+11,y+12);ctx.stroke();
+  ctx.fillStyle="#7a5230";rr(x+8,y+9,9,8,2);ctx.fill();
+  ctx.strokeStyle="#14212b";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x-3,y-1);ctx.lineTo(x,y+6);ctx.lineTo(x+3,y-1);ctx.stroke();
+  ctx.fillStyle="#f6f8fa";rr(x-3.5,y+6,7,8,1.5);ctx.fill();ctx.fillStyle=col;ctx.fillRect(x-3.5,y+6,7,2.5);
+  ctx.fillStyle="#a9b6c0";ctx.beginPath();ctx.arc(x,y-10,7.5,0,7);ctx.fill();
+  ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y-12,7.8,Math.PI,0);ctx.fill();rr(x+2,y-13.5,11,3,1.5);ctx.fill();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x-1,y-16,1.6,0,7);ctx.fill();
+  const CO=V.co.toUpperCase(),pill=(t,c)=>{ctx.font=`700 8px ${DISP}`;const w=ctx.measureText(t).width+10;ctx.fillStyle="rgba(10,16,22,.85)";rr(x-w/2,y+20,w,12,3);ctx.fill();tx(t,x,y+26,8,c,{font:DISP,weight:700});};
+  if(u.leaving)pill("ACCOUNT EXEC · HEADING OUT",C.muted);
+  else if(u.mgrChat)pill(`${CO} · IN A MEETING`,col);
+  else if(V.st==="chase"){
+    ctx.fillStyle=col;rr(x-22,y-46,44,13,3);ctx.fill();tx("15 MIN?",x,y-39.5,8,"#14212b",{font:DISP,weight:700});
+    pill(`${CO} · WANTS A DEMO`,col);
+  }else if(!noLabel)pill(`ACCOUNT EXEC · ${CO}`,col);
+}
+function drawSwagIcon(k,x,y,c){
+  ctx.fillStyle=c;
+  if(k==="ball"){ctx.beginPath();ctx.arc(x,y,6.5,0,7);ctx.fill();ctx.fillStyle="rgba(255,255,255,.7)";ctx.beginPath();ctx.arc(x-2,y-2.5,1.8,0,7);ctx.fill();}
+  else if(k==="socks"){ctx.fillRect(x-4,y-7,5,10);rr(x-4,y+1,10,5,2.5);ctx.fill();ctx.fillStyle="#fff";ctx.fillRect(x-4,y-7,5,2);}
+  else if(k==="bottle"){rr(x-3.5,y-4,7,12,2);ctx.fill();ctx.fillRect(x-2,y-8,4,3);ctx.fillStyle="#fff";ctx.fillRect(x-3.5,y,7,2);}
+  else if(k==="spinner"){for(let i=0;i<3;i++){const a=-Math.PI/2+i*2.094;ctx.beginPath();ctx.arc(x+Math.cos(a)*5,y+Math.sin(a)*5,3,0,7);ctx.fill();}ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x,y,1.8,0,7);ctx.fill();}
+  else{ctx.beginPath();ctx.moveTo(x-8,y+7);ctx.lineTo(x-6,y-3);ctx.lineTo(x-3,y-6);ctx.lineTo(x+3,y-6);ctx.lineTo(x+6,y-3);ctx.lineTo(x+8,y+7);ctx.closePath();ctx.fill();ctx.fillStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.arc(x,y-5,3,0,Math.PI);ctx.fill();}
+}
+function drawSwag(){
+  for(const s of S.vswag||[]){
+    const y=s.y+(RM?0:Math.sin(S.t*4+s.x)*2);
+    if(s.life<3&&Math.floor(S.t*8)%2)ctx.globalAlpha=0.45; // blinks before it's gone
+    ctx.fillStyle="#141c24";ctx.beginPath();ctx.arc(s.x,y,13,0,7);ctx.fill();ctx.strokeStyle=s.col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(s.x,y,13,0,7);ctx.stroke();
+    drawSwagIcon(s.k,s.x,y,s.col);
+    ctx.font=`700 7.5px ${DISP}`;const lw=ctx.measureText(s.label).width+10;ctx.fillStyle="rgba(10,16,22,.85)";rr(s.x-lw/2,y+15,lw,11,3);ctx.fill();tx(s.label,s.x,y+20.5,7.5,s.col,{font:DISP,weight:700});
+    ctx.globalAlpha=1;
   }
 }
 function drawTempBubble(){if(logLv()<1)return;const T=S.temp;if(T&&T.sayT>0)smallBubble(T.say,T.x,T.y-24,"#f6f8fa","#14212b");for(const AG of agentsAll())if(AG.sayT>0)smallBubble(AG.say,AG.x,AG.y-26,"#efe6ff","#3b1d6e");const M=S.mgr;if(M&&M.sayT>0)smallBubble(M.say,M.x,M.y-26,"#fff4dc","#5a3a00");}
@@ -2070,6 +2223,7 @@ const MGR_LINES={
   shame:["I know my role.","Back to email. Where I belong.","I'll just... answer some email."],
   pizza:["Pizza's on the company card!","I'll expense it as 'team building'.","Who wants a slice? Everyone? Good.","Morale: handled."],
   shoo:["Okay, okay. You've got this.","Yo, whatever. Fine.","Fine. I'll be in my inbox."],
+  vendor:["I'll take this one.","Leave this one to me.","I speak fluent sales.","Free lunch? I'm in."],
   guard:["Let them through!","Not now, Gary!","Book a meeting!","She's busy, folks!","Out of the way!"],
 };
 /* ---------- AI Agent (stackable, unlocks after client 3) ----------
@@ -2394,6 +2548,18 @@ function tickManager(dt){
     const z=S.sp.find(s=>s.kind==="pizza"&&!s.dead);
     if(z){if(M.state==="chat"&&M.tgt)M.tgt.mgrChat=false;M.state="pizza";M.tgt=z;M.work=0;}
   }
+  // level 2+ also takes the vendor rep's meeting for you (same low-stakes moments)
+  if(L>=2&&(M.state==="idle"||M.state==="guard"||M.state==="email"||M.state==="chat")){
+    const v=S.users.find(u=>u.vendor&&u.vendor.st==="chase"&&!u.leaving&&!u.mgrChat&&S.p.heldBy!==u);
+    if(v){if(M.state==="chat"&&M.tgt)M.tgt.mgrChat=false;M.state="vendor";M.tgt=v;M.work=0;mgrSay("vendor");}
+  }
+  if(M.state==="vendor"){
+    const v=M.tgt;if(!v||!S.users.includes(v)||v.leaving||S.p.heldBy===v){if(v)v.mgrChat=false;M.state="idle";M.tgt=null;M.dec=0.5;return;}
+    if(!v.mgrChat){if(goTo(M,v.x+(M.x<v.x?-26:26),v.y,sp,dt)||dist(M,v)<34){v.mgrChat=true;M.work=0;v.shout="Oh! Are you the decision-maker?";v.shoutT=2.2;}return;}
+    M.work+=dt;
+    if(M.work>=VEN_MGR_T){v.mgrChat=false;venBye(v,"I'll send your manager a deck!");toast(`👔 Your manager took the ${v.vendor.co} meeting. ${VEN_REP} is heading out with a "strong maybe."`);M.state="idle";M.tgt=null;M.dec=1;}
+    return;
+  }
   if(M.state==="pizza"){
     const z=M.tgt;if(!z||z.dead||!S.sp.includes(z)){M.state="idle";M.tgt=null;M.dec=0;return;}
     if(dist(M,z)<28||goTo(M,z.x,z.y,sp,dt)){z.dead=true;S.sp=S.sp.filter(s=>s!==z);useSpecial(z,"manager");mgrSay("pizza");M.state="idle";M.tgt=null;M.dec=1.5;}
@@ -2461,7 +2627,7 @@ function drawManager(){
   ctx.fillStyle="#d8c9a8";rr(x+9,y+2,8,11,1);ctx.fill();ctx.fillStyle="#8a6d3b";ctx.fillRect(x+11,y+1,4,2);
   if(M.state==="guard"){ctx.strokeStyle="rgba(255,181,71,.55)";ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(x,y,24,0,7);ctx.stroke();ctx.setLineDash([]);}
   if(M.state==="email"||M.state==="patch"){ctx.strokeStyle=C.amber;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,20,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,M.work/(M.state==="patch"?MGR_LOOK_TIME:1.2)));ctx.stroke();}
-  tx(`MANAGER${M.state==="guard"?" · ON GUARD":M.state==="chat"?" · CHATTING":M.state==="patch"?" · JUST LOOKING":""}`,x,y+26,8,C.amber,{font:DISP,weight:700});
+  tx(`MANAGER${M.state==="guard"?" · ON GUARD":M.state==="chat"?" · CHATTING":M.state==="vendor"?(M.tgt&&M.tgt.mgrChat?" · IN A MEETING":" · TAKING A MEETING"):M.state==="patch"?" · JUST LOOKING":""}`,x,y+26,8,C.amber,{font:DISP,weight:700});
 }
 /* ==== Doors, badge readers, hallway users ==== */
 const doorOpen=z=>((S.doorG||{})[z]||0)>S.t;
@@ -2496,21 +2662,28 @@ function tickUsers(dt){
   const P=S.p;if(P.userImm>0)P.userImm-=dt;if(P.ghost>0)P.ghost-=dt; // your own timers keep running during a freeze
   if(freezeActive())return;
   if(P.heldBy&&!S.users.includes(P.heldBy)&&P.stun<=0)P.heldBy=null; // the person holding you is gone
+  // a vendor rep drops by now and then (one at a time)
+  if(venOn()){S.venT=(S.venT??venFirst())-dt;if(S.venT<=0){S.venT=venNext(S.venN||0);if(!S.users.some(isVendor))spawnVendor();}}
   // new users wander in over time, so the hallway never stays empty for long
   S.userT-=dt;
-  if(S.userT<=0&&!S.tut){S.userT=rand(8,12);if(S.users.filter(u=>!u.hunter).length<pace()+1+diff().users){
+  if(S.userT<=0&&!S.tut){S.userT=rand(8,12);if(S.users.filter(u=>!u.hunter&&!u.vendor).length<pace()+1+diff().users){
     const spot=[{x:400,y:470},{x:560,y:470},{x:400,y:130},{x:560,y:130}].sort((a,b)=>dist(b,S.p)-dist(a,S.p))[0];
     S.users.push({...spot,rank:Math.min(5,Math.floor(rand(0,2.2+pace()*1.3))),vx:0,vy:0,turn:0,cd:0,line:""});}}
   for(const u of S.users){
     if(u.cd>0)u.cd-=dt;
-    if(u.chat)continue; // busy talking to a chatbot: frozen, and can't grab you
+    if(u.chat&&!u.vendor)continue; // busy talking to a chatbot: frozen, and can't grab you (a vendor rep doesn't even slow down)
+    if(u.pitched){if(S.users.includes(u.pitched)&&!u.pitched.leaving)continue;u.pitched=null;} // a vendor rep has them cornered
+    if((u.swagT||0)>S.t)continue; // looking at their free swag
     if(u.mgrChat)continue; // cornered by your manager talking about the game last night
     if(mgrShove(u,dt))continue;
     // pizza party: regular users drop everything and crowd around the pizza (hunting execs keep hunting)
-    if(S.pizza&&!u.hunter){const k=S.users.indexOf(u),ang=k*1.9;goTo(u,S.pizza.x+Math.cos(ang)*34,S.pizza.y+Math.sin(ang)*26,80,dt);continue;}
-    if(P.heldBy===u){if(P.stun<=0){P.heldBy=null;u.cd=3;P.userImm=1.2;if(u.hunter)vpLeave(u);if(u.shookOff){u.shookOff=false;u.byeT=SHAKE_BYE;}}continue;} // a shaken-off exit line lingers after the hold
+    if(S.pizza&&!u.hunter&&!u.vendor){const k=S.users.indexOf(u),ang=k*1.9;goTo(u,S.pizza.x+Math.cos(ang)*34,S.pizza.y+Math.sin(ang)*26,80,dt);continue;}
+    if(P.heldBy===u){
+      if(u.vendor&&P.stun>0&&!u.shookOff&&(u.vendor.demo+=dt)>=1.4){u.vendor.demo=0;u.line=venLine(VEN_DEMO.slice(1));} // the demo goes on
+      if(P.stun<=0){P.heldBy=null;u.cd=3;P.userImm=1.2;if(u.hunter)vpLeave(u);if(u.vendor)venDone(u);if(u.shookOff){u.shookOff=false;u.byeT=SHAKE_BYE;}}continue;} // a shaken-off exit line lingers after the hold
     if(u.leaving){if(goTo(u,u.leaving.x,u.leaving.y,70,dt))u.gone=true;else doorCross(u,false);continue;} // a VP heading back out
-    if(u.hunter){
+    if(u.vendor)tickVendor(u,dt);
+    else if(u.hunter){
       // an ignored exec walks (slower than you) to wherever you are, holds you once, then walks back out the way they came.
       // Red-alert slow-mo slows their approach. With a badge audit they have to get through the door first.
       u.life-=dt;if(u.life<=0){vpLeave(u);fl(u,"gave up",C.muted);continue;}
@@ -2539,18 +2712,19 @@ function tickUsers(dt){
     }
     // status page: during a red alert, regular users check it instead of asking you
     const readingStatus=(S.alert&&S.upgrades.statuspage&&!u.hunter)||(u.hunter&&dist(P,INBOX)<85);
-    if(!u.leaving&&!P.heldBy&&u.cd<=0&&P.userImm<=0&&!(P.ghost>0)&&!readingStatus&&dist(u,P)<13+playerR()){
-      const r=RANKS[u.rank];
-      if(!r.hold){if(!(u.shoutT>0)){u.shout=pick(frantic(u)?humanLines():userLines(r));u.shoutT=1.6;clipEv("intern");}if(frantic(u))u.frantic=S.t;u.cd=2;continue;} // an intern asks in passing and lets you go
-      P.stun=r.hold*Math.pow(0.75,retro("office"));P.holdMax=P.stun;P.shook=0;P.taps=[];P.heldBy=u;u.shookOff=false;u.byeT=0;sfx("held");if(!u.hunter)clipEv(r.name==="CIO"?"cio":"user");S.run.held++;S.run.heldT+=r.hold;S.ss.heldT+=r.hold;
+    if(!u.leaving&&!P.heldBy&&u.cd<=0&&P.userImm<=0&&!(P.ghost>0)&&!readingStatus&&!(u.vendor&&u.vendor.st!=="chase")&&dist(u,P)<13+playerR()){
+      const r=RANKS[u.rank],hold=u.vendor?VEN_HOLD:r.hold;
+      if(!hold){if(!(u.shoutT>0)){u.shout=pick(frantic(u)?humanLines():userLines(r));u.shoutT=1.6;clipEv("intern");}if(frantic(u))u.frantic=S.t;u.cd=2;continue;} // an intern asks in passing and lets you go
+      P.stun=hold*Math.pow(0.75,retro("office"));P.holdMax=P.stun;P.shook=0;P.taps=[];P.heldBy=u;u.shookOff=false;u.byeT=0;sfx("held");if(u.vendor)clipEv("demo");else if(!u.hunter)clipEv(r.name==="CIO"?"cio":"user");S.run.held++;S.run.heldT+=hold;S.ss.heldT+=hold;
       if(u.hunter)unplanned(0.5,"exec"); // only costs anything when the exec actually catches you
+      if(u.vendor){u.line=VEN_DEMO[0];u.vendor.demo=0;u.shout="";u.shoutT=0;continue;}
       u.line=pick(u.hunter?HUNTER_LINES:S.alert?alertLines():frantic(u)?humanLines():userLines(r));
       if(frantic(u))u.frantic=S.t; // they got their human: the panic is over
     }
   }
   S.users=S.users.filter(u=>!u.gone);
 }
-const rankName=u=>u.hunter?"VP":RANKS[u.rank].name;
+const rankName=u=>u.hunter?"VP":u.vendor?"Account Exec":RANKS[u.rank].name;
 function drawUser(u){
   // dancing at the afterparty: everyone bobs, the intern does the robot and the Senior Director a stiff two-step (drawing
   // only). Dancers drop their rank labels: a ring of overlapping labels is just noise.
@@ -2560,12 +2734,13 @@ function drawUser(u){
   if(dance)ctx.restore();
 }
 function drawUserInner(u,hide){
-  const k=!u.hunter&&crowd()&&crowd().scale;
+  const k=!u.hunter&&!u.vendor&&crowd()&&crowd().scale;
   if(k){ctx.save();ctx.translate(u.x,u.y+17);ctx.scale(k,k);ctx.translate(-u.x,-u.y-17);}
   drawUserBody(u,!!k||hide);
   if(k){ctx.restore();if(!hide)tx(rankName(u).toUpperCase(),u.x,u.y+26,8,C.muted,{font:DISP,weight:700});} // labels stay readable
 }
 function drawUserBody(u,noLabel){
+  if(u.vendor){drawVendorBody(u,noLabel);return;}
   const{x,y,rank:r}=u,gray="#a9b6c0";
   ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x,y+17,13,4,0,0,7);ctx.fill();
   // body: plain gray for the intern (the generic user icon), then shirt, then suits; the VP who hunts you wears a bright blue one
@@ -2948,7 +3123,7 @@ function startSprint(n){
   S.wave=all.filter(x=>!first.includes(x));
   for(const x of all){const t=x.hidden?x.e[1]:x.e[2];S.totalApps++;S.tierTot[t]=(S.tierTot[t]||0)+1;}
   for(const x of first)addApp(x.e,x.hidden,true);
-  Object.assign(S,{em:[],tk:[],atk:[],st:[],fl:[],fx:[],shake:0,carry:null,fix:null,fixP:0,fixKey:null,emT:4,tkT:5,stT:3,err:ec.err,burnT:0,alert:false,frozen:false,sp:[],spT:rand(18,28),temp:null,pipe:[],window:0,focus:0,pizza:null});
+  Object.assign(S,{em:[],tk:[],atk:[],st:[],fl:[],fx:[],shake:0,carry:null,fix:null,fixP:0,fixKey:null,emT:4,tkT:5,stT:3,err:ec.err,burnT:0,alert:false,frozen:false,sp:[],spT:rand(18,28),temp:null,pipe:[],window:0,focus:0,pizza:null,venT:null,vswag:[]});
   // license deadlines (in seconds of this engagement); gold ones come due later so you can build experience first
   const T=ec.days*DAY;
   S.racks.forEach(a=>{if(a&&!a.hidden&&a.licBase)a.lic=(a.tier==="gold"?rand(0.8,1.1):rand(0.4,0.75))*T;});
@@ -3411,7 +3586,7 @@ function tickOnPrem(dt){
     if(a.hidden||a.down||a.miner)continue; // a miner has no patch cycle or license
     a.timer-=dt*(S.tut&&a===tutLive()?1:rate); // the tutorial's triage lesson runs its one staged clock
     // a license only runs down while the server is running on its rack: in transit it is paused, but a blue-green original stays live and keeps counting
-    if(a.lic>0&&S.racks[a.slot]===a){a.lic-=S.tut?0:dt;if(a.lic<=0){a.lic=0;const c=licCost(a);spend("license",c);sfx("licenseRenewed");fl(posOf(a),`📜 −$${c}k`,C.danger,1);toast(`📜 ${a.name}'s license auto-renewed before you moved it. −$${c}k.`);clipEv("licrenew");}}
+    if(a.lic>0&&S.racks[a.slot]===a){a.lic-=S.tut?0:dt;if(a.lic<=0){a.lic=0;const c=venDealCost(licCost(a));spend("license",c);sfx("licenseRenewed");fl(posOf(a),`📜 −$${c}k`,C.danger,1);toast(`📜 ${a.name}'s license auto-renewed before you moved it. −$${c}k.`);clipEv("licrenew");}}
     if(a.timer<=0&&a.covered){a.covered=false;a.timer=a.maxT;}
     else if(a.timer<=0){if(a.botErr){a.botErr=false;fl(posOf(a),"🤖 automation error reset",C.muted);} // after a failed audit the bot gets another try
       a.timer=a.maxT;spend("audits",12);sfx("audit");secHit("audit",4);S.ss.audits++;unplanned(1,"audit");
@@ -3449,7 +3624,7 @@ function revealApp(a,investigated){
   }
   const remaining=a.hiddenLicenseDue-S.time;
   if(remaining<=0){
-    a.lic=0;a.licenseExpired=true;const cost=licCost(a);spend("license",cost);sfx("licenseRenewed");
+    a.lic=0;a.licenseExpired=true;const cost=venDealCost(licCost(a));spend("license",cost);sfx("licenseRenewed");
     toast(`📜 Discovered ${a.name} (${a.tier}): its license already expired. Renewal liability: $${cost}k.`);
   }else{
     a.lic=remaining;
@@ -3744,7 +3919,7 @@ function update(dt){
   if(P.stun>0)sp=0;
   const away=!!S.d2&&D2.away(); // Day 2's night shift: you're at home, the temp has the floor
   if(!away){moveEnt(P,mx/m*sp*dt,my/m*sp*dt,playerR());doorCross(P,false);}
-  tickFreeze(dt);tickUsers(dt);tickShouts(dt);if(!freezeActive())tickChatbots(dt);tickSpecials(dt);if(S.d2)D2.tick(dt);else tickTemp(dt);if(S.temp)doorCross(S.temp,false);tickManager(dt);if(S.mgr)doorCross(S.mgr,false);tickAgent(dt);
+  tickFreeze(dt);tickUsers(dt);tickSwag(dt);tickShouts(dt);if(!freezeActive())tickChatbots(dt);tickSpecials(dt);if(S.d2)D2.tick(dt);else tickTemp(dt);if(S.temp)doorCross(S.temp,false);tickManager(dt);if(S.mgr)doorCross(S.mgr,false);tickAgent(dt);
   // red alert: any gold server offline or any cloud breach
   const crit=critList(),was=S.alert;S.alert=crit.length>0;
   if(S.alert&&!was){
@@ -4408,6 +4583,7 @@ function draw(){
   if(S.upgrades.observe)drawWarnings();
   if(!S.d2)drawInbox(); // Day 2: the wiki hangs where the inbox was
   for(const s of S.st)drawPickup(s);
+  drawSwag();
   drawDesk();
   if(S.d2)D2.drawUnder();
   for(const e of S.atk){ctx.fillStyle="rgba(255,93,77,.3)";ctx.beginPath();ctx.arc(e.x,e.y,18+3*Math.sin(decoT()*14),0,7);ctx.fill();em("🚨",e.x,e.y,22);tx(e.waiting?"WAITING":"ESCALATION",e.x,e.y+20,8.5,C.danger,{weight:600});}
@@ -4789,10 +4965,11 @@ const NOTES=[
   ["Uptime error budget","You get fired for too much downtime, not for spending money.","Site reliability engineering sets a reliability target and treats the allowed downtime as a budget. Spend it on progress, and stop taking risks when it runs low. Real error budgets are measured over a rolling window, so they recover as old incidents age out, and yes, sometimes as someone redefines the metric."],
   ["Blue-green cutovers","With the upgrade, you carry a copy while on-prem stays live, and a failed cloud deployment stays gray for retry.","Running the old and new environments side by side means rollback is just flipping traffic back. It turns a scary cutover into a reversible one."],
   ["Status page","With the upgrade, users stop grabbing you during red alerts.","During an incident, proactive communication cuts the flood of \"is it down?\" questions, so the people fixing it can keep fixing it."],
-  ["Badge access audit","With the upgrade, VPs hunting you get denied at the server-room door three times before they call in a favor and get in. They can still piggyback in behind you. Your manager keeps access.","Access reviews keep data center badges limited to the people who need them. In real life, tailgating and a friend in Facilities are how that control usually fails."],
+  ["Badge access audit","With the upgrade, VPs hunting you get denied at the server-room door three times before they call in a favor and get in. They can still piggyback in behind you. Vendor reps stop showing up at all. Your manager keeps access.","Access reviews keep data center badges limited to the people who need them. In real life, tailgating and a friend in Facilities are how that control usually fails."],
   ["Blameless postmortems","With the upgrade, each resolved red alert gives back half the story point it cost.","Teams that write blameless postmortems turn incidents into lessons and fixes, instead of repeating the same outage next month."],
   ["On-call rotation","With the upgrade, your energy comes back 50% faster.","One person carrying every page burns out. A sustainable rotation keeps the team rested enough to respond well."],
   ["Observability","With the upgrade, you get warned before compliance fails or a leak breaches.","Good monitoring and alerting tell you something is going wrong before customers or auditors do."],
+  ["Vendor reps","A sales rep works the hallway and wants 15 minutes of yours.","Vendors are relentless because your time is worth something to them. Protect focus time, route them to procurement, and when you do take the meeting, take it for leverage: a renewal is the best moment to negotiate."],
   ["Temp workers","Temps help for 30 seconds, but some of their patches take servers down.","Extra hands without context are a mixed blessing. Contractors can clear a backlog, but changes made by someone who doesn't know the system are where outages come from."],
   ["Maintenance windows","A window gives +25% cutover odds for a short time.","Scheduling risky changes into an agreed window, with everyone ready and traffic low, makes them safer. Save the scary cutovers for the window."],
   ["Focus time","Headphones stop new tickets and emails for a while.","Protected focus time, with no pings and no meetings, is how hard work actually gets done. Constant interruptions are a hidden tax."],
@@ -4945,6 +5122,7 @@ function howToPlay(){
     <div><span class="ic">🌏</span><span><b>Old school (main menu checkbox).</b> A career with no AI upskills: the AI Agent and AI Chatbots never reach the shop. From your 10th client on, if under 15% of what you do by hand is skilled work (migrating, pipeline sends and repairs, rollbacks, fires, outages, leaks, breaches, cutover retries, freezes) and the rest is checklist work (tickets, email, patching, investigating, FinOps approvals), the job gets outsourced after the review. That's a win too.</span></div>
     <div><span class="ic">👔</span><span><b>Your manager (upgrade).</b> Level 1 answers your email, but chats with users and sometimes wanders over to look at a server. Half the time, just looking takes it offline. While they're at a server, hold E there to shoo them away. Each one they break sends them on a slow walk of shame to the inbox, and they stay out of the data center longer every time. Every level speeds up uptime recovery. Level 2 sticks to email, but drops it to go open any pizza party that shows up in the hallway. Level 3 also guards your doorway and shoves users out of your way as you cross the hallway.</span></div>
     <div><span class="ic">✨</span><span><b>Special pickups.</b> Every 30–45 seconds something rarer shows up in the hallway. <b>Temp worker:</b> helps with fires, restarts, patches and tickets for 30 seconds, gets unknown racks 10–75% investigated (you finish the job), then quits. Users ignore them, 15% of their patches take a server down, some only want snacks, and some were never onboarded: their badge doesn't work, so they stand at the door and quit early. <b>Maintenance window:</b> +25% cutover odds for 20 seconds. <b>Pizza party:</b> users crowd the pizza for 15 seconds (a level 2+ manager goes and opens one for you). <b>Headphones:</b> 15 seconds of focus: no new tickets or emails, and queues stop aging.</span></div>
+    <div><span class="ic">🧢</span><span><b>Vendor reps.</b> Now and then Tanner, an account exec from this week's startup (a new cap and vest colour every visit), works the hallway pitching users, who stand there until he's done. The moment you step into the hallway he comes for you; he never follows you into a server room, he just goes back to chatting up users while he waits. Catching you is a long demo (mash to shake him off). He tosses free swag in front of you: a little energy, but you stop to look at it. AI chatbots can't get rid of him. A level 2+ manager takes the meeting for you, Badge Access Audit keeps vendors out of the building entirely, and with Vendor Negotiation sitting through the whole demo takes 20% off your next license renewal.</span></div>
     <div><span class="ic">🕺</span><span><b>The afterparty.</b> Every client review comes with a disco in the old server room. Press ▾ Watch the afterparty to minimize the review and watch the client's cloud carry on without you: leaks become breaches, tickets pile up and escalate into blue cloud fires, and only an AI agent you own is still working (your Patch Bot and Mover Bot are on the dance floor). It's not in your contract, so none of it counts.</span></div>
     <div><span class="ic">❓</span><span><b>Unknown rack.</b> The client forgot to mention these. Hold E on one to investigate (6 seconds, free) and you'll find it with a healthy timer. Hidden servers never reveal themselves through migration progress. From client 4 on they can be any tier, even gold. They may come with an expired or approaching license. Escalations can ignite unknown racks; going offline reveals them. Asset Inventory cuts investigation time to 3 seconds.</span></div>
     <div><span class="ic">⛏️</span><span><b>Crypto miner.</b> About one unknown rack in five turns out to be somebody's crypto miner on the client's power bill, with coins flying out of it. It isn't the client's server, so it drops out of the migration count, has no patch cycle or license, and won't migrate. Hold E on it for 3 seconds to shut it down (that also ends any fire or outage on it). The client can't finish until you do. A level 2+ AI agent will shut one down for you.</span></div>
@@ -5187,6 +5365,9 @@ const CLIP_LINES={
   email:["I can't imagine doing this all day. Oh wait, you do.","Per my last email…","Reply all. Do it. Live a little.","Email: the job behind the job.","Every email you answer spawns two more. That's just science.","Sent! Nobody will read it. Like my memoir.","This could've been a meeting. A long one."],
   vendor:["You replied to a vendor. Now they know you exist.","Great, now we're on a 'quick 15-minute call.'","Congratulations on your new free trial."],
   vp:["Who let this guy in here?","Who brought him? Don't look at me.","Act natural. Pretend you're a rack.","A VP! Quick, look busy. Busier. No, busier.","He's here about the email. It's always the email.","Let me loop in the VP. Oh, he's already looped."],
+  salesrep:["A vendor! Quick, hide behind a rack.","Don't make eye contact. They can smell budget.","He's got swag. I want swag.","Tell him we're happy with our current solution. We have no solution."],
+  demo:["Ask about SSO pricing. Watch him sweat.","Nod and say 'interesting.' Works on me.","This could've been an email. It was. Several.","He's going to say 'single pane of glass.' Any second now."],
+  swag:["Free socks! The true ROI.","You can't put a price on a stress ball. He did. It's in the contract.","Swag! Now we're a customer. Forever."],
   vpdenied:["Denied! Love that for him.","The badge reader has my back.","Access denied. Finally, a control that works."],
   user:["Oh, here we go.","Say 'have you tried turning it off and on' and walk away. Works for me.","Nod. Smile. Escape.","Five minutes, they said. They lied."],
   cio:["Is it about AI? It's about AI.","The CIO! Say 'serverless.' They love that.","Tell them it's already in the cloud. Spiritually."],
