@@ -47,6 +47,27 @@ const BASE = [
   (s, d) => ["QUIC", "udp", `Protected Payload (KP0), DCID=${hx(8)}`, "we went UDP so nobody could see us struggle"],
   (s, d) => ["SNMP", "udp", `get-response 1.3.6.1.2.1.1.3.0 sysUpTime=it depends`, "define uptime"],
   (s, d) => ["TCP", "tcp", tcpf(port(), 3389, "SYN", " MSS=1460 SACK_PERM"), "someone left RDP open. it was me."],
+  (s, d) => ["TCP", "tcp", `${tcpf(port(), 443, "SYN, ACK")}  (I'd tell you a TCP joke, but I'd keep repeating it until you got it)`, "SYN. SYN-ACK. ACK. the most reliable relationship in this building."],
+  (s, d) => ["UDP", "udp", `${port()} → ${port()} Len=${ri(8, 512)}  (I'd tell you a UDP joke, but you might not get it)`, "fire and forget. mostly forget."],
+  (s, d) => ["DNS", "udp", `Standard query 0x${hx(2)} A localhost.localdomain.local.lan.internal`, "there's no place like 127.0.0.1"],
+  (s, d) => ["HTTP", "http", pick(["HTTP/1.1 500 Internal Server Error  (works on my machine)", "HTTP/1.1 200 OK  X-Powered-By: Hopes-and-Dreams/1.0", "GET /healthz HTTP/1.1 → 200 OK  (it is not healthy)", "HTTP/1.1 301 Moved Permanently  Location: /v2-new-final-FINAL", "HTTP/1.1 402 Payment Required  (the cloud bill)", "GET /wp-admin HTTP/1.1  (we don't run WordPress)", "GET /api/v1/users?page=1&limit=999999 HTTP/1.1", "PUT /prod HTTP/1.1  (directly. on a Friday.)", "POST /graphql HTTP/1.1  (query depth: 47)", "GET /docs HTTP/1.1 → 404 Not Found  (as expected)"]), pick(["works on my machine. ship my machine.", "pagination is a suggestion", "nothing says weekend like a prod push", "we fetch exactly what we need. and its grandparents.", "the documentation is a myth passed down orally", "two hard problems: cache invalidation, naming things and off-by-one errors"])],
+  (s, d) => ["TLSv1.0", "tcp", "Client Hello  (SNI: legacy-app.internal, cipher: RC4, vibes: retro)", "TLS 1.0: vintage, like the server running it"],
+  (s, d) => ["SSHv2", "tcp", `Client: Encrypted packet (len=${ri(52, 212)})  [vim session open since 2019]`, "still trying to exit vim"],
+  (s, d) => ["ICMP", "udp", `Echo (ping) request  id=0x0bad, seq=${ri(1, 999)}/256, ttl=64`, "ping. pong. ping. this is our standup now."],
+  (s, d) => ["TCP", "tcp", `[TCP Out-Of-Order] ${tcpf(port(), 443, "PSH, ACK")}`, "arriving out of order, like our sprint priorities"],
+  (s, d) => ["MQTT", "udp", "Publish Message [office/coffee-machine/status] \"brewing\" (QoS 0)", "the coffee machine has an IP address. and a CVE."],
+  (s, d) => ["DHCP", "udp", `DHCP Request  - Transaction ID 0x${hx(4)}  (lease: 8 hours, like a sprint)`, "IP addresses are like parking spots. someone always takes yours."],
+  (s, d) => ["STP", "arp", "Conf. Root = 32768/0/de:ad:be:ef:00:01  Cost = 4  (topology change, again)", "spanning tree is rebuilding. please enjoy this 30 second silence."],
+  (s, d) => ["ICMPv6", "udp", "Router Advertisement  (IPv6 adoption: next year)", "next year is the year of IPv6. it's always next year."],
+  (s, d) => ["BGP", "tcp", "UPDATE Message  (someone confidently announced 0.0.0.0/0)", "BGP: Border Gossip Protocol"],
+  (s, d) => ["Kerberos", "udp", "KRB5 KRB-ERROR  KRB_AP_ERR_SKEW (Clock skew too great)", "the clocks disagree. so does everyone in the meeting."],
+  (s, d) => ["Syslog", "udp", "LOCAL0.WARNING: /var/log 99% full  (cause: /var/log)", "the logs are full of logs about the logs"],
+  (s, d) => ["SNMP", "udp", "get-request  community=public  (it's always public)", "security through obscurity, minus the obscurity"],
+  (s, d) => ["IMAP", "tcp", `* ${ri(40000, 99999)} EXISTS  (UNSEEN)`, "inbox zero is a myth, like the cloud being cheaper"],
+  (s, d) => ["DNS", "udp", `Standard query response 0x${hx(2)} TXT "v=spf1 include:everyone ~all"`, "SPF: sender policy fiction"],
+  (s, d) => ["HTTP", "http", "GET /v2/library/node/manifests/latest HTTP/1.1  (image: 2.1 GB)", "the container is bigger than the app. and the team."],
+  (s, d) => ["HTTP", "http", "GET /api/v1/namespaces/default/pods HTTP/1.1  (CrashLoopBackOff ×400)", "it's not a crash loop, it's a lifestyle"],
+  (s, d) => ["NTP", "udp", "NTP Version 4, server  stratum 16 (unsynchronized, like the release calendar)", "it's 5 o'clock in some availability zone"],
 ];
 const DOWN = [
   (ip) => ["TCP", "rst", tcpf(port(), 443, "RST, ACK"), "connection reset by peer (peer is on fire, or off)"],
@@ -55,25 +76,36 @@ const DOWN = [
   (ip) => ["ICMP", "icmperr", `Destination unreachable (Host unreachable)`, "it's not you, it's the server. it's gone."],
   (ip) => ["HTTP", "rst", "HTTP/1.1 503 Service Unavailable  (Retry-After: never)", "we are aware of the issue and have chosen inaction"],
   (ip) => ["TCP", "bad", `[TCP Previous segment not captured] ${tcpf(port(), 443, "PSH, ACK")}`, "previous segment also not on the status page"],
+  (ip) => ["HTTP", "rst", "HTTP/1.1 502 Bad Gateway  (the gateway is fine. emotionally.)", "upstream said no"],
+  (ip) => ["TCP", "bad", `[TCP Spurious Retransmission] ${tcpf(port(), 443, "SYN")}`, "have you tried turning it off and on again? it's off. now what."],
+  (ip) => ["DNS", "rst", `Standard query response 0x${hx(2)} SERVFAIL`, "it's always DNS. except this time. this time it's the server."],
+  (ip) => ["HTTP", "rst", "HTTP/1.1 504 Gateway Timeout  (the SLA also timed out)", "five nines: down for five nine-minute stretches"],
 ];
 const FIRE = [
   (ip) => ["ICMP", "icmperr", "Time-to-live exceeded (Time to live exceeded in transit)", "smoke on the wire"],
   (ip) => ["TCP", "bad", `[TCP Window Full] ${tcpf(port(), 443, "ACK")}`, "it's getting warm in here"],
   (ip) => ["SNMP", "udp", `trap 1.3.6.1.4.1.9.9.13 envMonTemperatureStatus=critical(3) temp=yes`, "this is fine"],
+  (ip) => ["SNMP", "udp", "trap fanSpeed=MAX  (it now sounds like a jet engine)", "the server room is a sauna. billable as a wellness perk."],
+  (ip) => ["ICMP", "icmperr", "Source quench  (deprecated, like the cooling)", "we asked it to slow down. it is on fire."],
 ];
 const LEAK = [
   (ip) => ["TLSv1.2", "tcp", `Application Data  [TCP segment of a reassembled PDU] customers_FULL.csv`, "totally normal outbound traffic. nothing to see."],
   (ip) => ["DNS", "udp", `Standard query 0x${hx(2)} TXT ${hx(12)}.${hx(10)}.exfil-cdn.kp`, "base64 in a subdomain. very stealthy. very normal."],
   (ip) => ["TCP", "tcp", `${port()} → 8443 [PSH, ACK] Seq=${seq()} Ack=${seq()} Win=64240 Len=1460 (GeoIP: KP)`, "backup to an offsite location. very offsite."],
+  (ip) => ["HTTP", "tcp", "PUT /public-bucket/backup_FULL.sql HTTP/1.1  (ACL: public-read)", "the bucket is public. the bucket was always public."],
+  (ip) => ["FTP", "tcp", "Request: STOR customers_v2.csv  (user: anonymous)", "plaintext FTP in 2026. bold. retro. leaking."],
 ];
 const BREACH = [
   (ip) => ["SSHv2", "rst", "Server: Protocol (SSH-2.0-OpenSSH_definitely_legit)", "we would like to report a security enhancement event"],
   (ip) => ["SSHv2", "rst", `Client: Encrypted packet (len=1337)`, "they are in. they are in the mainframe."],
   (ip) => ["TCP", "rst", `${port()} → 4444 [PSH, ACK] Len=1460  (GeoIP: KP)`, "port 4444. classic."],
+  (ip) => ["TCP", "rst", `${port()} → 31337 [PSH, ACK] Len=1460  (GeoIP: KP)`, "hacker voice: \"I'm in.\" they were, in fact, in."],
 ];
 const MIGRATE = [
   (ip) => ["RSYNC", "tcp", `Client Initialisation (Version: 31.0)  sending incremental file list`, "lifting. shifting. hoping."],
   (ip) => ["TCP", "tcp", `${port()} → 873 [PSH, ACK] Len=65160  (it's a whole server)`, "moving a whole server through a straw"],
+  (ip) => ["HTTP", "tcp", "PUT /lift-and-shift/server.img HTTP/1.1  (as-is, bugs included)", "the cloud is just someone else's computer. now with our problems on it."],
+  (ip) => ["RSYNC", "tcp", "sending incremental file list: technical_debt/ (4.2 TB)", "we didn't refactor. we relocated."],
 ];
 const JAM = [(ip) => ["TCP", "bad", `[TCP ZeroWindow] 873 → ${port()} [ACK] Win=0 Len=0`, "the pipeline is jammed. it's always the pipeline."]];
 const PROBE = [
@@ -81,10 +113,17 @@ const PROBE = [
   (ip) => ["LLDP", "arp", `NoS = ????  TTL = 120  SysName = <not documented>`, "nobody wrote this one down"],
   (ip) => ["NBNS", "udp", `Name query NBSTAT *<00><00><00>  (no response)`, "it was here before any of us"],
   (ip) => ["CDP", "arp", `Device ID: ???  Port ID: under Gary's desk`, "asset inventory: vibes"],
+  (ip) => ["SNMP", "udp", "get-request sysDescr.0 → \"DO NOT UNPLUG\"", "so nobody did. for eleven years."],
 ];
-const ESC = [() => ["SNMP", "rst", `trap ticketEscalated severity=angry target=<redacted, ask in Slack>`, "somebody waited too long"]];
-const VPX = [() => ["SMTP", "smb", pick(["C: DATA  Subject: RE: RE: FW: per my last email", "C: RCPT TO:<you@lift-and-shift.example>  (read receipt requested)", "S: 250 OK  (they know you saw it)"]), "did you see my email? just following up."]];
-const QFULL = [() => ["HTTP", "bad", "HTTP/1.1 429 Too Many Requests  (ticket queue full)", "please hold. your ticket is important to us."]];
+const ESC = [
+  () => ["SNMP", "rst", `trap ticketEscalated severity=angry target=<redacted, ask in Slack>`, "somebody waited too long"],
+  () => ["HTTP", "rst", "POST /incidents HTTP/1.1  priority=P1 (was P4 an hour ago)", "every ticket is a P4 until it's a P1"],
+];
+const VPX = [() => ["SMTP", "smb", pick(["C: DATA  Subject: RE: RE: FW: per my last email", "C: RCPT TO:<you@lift-and-shift.example>  (read receipt requested)", "S: 250 OK  (they know you saw it)", "C: DATA  Subject: Quick sync? (it won't be quick)", "C: DATA  Subject: Let's take this offline (we are offline)"]), pick(["did you see my email? just following up.", "this meeting could have been an email. it was an email. now it's a meeting."])]];
+const QFULL = [
+  () => ["HTTP", "bad", "HTTP/1.1 429 Too Many Requests  (ticket queue full)", "please hold. your ticket is important to us."],
+  () => ["HTTP", "bad", "HTTP/1.1 503 Service Unavailable  Retry-After: next sprint", "have you tried closing it as 'works as designed'?"],
+];
 
 /* ==== Reading the floor (known things only) ==== */
 const S = () => G.S;
@@ -222,7 +261,7 @@ function detail(r) {
     `▸ Frame ${r.no}: ${r.len} bytes on wire (${r.len * 8} bits), ${r.len} bytes captured (${r.len * 8} bits) on interface eth0`,
     `▸ Ethernet II, Src: Dell_${mac().slice(9)}, Dst: Cisco_ca:fe:${hx(1)}`,
     `▸ Internet Protocol Version 4, Src: ${r.src}, Dst: ${r.dst}`,
-    `▸ ${r.proto === "TCP" || /^(TLS|HTTP|SSH|SMB|LDAP|RSYNC|SMTP)/.test(r.proto) ? `Transmission Control Protocol, Src Port: ${port()}, Dst Port: ${port()}` : "User Datagram Protocol, or something like it"}`,
+    `▸ ${r.proto === "TCP" || /^(TLS|HTTP|SSH|SMB|LDAP|RSYNC|SMTP|BGP|FTP|IMAP)/.test(r.proto) ? `Transmission Control Protocol, Src Port: ${port()}, Dst Port: ${port()}` : "User Datagram Protocol, or something like it"}`,
     `▾ ${r.proto}`,
     `    [Expert Info (${/rst|bad|icmperr/.test(r.cls) ? "Error" : "Chat"}/Sequence): ${r.snark}]`,
   ].join("\n");
