@@ -74,6 +74,7 @@ export const SCENES = [
   {name: '23-status', build: `G.GA.close(); const S = fresh(); const a = S.racks[known(S)]; a.down = true; G.devRun('curl status'); G.SP.track(); S.time += 50; G.SP.track(); G.SP.render();`, mode: 'play'},
   {name: '24-wiresnark', build: `G.SP.close(); const S = fresh(); S.racks[known(S)].down = true; G.devRun('wiresnark'); G.WS.tick(); for (let k = 0; k < 30; k++) { S.time += 0.1; G.WS.tick(); }`, mode: 'play'},
   {name: '25-grifana', build: `G.WS.close(); const S = fresh(); S.racks[known(S)].fire = 30; G.devRun('grafana'); for (let k = 0; k < 40; k++) { S.time += 1; S.energy = 50 + 30 * Math.sin(k / 6); G.GF.tick(); } G.GF.paint();`, mode: 'play'},
+  {name: '26-certificate', build: `G.setLogLv(1); G.newRun(); G.tutDone(); const n = document.getElementById('certname'); n.value = 'Ada Lovelace'; n.dispatchEvent(new Event('input', {bubbles: true}));`, mode: 'title'},
   {name: '22-terminal', build: `G.GA.close(); const S = fresh(); G.devShow(); G.devLog('$ whoami'); G.devRun('whoami');`, mode: 'play'},
 ];
 

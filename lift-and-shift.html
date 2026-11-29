@@ -26,6 +26,7 @@
 <script src="./assets/statuspage.js"></script>
 <script src="./assets/wiresnark.js"></script>
 <script src="./assets/grifana.js"></script>
+<script src="./assets/certificate.js"></script>
 <style>
 /* ==== Styles ==== */
 /* Layout: one ops-console column. HUD strip on top, the game floor below, controls under it.
@@ -228,6 +229,17 @@ body{font-family:var(--f-body)}
 .invoice .lines .sum.tot span:last-child{color:var(--danger)}
 .invoice .terms{font-style:italic}
 .hjsent{font-size:13px;color:var(--ok);min-height:1em}
+/* the tutorial certificate: type a name, see it on the preview, download the PDF */
+.cert{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--amber);border-radius:8px;padding:12px 14px;margin:12px 0}
+.cert h3{margin:0;font-family:var(--f-display);font-size:17px}
+.cert p{margin:0}
+.cert label{font-size:12.5px;color:var(--muted)}
+.certrow{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.certrow input{flex:1 1 220px;min-width:0;font:inherit;font-size:15px;color:var(--ink);background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.certrow input:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+.certrow .btn{margin:0}
+#certprev{display:block;width:100%;max-width:90vh;margin:0 auto;height:auto;border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.certmsg{font-size:13px;color:var(--ok);min-height:1em}
 @media (max-width:520px){.invoice .lines>div{grid-template-columns:minmax(0,1fr) 56px 76px}.invoice .lines>div:not(.sum)>span:nth-child(2){display:none}.invoice .lines .sum{grid-template-columns:minmax(0,1fr) 110px}}
 /* main menu: Start sits centred under the centred logo; the five links share the card's full width on one line */
 .row.startrow{justify-content:center}
@@ -3155,7 +3167,7 @@ document.getElementById("mus").addEventListener("click",()=>{audio();setMusic(!M
 setMusic(MUS.on);
 addEventListener("keydown",e=>{
   if(e.target&&e.target.closest&&e.target.closest("#devterm,#gitamp,#packetdrop,#statuspage,#wiresnark,#grifana"))return; // a window has the keys (Esc there is that window's)
-  if(e.target&&(e.target.id==="avatar"||e.target.closest&&e.target.closest("#hatejar")))return; // typing in the avatar box or the hate jar's invoice (M would toggle sound, ` would open the terminal)
+  if(e.target&&(e.target.id==="avatar"||e.target.id==="certname"||e.target.closest&&e.target.closest("#hatejar")))return; // typing in the avatar box, the certificate's name or the hate jar's invoice (M would toggle sound, ` would open the terminal)
   if(mode==="credits"){e.preventDefault();return;} // the ending plays out in full: keys do nothing
   if(mode==="restored"){e.preventDefault();if(!e.repeat)play();return;}
   if(e.code==="Backquote"&&!e.repeat){e.preventDefault();devShow();return;}
@@ -5555,7 +5567,31 @@ function tutDone(){
   show(`<div class="eyebrow">Hands on Tutorial · complete</div>
   <div class="clipnote big">${CLIP_SVG}<div><h2>Reverse shadow complete.</h2><p>You moved a client to the cloud, patched a server, closed tickets, answered email, put out a fire, found a forgotten server, sealed a leak and read your first report. I'm going back to the supply closet.</p></div></div>
   <p>One warning before you go: real clients don't pause their clocks, nobody rigs the cutover odds, and everything happens at once. Whatever you bought here stays here: a real career starts with zero automation. Bronze first.</p>
+  ${CERT?`<section class="cert" aria-labelledby="certh">
+    <h3 id="certh">🎓 Your participation certificate</h3>
+    <p>It doesn't matter whether you passed or failed, as long as you had fun. You had fun, right?? Type your name as it appears on LinkedIn, then humble-brag it to your nemeses there. <small style="color:var(--muted)">(Made on this device. Nothing is sent.)</small></p>
+    <label for="certname">Name on the certificate</label>
+    <div class="certrow"><input id="certname" maxlength="${CERT.MAX}" autocomplete="name" spellcheck="false" placeholder="Your Name Here"><button class="btn" data-act="certpdf">📄 Download PDF</button></div>
+    <canvas id="certprev" width="${CERT.W}" height="${CERT.H}" role="img" aria-label="Certificate preview"></canvas>
+    <p id="certmsg" class="certmsg" role="status"></p>
+  </section>`:""}
   <div class="row"><button class="btn" data-act="start">Start new career</button><button class="btn ghost" data-act="howto">How to play</button><button class="btn ghost" data-act="menu">Main menu</button></div>`);
+  if(CERT){certDraw();CERT.ready().then(certDraw);}
+}
+/* The certificate (assets/certificate.js, kept as CERT): the preview redraws as you type; Download PDF (or Enter in the
+   name box) makes the PDF here and the browser saves it. It reads only the name box, never S. */
+const certName=()=>{const i=$("certname");return i?i.value:"";};
+function certDraw(){
+  const cv=$("certprev");if(!CERT||!cv)return;
+  const n=CERT.draw(cv,{name:certName(),co:CO(false).legal});cv.setAttribute("aria-label",`Certificate preview: ${n}, Certified Associate to the Migration Engineer`);
+}
+function certPdf(){
+  const m=$("certmsg"),b=document.querySelector('[data-act="certpdf"]'),name=CERT?CERT.clean(certName()):"",say=t=>{if(m)m.textContent=t;};
+  if(!CERT||(b&&b.disabled))return;
+  if(!name){say("Type your name first. Even a certificate nobody checks needs a name.");const i=$("certname");if(i)i.focus();return;}
+  if(b)b.disabled=true;say("🖨️ Printing on the good paper…");
+  CERT.download({name,co:CO(false).legal}).then(()=>{sfx("stamp");say(`📄 Saved as ${CERT.fileName(name)}. Add it to your LinkedIn. We'll wait.`);},
+    ()=>say("The printer jammed. Try again.")).finally(()=>{if(b)b.disabled=false;});
 }
 /* ==== Mr Paperclip (perk) ==== */
 /* Mr Paperclip · Reverse Shadow: a 2-point perk. He floats at your top-left shoulder (the donut timer has the
@@ -6897,7 +6933,8 @@ function togglePause(){
 }
 // typing or pasting an emoji takes effect right away; anything else waits for the change event, which puts the old one back
 function markAvatar(){const box=$("avatar");if(box)box.value=AVATAR;ov.querySelectorAll(".avpick").forEach(b=>{const on=b.dataset.avatar===AVATAR;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);});}
-ov.addEventListener("input",e=>{if(e.target.id==="avatar"&&setAvatar(e.target.value))markAvatar();else if(e.target.closest("#hatejar"))hjTotals();});
+ov.addEventListener("input",e=>{if(e.target.id==="avatar"&&setAvatar(e.target.value))markAvatar();else if(e.target.closest("#hatejar"))hjTotals();else if(e.target.id==="certname")certDraw();});
+ov.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="certname"&&!e.isComposing){e.preventDefault();certPdf();}}); // Enter in the name box downloads
 ov.addEventListener("submit",e=>e.preventDefault()); // the hate jar's form: Enter never reloads the page
 ov.addEventListener("change",e=>{
   // update in place: redrawing the menu here would swallow a click on Start that caused this blur
@@ -6955,6 +6992,7 @@ ov.addEventListener("click",e=>{
   else if(a==="author")aboutAuthor();
   else if(a==="hatejar")hateJar();
   else if(a==="hjsend")hjSend();
+  else if(a==="certpdf")certPdf();
   else if(a==="quit"||a==="reletter")resign(a==="reletter");
   else if(a==="again"){careerDrop();newRun();welcomeMail();}
 });
@@ -6987,6 +7025,8 @@ const WS=typeof window.LasWireSnark==="function"?window.LasWireSnark({resizable:
 /* Grifana (assets/grifana.js): a dashboard of the floor's numbers over game time, opened with `grafana` or `htop`. It only
    reads what the floor and HUD show (known servers only) and uses no randomness. Null if it didn't load. */
 const GF=typeof window.LasGrifana==="function"?window.LasGrifana({resizable:makeResizable,get S(){return S},get mode(){return mode},ticketLimit,inboxLimit,burnRate,liveCloud}):null;
+/* The tutorial certificate (assets/certificate.js): draws it and makes the PDF. Null if it didn't load, which hides it. */
+const CERT=typeof window.LasCert==="function"?window.LasCert():null;
 const SP=typeof window.LasStatus==="function"?window.LasStatus({resizable:makeResizable,get S(){return S},get mode(){return mode},CO,client,lvl}):null;
 newRun();titleScreen();requestAnimationFrame(frame);
 })();
