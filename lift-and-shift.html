@@ -192,6 +192,31 @@ body{font-family:var(--f-body)}
 .post .postlinks{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding-top:8px}
 .post .postlinks a{color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-size:13px}
 .post .postlinks a:hover,.post .postlinks a:focus-visible{border-color:var(--amber);color:var(--amber)}
+.post .postlinks button{background:none;font:inherit;cursor:pointer;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-size:13px}
+.post .postlinks button:hover,.post .postlinks button:focus-visible{border-color:var(--danger);color:var(--danger)}
+/* the hate jar: an itemized invoice to bill the author */
+.invoice{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--danger);border-radius:8px;padding:12px 14px;margin:10px 0}
+.invoice header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.invoice header>div{display:flex;flex-direction:column}
+.invoice header>div:last-child{text-align:right}
+.invoice header b{font-family:var(--f-display)}
+.invoice header>div:first-child b{font-size:20px;letter-spacing:.12em;color:var(--danger)}
+.invoice small{font-size:12px;color:var(--muted)}
+.invoice label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+.invoice input,.invoice select,.invoice textarea{font:inherit;font-size:14px;color:var(--ink);background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0}
+.invoice input:focus-visible,.invoice select:focus-visible,.invoice textarea:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+.invoice textarea{resize:vertical}
+.invoice .lines{display:flex;flex-direction:column;font-size:13px}
+.invoice .lines>div{display:grid;grid-template-columns:minmax(0,1fr) 72px 64px 92px;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
+.invoice .lines>div>span:not(:first-child){text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.invoice .lines .lh{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.invoice .lines input{width:100%;text-align:right;padding:3px 6px;font-family:var(--f-mono)}
+.invoice .lines .sum{grid-template-columns:minmax(0,1fr) 120px;border-bottom:none;padding:2px 0;color:var(--muted)}
+.invoice .lines .sum.tot{color:var(--ink);font-weight:700;font-size:15px;border-top:2px solid var(--ink);margin-top:4px;padding-top:6px}
+.invoice .lines .sum.tot span:last-child{color:var(--danger)}
+.invoice .terms{font-style:italic}
+.hjsent{font-size:13px;color:var(--ok);min-height:1em}
+@media (max-width:520px){.invoice .lines>div{grid-template-columns:minmax(0,1fr) 56px 76px}.invoice .lines>div:not(.sum)>span:nth-child(2){display:none}.invoice .lines .sum{grid-template-columns:minmax(0,1fr) 110px}}
 /* main menu: Start sits centred under the centred logo; the five links share the card's full width on one line */
 .row.startrow{justify-content:center}
 .row.startrow .btn{align-self:center;font-size:17px;padding:12px 30px}
@@ -3023,7 +3048,7 @@ document.getElementById("mus").addEventListener("click",()=>{audio();setMusic(!M
 setMusic(MUS.on);
 addEventListener("keydown",e=>{
   if(e.target&&e.target.closest&&e.target.closest("#devterm,#gitamp,#packetdrop,#statuspage,#wiresnark,#grifana"))return; // a window has the keys (Esc there is that window's)
-  if(e.target&&e.target.id==="avatar")return; // typing in the avatar box (M would toggle sound, ` would open the terminal)
+  if(e.target&&(e.target.id==="avatar"||e.target.closest&&e.target.closest("#hatejar")))return; // typing in the avatar box or the hate jar's invoice (M would toggle sound, ` would open the terminal)
   if(mode==="credits"){e.preventDefault();return;} // the ending plays out in full: keys do nothing
   if(mode==="restored"){e.preventDefault();if(!e.repeat)play();return;}
   if(e.code==="Backquote"&&!e.repeat){e.preventDefault();devShow();return;}
@@ -5076,11 +5101,65 @@ function aboutAuthor(){
       ${authorComments().map(([i,n,t,c,ago])=>`<div class="cmt"><div class="pfp sm" aria-hidden="true">${i}</div><div><b>${n}</b><small>${t}</small><p>${c}</p><small>Like · Reply · ${ago}</small></div></div>`).join("")}
       <p class="more">33 more comments are just "Agree." and one is a recruiter.</p>
     </details>
-    <div class="postlinks">${AUTHOR_LINKS.map(([i,t,u,tip])=>`<a href="${u}" target="_blank" rel="noopener noreferrer"${tip?` data-tipjar aria-describedby="tipjar-desc"`:""}>${i} ${t}</a>`).join("")}</div>
+    <div class="postlinks">${AUTHOR_LINKS.map(([i,t,u,tip])=>`<a href="${u}" target="_blank" rel="noopener noreferrer"${tip?` data-tipjar aria-describedby="tipjar-desc"`:""}>${i} ${t}</a>`).join("")}<button type="button" data-act="hatejar">💔 Hate jar</button></div>
     <span id="tipjar-desc" hidden>${esc(TIPJAR.join(". "))}</span>
   </article>
   <p style="font-size:12.5px;color:var(--muted)">Built with help from Claude. Any resemblance to your own data center is purely coincidental.</p>
   <button class="btn" data-act="menu">Back to menu</button>`);
+}
+/* The hate jar (About the author, beside the tip jar): the tip jar for people who didn't enjoy it. They bill the author
+   for their suffering on an itemized invoice, and Send opens a pre-filled GitHub issue on the game's repo in a new tab,
+   which they post themselves (nothing is sent from here, and no money moves). The number is from the clock, never a roll;
+   it only reads its own form, never S. */
+const HATE_REPO="https://github.com/milagrofrost/lift-and-shift-game/issues/new";
+const HATE_ITEMS=[["Hours of my life I won't get back",85,1],["Times a VP caught me in the hallway",250,0],["Servers I watched burn",500,0],
+  ["\"Quick questions\" from the temp",40,0],["Unsolicited advice from Mr Paperclip",120,0],["Therapy sessions, follow-up",180,0]];
+const HATE_WHY=["It's too hard","It's too much like my actual job","The VP","Mr Paperclip","The music is stuck in my head","Escalations set my servers on fire","Other (see notes)"];
+const HATE_SYNERGY=0.07,HATE_FEE=4.99;
+const hjMoney=n=>"$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+function hjNo(d=new Date()){const p=n=>String(n).padStart(2,"0");return`HJ-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;}
+function hjRead(){ // what the form says now, with every quantity a whole number from 0 to 9999
+  const f=$("hatejar"),q=i=>{const v=Math.floor(+((f&&f.querySelector(`[data-hq="${i}"]`)||{}).value||0));return isFinite(v)?clamp(v,0,9999):0;};
+  const lines=HATE_ITEMS.map(([t,r],i)=>({t,r,q:q(i),amt:r*q(i)})),sub=lines.reduce((s,l)=>s+l.amt,0),syn=Math.round(sub*HATE_SYNERGY*100)/100;
+  const v=id=>{const e=$(id);return e?e.value.trim():"";};
+  return{lines,sub,syn,total:sub+syn+HATE_FEE,from:v("hjfrom")||"Anonymous hater",why:v("hjwhy")||HATE_WHY[0],notes:v("hjnotes"),no:$("hatejar")?$("hatejar").dataset.no:hjNo()};
+}
+function hjTotals(){const r=hjRead(),s=(id,t)=>{const e=$(id);if(e)e.textContent=t;};
+  r.lines.forEach((l,i)=>s("hja"+i,hjMoney(l.amt)));s("hjsub",hjMoney(r.sub));s("hjsyn",hjMoney(r.syn));s("hjtotal",hjMoney(r.total));}
+function hjIssue(r=hjRead()){ // the GitHub issue it opens: a title and a Markdown invoice
+  const md=s=>String(s).replace(/[|\r\n]+/g," ");
+  const body=[`## Invoice ${r.no}`,"",`**Billed by:** ${md(r.from)}  `,"**Bill to:** Matt Frost, author of Lift & Shift  ",`**Reason:** ${md(r.why)}`,"",
+    "| Item | Rate | Qty | Amount |","| --- | ---: | ---: | ---: |",...r.lines.filter(l=>l.q).map(l=>`| ${md(l.t)} | ${hjMoney(l.r)} | ${l.q} | ${hjMoney(l.amt)} |`),
+    `| Synergy surcharge (7%) | | | ${hjMoney(r.syn)} |`,`| Processing fee (non-refundable, like your time) | | | ${hjMoney(HATE_FEE)} |`,`| **Total due** | | | **${hjMoney(r.total)}** |`,"",
+    ...(r.notes?["### Itemized grievances","",r.notes,""]:[]),"_Terms: Net 9000. Payable in exposure, store credit or a heartfelt \"my bad.\"_"].join("\n");
+  return`${HATE_REPO}?title=${encodeURIComponent(`Hate jar invoice ${r.no}: ${hjMoney(r.total)}`)}&body=${encodeURIComponent(body)}`;
+}
+function hateJar(){
+  mode="title";const no=hjNo();
+  show(`<div class="eyebrow">Accounts payable</div><h2>💔 Hate jar</h2>
+  <p>Didn't enjoy it? Don't just stew about it. Bill me. Fill in what it cost you and send the invoice. It opens as a pre-filled issue on the game's GitHub page in a new tab, and you post it from there.</p>
+  <form id="hatejar" class="invoice" data-no="${no}" aria-label="Invoice ${no}">
+    <header><div><b>INVOICE</b><small>${no}</small></div><div><small>Bill to</small><b>Matt Frost</b><small>Author, Lift &amp; Shift</small></div></header>
+    <label>Billed by <input id="hjfrom" maxlength="60" placeholder="Anonymous hater" autocomplete="off"></label>
+    <label>Reason for invoice <select id="hjwhy">${HATE_WHY.map(w=>`<option>${esc(w)}</option>`).join("")}</select></label>
+    <div class="lines" role="table" aria-label="Line items">
+      <div class="lh" role="row"><span role="columnheader">Item</span><span role="columnheader">Rate</span><span role="columnheader">Qty</span><span role="columnheader">Amount</span></div>
+      ${HATE_ITEMS.map(([t,r,q],i)=>`<div role="row"><span role="cell" id="hjt${i}">${esc(t)}</span><span role="cell">${hjMoney(r)}</span><span role="cell"><input type="number" inputmode="numeric" min="0" max="9999" step="1" value="${q}" data-hq="${i}" aria-labelledby="hjt${i}"></span><span role="cell" id="hja${i}">${hjMoney(r*q)}</span></div>`).join("")}
+      <div class="sum" role="row"><span role="cell">Subtotal</span><span role="cell" id="hjsub"></span></div>
+      <div class="sum" role="row"><span role="cell">Synergy surcharge (7%)</span><span role="cell" id="hjsyn"></span></div>
+      <div class="sum" role="row"><span role="cell">Processing fee (non-refundable, like your time)</span><span role="cell">${hjMoney(HATE_FEE)}</span></div>
+      <div class="sum tot" role="row"><span role="cell">Total due</span><span role="cell" id="hjtotal"></span></div>
+    </div>
+    <label>Itemized grievances <textarea id="hjnotes" maxlength="1000" rows="3" placeholder="Be specific. Accounts payable loves detail."></textarea></label>
+    <small class="terms">Terms: Net 9000. Payable in exposure, store credit or a heartfelt "my bad." No money changes hands: it's a GitHub issue.</small>
+  </form>
+  <p id="hjsent" class="hjsent" role="status"></p>
+  <div class="row"><button class="btn" data-act="hjsend">📨 Send invoice</button><button class="btn ghost" data-act="author">Back</button></div>`);
+  hjTotals();
+}
+function hjSend(){
+  window.open(hjIssue(),"_blank","noopener,noreferrer");sfx("click");
+  const s=$("hjsent");if(s)s.textContent=`📨 Invoice ${hjRead().no} is on its way to accounts payable (GitHub, in a new tab: post it there). Expected processing time: never.`;
 }
 function notes(){
   mode="title";
@@ -6578,7 +6657,8 @@ function togglePause(){
 }
 // typing or pasting an emoji takes effect right away; anything else waits for the change event, which puts the old one back
 function markAvatar(){const box=$("avatar");if(box)box.value=AVATAR;ov.querySelectorAll(".avpick").forEach(b=>{const on=b.dataset.avatar===AVATAR;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);});}
-ov.addEventListener("input",e=>{if(e.target.id==="avatar"&&setAvatar(e.target.value))markAvatar();});
+ov.addEventListener("input",e=>{if(e.target.id==="avatar"&&setAvatar(e.target.value))markAvatar();else if(e.target.closest("#hatejar"))hjTotals();});
+ov.addEventListener("submit",e=>e.preventDefault()); // the hate jar's form: Enter never reloads the page
 ov.addEventListener("change",e=>{
   // update in place: redrawing the menu here would swallow a click on Start that caused this blur
   if(e.target.id==="avatar"){setAvatar(e.target.value);markAvatar();return;}
@@ -6631,6 +6711,8 @@ ov.addEventListener("click",e=>{
   else if(a==="notes")notes();
   else if(a==="learn")learnMore();
   else if(a==="author")aboutAuthor();
+  else if(a==="hatejar")hateJar();
+  else if(a==="hjsend")hjSend();
   else if(a==="quit"||a==="reletter")resign(a==="reletter");
   else if(a==="again"){careerDrop();newRun();welcomeMail();}
 });

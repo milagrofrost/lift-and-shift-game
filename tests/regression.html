@@ -33,7 +33,7 @@ const NAMES = ("encRun,decRun,careerSave,careerSaved,careerDrop,careerResume,car
   "K,keyHint,TOUCH,fixWord,grabWord,setSilentPlay,silentBtn,HAS_SESSION,AU,toastsCover,FIX_WORDS,rollbackTarget,tickEscalation,cancelDeadCopies,useFreeze,startFreeze,freezeActive,liveCopy,slotUnder,rackUnder,RACKS,SLOTS,DESK," +
   "SELFTEST,loadIn,LOADIN,moverBot,mkBot,tickChatbots,spawnChatbots,tickTemp,devRun,devSet,DEV,keys,uptimeRegen,uptimeCap,tickManager,musicHeat,tickHazards,stick,stickVector,wantMood,SONG_SETS,MOODS,SONGS,DONUT_SET,NIGHT_SET,setMood,advanceBar,songPos,songStep,moodGain,MOOD_GAIN,curChord,agentOdds,agentFixOdds,agentPick,tickAgent,AGENT_LV,AGENT_FOUNDATIONS,BK,restoresForRun,setDifficulty,RESTORE_TIME,BACKUP_EVERY,backupTick,bkPoints,logEv,beginRestore,tickRestore,devShow,devClose,showEnd,resign,shareFacts,sharePostText,shareLink,shareAct,SHARE,SHARE_NETS,SHARE_URL,shareCode,TITLES,verdict,carnageRows,notMyProblem,tickUsers,tickShouts,RANKS,HUMAN_LINES,financeExtension,finishEngagement,doFix,spawnManager,canBuy,discoverTime,ticketLimit,rollCredits,creditsDone,CREDITS,ALERT_SLOW,slowDepth,doorOpen,doorCross,spawnTemp,SFX,AU,EMAIL,outsourced,skilledShare,OUTSOURCE_FROM,START_GRACE,toolkitHtml,show,ROUTINE,cleanAvatar,setAvatar,titleScreen,LEARN,learnMore,aboutAuthor,AUTHOR_LINKS,hideTip,creditsOld,clipTwin,clipEv,clipReset,tickClip,CLIP_LINES,CLIP_SHOP,clipMood,CLIP_SVG,TUT,tutorial,TUTOR,tutTick,tutAck,tutGrabOK,tutDone,buy,review,INBOX,handsOn,hud,fl,buildPrompt,logLv,LOG_LEVELS,logLevelBtn,togglePause,draw,drawDebug,audio,mDrum,MUS,DBG_LOG,CHEATER,devLog,devClose,PANEL,pipeJob,jammed,tickPipeline,sendToPipeline,fixTarget,unjam,jamUnder,laneY,pipeX,PIPE_FIX,PIPE_BREAK_LO,PIPE_BREAK_HI,patchBot,tickJamAlarm,JAM_BUZZ_FIRST,JAM_BUZZ_EVERY," +
   "spawnVendor,tickVendor,tickSwag,tossSwag,venDealCost,venFirst,venNext,venOn,isVendor,VENDORS,VEN_HOLD,VEN_DEMO,VEN_LIFE,SWAG_E,SWAG_STUN,READERS,licCost," +
-  "D2,GA,SP,WS,GF,warroom,warLayout,WAR_WINS,TIPJAR,TJ,tjShow,tjTick,tjHide,shakeOff,shakeRate,SHAKE_STICK,SHAKE_PX,stickJerk,SHAKE_MAX,SHAKE_WIN,SHAKE_SLOW,SHAKE_FAST,SHAKE_BONUS,SHAKE_LINES,SHAKE_BYE,vpLeave,hunting,spawnHunter,infected,CLONE_MAX,FORK_COST,spawnAgent,ciOffered,ciLeft,ciLockable,CI_NEW,salary,salaryText,tickSpecials,client,lvl,revealApp,unplugMiner,isMiner,MINER_TIME,MINER_ODDS,downCount,grabTarget,tickMinerCha,AP,afterOn,startAfterparty,tickAfterparty,drawAfterparty,apSummary,ticketLimit,spawnAgent,escTarget,CLOUD_ESC,tickAgent,CLOUD_FIRE,onPremApps,tickCloud,downCount,engagementReady,rollbackTarget,doFix,tickEscalation,discoOn,songSet,review,show,finishEngagement").split(",");
+  "D2,GA,SP,WS,GF,warroom,warLayout,WAR_WINS,TIPJAR,TJ,tjShow,tjTick,tjHide,hateJar,hjRead,hjIssue,HATE_ITEMS,HATE_FEE,HATE_REPO,shakeOff,shakeRate,SHAKE_STICK,SHAKE_PX,stickJerk,SHAKE_MAX,SHAKE_WIN,SHAKE_SLOW,SHAKE_FAST,SHAKE_BONUS,SHAKE_LINES,SHAKE_BYE,vpLeave,hunting,spawnHunter,infected,CLONE_MAX,FORK_COST,spawnAgent,ciOffered,ciLeft,ciLockable,CI_NEW,salary,salaryText,tickSpecials,client,lvl,revealApp,unplugMiner,isMiner,MINER_TIME,MINER_ODDS,downCount,grabTarget,tickMinerCha,AP,afterOn,startAfterparty,tickAfterparty,drawAfterparty,apSummary,ticketLimit,spawnAgent,escTarget,CLOUD_ESC,tickAgent,CLOUD_FIRE,onPremApps,tickCloud,downCount,engagementReady,rollbackTarget,doFix,tickEscalation,discoOn,songSet,review,show,finishEngagement").split(",");
 const EXPOSE = 'window.__G={get S(){return S},get mode(){return mode},get LOGLV(){return LOGLV},setLogLv:v=>{LOGLV=v},setMode:m=>{mode=m},' +
   NAMES.map(n => `${n}:(typeof ${n}!=="undefined"?${n}:undefined)`).join(",") + '};newRun();titleScreen();';
 
@@ -2071,6 +2071,26 @@ test("the tip jar's tooltip tells its story a line at a time, with ticking dots,
     G.tjHide(); check(tip.hidden && !G.TJ.el, "leaving the link should hide it");
     G.tjShow(a, 300, 300, true); check(lines().length === G.TIPJAR.length, "keyboard focus should show the whole story at once"); G.tjHide();
   } finally { G.tjHide(); }
+});
+test("the hate jar bills the author: its invoice adds up and Send opens a pre-filled GitHub issue", () => {
+  const was = G.mode;
+  try {
+    G.aboutAuthor(); const b = W.document.querySelector('[data-act="hatejar"]'); check(b, "About the author has no hate jar button");
+    G.hateJar(); const d = W.document, f = d.getElementById("hatejar"); check(f, "the hate jar has no invoice");
+    check(/^HJ-\d{8}-\d{4}$/.test(f.dataset.no), `invoice number ${f.dataset.no} isn't from the clock`);
+    const q = i => d.querySelector(`[data-hq="${i}"]`), set = (i, v) => { q(i).value = v; q(i).dispatchEvent(new W.Event("input", { bubbles: true })); };
+    set(0, 3); set(2, 2); set(1, -5); set(3, "abc");
+    const r = G.hjRead(), sub = G.HATE_ITEMS[0][1] * 3 + G.HATE_ITEMS[2][1] * 2;
+    check(r.sub === sub && r.lines[1].q === 0 && r.lines[3].q === 0, `subtotal ${r.sub}, expected ${sub} (negative and junk quantities count as 0)`);
+    check(Math.abs(r.total - (sub * 1.07 + G.HATE_FEE)) < 0.01, `total ${r.total} doesn't add the surcharge and fee`);
+    check(d.getElementById("hjtotal").textContent === "$" + r.total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), "the shown total doesn't update as you type");
+    d.getElementById("hjfrom").value = "Grumpy | Gus"; d.getElementById("hjnotes").value = "Too real. <b>";
+    const u = new URL(G.hjIssue());
+    check(u.origin + u.pathname === G.HATE_REPO, `Send opens ${u.origin + u.pathname}, not the repo's new-issue page`);
+    const body = u.searchParams.get("body");
+    check(u.searchParams.get("title").includes(f.dataset.no) && body.includes("Grumpy") && !body.includes("Grumpy |") && body.includes("Too real.") && body.includes("Servers I watched burn"), "the issue isn't pre-filled with the invoice");
+    check(!body.includes("Times a VP"), "zero-quantity lines shouldn't be on the issue");
+  } finally { G.newRun(); G.setMode(was); }
 });
 test("Gitamp: the terminal opens it, it plays any song, AUTO follows the game's mood, and Stop hands the music back", () => {
   const GA = G.GA; check(GA, "assets/gitamp.js didn't load, so GA is null");
