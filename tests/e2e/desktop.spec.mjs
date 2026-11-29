@@ -128,7 +128,7 @@ test('the floating windows resize from their corner grip and stay on screen', as
   await openHooked(page);
   await S(page, G => { G.newRun(); G.startSprint(1); G.play(); });
   const vp = page.viewportSize();
-  const opens = {'#wiresnark': G => G.devRun('wiresnark'), '#statuspage': G => G.devRun('curl status'), '#devterm': G => G.devShow(), '#packetdrop': G => G.GA.vis.open()};
+  const opens = {'#wiresnark': G => G.devRun('wiresnark'), '#grifana': G => G.devRun('grafana'), '#statuspage': G => G.devRun('curl status'), '#devterm': G => G.devShow(), '#packetdrop': G => G.GA.vis.open()};
   for (const [win, open] of Object.entries(opens)) {
     await S(page, open);
     const grip = page.locator(`${win} > .wgrip`), b0 = await page.locator(win).boundingBox();
