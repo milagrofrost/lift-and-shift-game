@@ -31,7 +31,7 @@ const HOOK = 'newRun();titleScreen();requestAnimationFrame(frame);';
 // a missing function becomes undefined (that test fails) instead of stopping the game from loading
 const NAMES = ("encRun,decRun,careerSave,careerSaved,careerDrop,careerResume,careerSpend,CAREER_KEY,goNext,finishRestore,play,costRank,costBlock,upLose,alertRoot,COST_WHY,UP_ROOT,setTheme,readColors,C,aiCo,CO,letter,rumorBlock,RUMORS,crowd,userLines,alertLines,humanLines,BREAK_CLIENTS,welcomeMail,mailRecap,unicornMail,aiMail,lastMail,spawns,inboxLimit,importantMail,cloudSpend,tickFinops,approveNear,tickAgent,agentPick,jiggler,cloudRate,burnRate,outageBurn,migrateBurn,migrateMult,rollOffers,patchBotStocked,missShops,shownOffers,PITY_MAX,BREAK_CLIENTS,needsBreak,capNext,DAY,isBreak,stage,CLIENTS,retroOptions,getClient,haz,UPGRADES,newRun,startSprint,engagementCfg,update,applyPatch,patchDue,tickOnPrem,engagementReady,migrate,cutoverOK,doGrab," +
   "K,keyHint,TOUCH,fixWord,grabWord,setSilentPlay,silentBtn,HAS_SESSION,AU,toastsCover,FIX_WORDS,rollbackTarget,tickEscalation,cancelDeadCopies,useFreeze,startFreeze,freezeActive,liveCopy,slotUnder,rackUnder,RACKS,SLOTS,DESK," +
-  "SELFTEST,loadIn,LOADIN,moverBot,mkBot,tickChatbots,spawnChatbots,tickTemp,devRun,devSet,DEV,keys,uptimeRegen,uptimeCap,tickManager,musicHeat,tickHazards,stick,stickVector,wantMood,SONG_SETS,MOODS,SONGS,DONUT_SET,NIGHT_SET,setMood,advanceBar,songPos,songStep,moodGain,MOOD_GAIN,curChord,agentOdds,agentFixOdds,agentPick,tickAgent,AGENT_LV,AGENT_FOUNDATIONS,BK,restoresForRun,setDifficulty,RESTORE_TIME,BACKUP_EVERY,backupTick,bkPoints,logEv,beginRestore,tickRestore,devShow,devClose,showEnd,resign,shareFacts,sharePostText,shareLink,shareAct,SHARE,SHARE_NETS,SHARE_URL,shareCode,TITLES,verdict,carnageRows,notMyProblem,tickUsers,tickShouts,RANKS,HUMAN_LINES,financeExtension,finishEngagement,doFix,spawnManager,canBuy,discoverTime,ticketLimit,rollCredits,creditsDone,CREDITS,ALERT_SLOW,slowDepth,doorOpen,doorCross,spawnTemp,SFX,AU,EMAIL,outsourced,skilledShare,OUTSOURCE_FROM,START_GRACE,toolkitHtml,show,ROUTINE,cleanAvatar,setAvatar,titleScreen,LEARN,learnMore,aboutAuthor,AUTHOR_LINKS,hideTip,creditsOld,clipTwin,clipEv,clipReset,tickClip,CLIP_LINES,CLIP_SHOP,clipMood,CLIP_SVG,TUT,tutorial,TUTOR,tutTick,tutAck,tutGrabOK,tutDone,buy,review,INBOX,handsOn,hud,fl,buildPrompt,logLv,LOG_LEVELS,logLevelBtn,togglePause,draw,drawDebug,audio,mDrum,MUS,DBG_LOG,CHEATER,devLog,devClose,PANEL,pipeJob,jammed,tickPipeline,sendToPipeline,fixTarget,unjam,jamUnder,laneY,pipeX,PIPE_FIX,PIPE_BREAK_LO,PIPE_BREAK_HI,patchBot,tickJamAlarm,JAM_BUZZ_FIRST,JAM_BUZZ_EVERY," +
+  "SELFTEST,loadIn,LOADIN,moverBot,mkBot,tickChatbots,spawnChatbots,tickTemp,devRun,devSet,DEV,keys,uptimeRegen,uptimeCap,tickManager,musicHeat,tickHazards,stick,stickVector,wantMood,SONG_SETS,MOODS,SONGS,DONUT_SET,NIGHT_SET,setMood,advanceBar,songPos,songStep,moodGain,MOOD_GAIN,curChord,agentOdds,agentFixOdds,agentPick,tickAgent,AGENT_LV,AGENT_FOUNDATIONS,BK,restoresForRun,setDifficulty,RESTORE_TIME,BACKUP_EVERY,backupTick,bkPoints,logEv,beginRestore,tickRestore,devShow,devClose,showEnd,resign,shareFacts,sharePostText,shareLink,shareAct,SHARE,SHARE_NETS,SHARE_URL,shareCode,TITLES,verdict,carnageRows,notMyProblem,tickUsers,tickShouts,RANKS,HUMAN_LINES,financeExtension,finishEngagement,doFix,spawnManager,canBuy,discoverTime,ticketLimit,rollCredits,creditsDone,CREDITS,ALERT_SLOW,slowDepth,doorOpen,doorCross,spawnTemp,SFX,AU,EMAIL,outsourced,skilledShare,OUTSOURCE_FROM,START_GRACE,toolkitHtml,show,ROUTINE,cleanAvatar,setAvatar,titleScreen,LEARN,learnMore,aboutAuthor,AUTHOR_LINKS,hideTip,creditsOld,clipTwin,clipEv,clipReset,tickClip,CLIP_LINES,CLIP_SHOP,clipMood,CLIP_SVG,TUT,tutorial,TUTOR,tutTick,tutAck,tutGrabOK,tutDone,CERT,certDraw,certPdf,buy,review,INBOX,handsOn,hud,fl,buildPrompt,logLv,LOG_LEVELS,logLevelBtn,togglePause,draw,drawDebug,audio,mDrum,MUS,DBG_LOG,CHEATER,devLog,devClose,PANEL,pipeJob,jammed,tickPipeline,sendToPipeline,fixTarget,unjam,jamUnder,laneY,pipeX,PIPE_FIX,PIPE_BREAK_LO,PIPE_BREAK_HI,patchBot,tickJamAlarm,JAM_BUZZ_FIRST,JAM_BUZZ_EVERY," +
   "spawnVendor,tickVendor,tickSwag,tossSwag,venDealCost,venFirst,venNext,venOn,isVendor,VENDORS,VEN_HOLD,VEN_DEMO,VEN_LIFE,SWAG_E,SWAG_STUN,READERS,licCost," +
   "D2,GA,SP,WS,GF,warroom,warLayout,WAR_WINS,TIPJAR,TJ,tjShow,tjTick,tjHide,hateJar,hjRead,hjIssue,HATE_ITEMS,HATE_FEE,HATE_REPO,NAG,nagShow,nagEvery,premiumAd,setSponsor,NAG_KEY,shakeOff,shakeRate,SHAKE_STICK,SHAKE_PX,stickJerk,SHAKE_MAX,SHAKE_WIN,SHAKE_SLOW,SHAKE_FAST,SHAKE_BONUS,SHAKE_LINES,SHAKE_BYE,vpLeave,hunting,spawnHunter,infected,CLONE_MAX,FORK_COST,spawnAgent,ciOffered,ciLeft,ciLockable,CI_NEW,salary,salaryText,tickSpecials,client,lvl,revealApp,unplugMiner,isMiner,MINER_TIME,MINER_ODDS,downCount,grabTarget,tickMinerCha,AP,afterOn,startAfterparty,tickAfterparty,drawAfterparty,apSummary,ticketLimit,spawnAgent,escTarget,CLOUD_ESC,tickAgent,CLOUD_FIRE,onPremApps,tickCloud,downCount,engagementReady,rollbackTarget,doFix,tickEscalation,discoOn,songSet,review,show,finishEngagement,XMAS,XMAS_CLIENT,XMAS_SET,isDecember,xmasPick,xmasOn,genClient,drawXmas").split(",");
 const EXPOSE = 'window.__G={get S(){return S},get mode(){return mode},get LOGLV(){return LOGLV},setLogLv:v=>{LOGLV=v},setMode:m=>{mode=m},' +
@@ -410,6 +410,38 @@ test("tutorial completes every lesson through report, upskill and clean career r
   check(W.localStorage.getItem("liftshift-clients")===before,"practice changed career record");
   check(S.offers.includes("patchbot"),"Patch Bot missing");G.buy("patchbot");check(S.upgrades.patchbot,"practice purchase failed");
   G.tutDone();G.newRun();check(!G.S.tut&&!G.S.upgrades.patchbot,"tutorial state leaked to career");
+});
+
+test("the tutorial certificate: a name on the preview, a stable credential ID and a valid one-page PDF", () => {
+  const C = G.CERT; check(C, "assets/certificate.js didn't load, so CERT is null"); if (!C) return;
+  G.newRun(); G.tutDone(); const d = W.document, box = d.getElementById("certname"), cv = d.getElementById("certprev"), msg = d.getElementById("certmsg");
+  check(box && cv && msg && d.querySelector('[data-act="certpdf"]'), "the finish screen has no certificate form");
+  check(C.clean("  Ada \n\t Lovelace\u0007 ") === "Ada Lovelace", `name not cleaned: "${C.clean("  Ada \n\t Lovelace\u0007 ")}"`);
+  check([...C.clean("x".repeat(200))].length === C.MAX, "a long name isn't cut to MAX");
+  check(C.credId("Ada", "May 1, 2026") === C.credId("Ada", "May 1, 2026") && C.credId("Ada", "May 1, 2026") !== C.credId("Bob", "May 1, 2026"), "credential ID isn't a stable hash of the name");
+  check(/^LAS-CAME-[0-9A-F]{4}-[0-9A-F]{4}$/.test(C.credId("Ada", "x")), "credential ID format");
+  check(C.fileName("Zoë O'Brien") === "Lift-and-Shift-certificate-Zoe-OBrien.pdf", C.fileName("Zoë O'Brien"));
+  check(C.fileName("山田 太郎") === "Lift-and-Shift-certificate.pdf", "a name with no ASCII letters still needs a file name");
+  // the preview follows the name box, and drawing never rolls the game's dice
+  const r = W.Math.random; let rolled = 0; W.Math.random = () => { rolled++; return r(); };
+  box.value = "Ada Lovelace"; box.dispatchEvent(new W.Event("input", {bubbles: true}));
+  box.value = "山田 太郎 🎓"; box.dispatchEvent(new W.Event("input", {bubbles: true}));
+  W.Math.random = r;
+  check(cv.getAttribute("aria-label").includes("山田 太郎 🎓"), "the preview didn't redraw with the name");
+  check(!rolled, `drawing the certificate used Math.random ${rolled} times`);
+  box.value = "   "; G.certPdf(); check(/Type your name/.test(msg.textContent), "an empty name isn't refused");
+  // the PDF: header, one page, an image of the given size, and a cross-reference table whose offsets are right
+  const img = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0xff, 0xd9]), bytes = C.pdfBytes(img, 3, 2, "Certificate of Completion: Ada (the) \\ Lovelace é");
+  const t = Array.from(bytes, b => String.fromCharCode(b)).join("");
+  check(t.startsWith("%PDF-1.4\n") && t.endsWith("%%EOF\n"), "PDF header or trailer missing");
+  const xref = +t.match(/startxref\n(\d+)\n%%EOF\n$/)[1]; check(t.slice(xref, xref + 4) === "xref", "startxref doesn't point at the xref table");
+  const offs = t.slice(xref).split("\n").slice(3, 9).map(l => +l.slice(0, 10));
+  offs.forEach((o, i) => check(t.startsWith(`${i + 1} 0 obj\n`, o), `object ${i + 1} isn't at its xref offset`));
+  check(/\/Count 1 /.test(t) && /\/MediaBox \[0 0 792 612\]/.test(t), "not one US Letter landscape page");
+  check(/\/Width 3 \/Height 2 .*\/Filter \/DCTDecode \/Length 6 >>/.test(t), "image dictionary wrong");
+  check(t.includes("/Title (Certificate of Completion: Ada \\(the\\) \\\\ Lovelace )"), "Info title not escaped: " + (t.match(/\/Title \(.*?\) \/Author/) || [""])[0]);
+  const len = +t.match(/\/Length (\d+) >>\nstream\nq /)[1], cs = t.indexOf("stream\nq ") + 7; check(t.slice(cs, cs + len + 10) === t.slice(cs, cs + len) + "\nendstream", "content stream length wrong");
+  G.newRun();
 });
 
 /* ---------- patch cycles ---------- */
