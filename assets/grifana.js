@@ -5,8 +5,8 @@
    time-series panels with a gradient under every line, a legend with the last value, dashed thresholds and a time range
    picker. The numbers are the ones the floor and the HUD already show (the DEBUG metrics scrape is the source list):
    uptime budget and security, energy, the ticket queue and the inbox, IT spend and burn rate, servers on-prem, in flight
-   and in the cloud, the incidents you can see (fires, outages, breaches, visible leaks) and, with the AI agent, its
-   token bill. Only known servers count: a hidden rack burning away stays off the dashboard, as it does off the floor.
+   and in the cloud, the incidents you can see (fires, outages, breaches, visible leaks), coffee (cups drunk in the last
+   minute, cups waiting in the hallway, and the career's total) and, with the AI agent, its token bill. Only known servers count: a hidden rack burning away stays off the dashboard, as it does off the floor.
 
    It samples once per game second, so pausing the game pauses the graphs, and a restore to earlier or a new client
    starts the history again. It keeps the last 10 minutes (600 samples) and redraws twice a second, and only while open.
@@ -43,6 +43,7 @@ function sample() {
     breaches: cloud.filter(c => c.breach).length,
     leaks: cloud.filter(c => c.leakOn && !c.breach).length,
     ai: s.upgrades && s.upgrades.agent ? n(ss.ai && ss.ai.cost) : null,
+    cups: n(s.snacks && s.snacks.coffee), cupsOut: (s.st || []).filter(k => k && k.kind === "coffee").length, cupsMin: 0,
     alert: !!s.alert,
   };
 }
@@ -57,6 +58,9 @@ function tick() {
   if (G.mode !== "play" && hist.rows.length) return; // game time stands still, so do the graphs
   if (hist.rows.length && s.time < hist.next) return;
   const r = sample(); if (!r) return;
+  // cups drunk in the last game minute (the counter is the career's, so the history only ever sees differences)
+  const ago = hist.rows.find(x => x.t >= r.t - 60);
+  r.cupsMin = ago ? Math.max(0, r.cups - ago.cups) : 0;
   hist.rows.push(r); hist.next = r.t + STEP;
   if (hist.rows.length > KEEP) hist.rows.splice(0, hist.rows.length - KEEP);
 }
@@ -79,6 +83,8 @@ const PANELS = [
     series: [["On-prem", "prem", COL.orange], ["In flight", "flight", COL.blue], ["Cloud", "cloud", COL.green]]},
   {id: "inc", title: "Active incidents (within normal parameters)", step: true, unit: "", minMax: 3,
     series: [["Fires", "fires", COL.orange], ["Outages", "outages", COL.red], ["Breaches", "breaches", COL.purple], ["Leaks", "leaks", COL.teal]]},
+  {id: "coffee", title: "Coffee consumption (the only SLO we hit)", step: true, unit: "", minMax: 3,
+    series: [["Cups in the last minute", "cupsMin", COL.orange], ["Waiting in the hallway", "cupsOut", COL.yellow]]},
   {id: "ai", title: "AI token spend (ROI: next quarter)", unit: "k", money: true, needs: "ai",
     empty: "No data. You haven't bought the AI agent yet. The board has questions.",
     series: [["Tokens billed", "ai", COL.purple]]},
@@ -89,6 +95,7 @@ const STATS = [
   {id: "en", label: "Energy", key: "energy", fmt: v => `⚡${v.toFixed(0)}`, color: v => v < 20 ? COL.red : v < 40 ? COL.yellow : COL.green},
   {id: "mig", label: "Migrated", key: "mig", fmt: v => v.toFixed(0), color: () => COL.blue},
   {id: "spend", label: "IT spend", key: "spend", fmt: v => `$${v.toFixed(1)}k`, color: () => COL.orange},
+  {id: "cups", label: "Coffee (career)", key: "cups", fmt: v => `☕ ${v.toFixed(0)}`, color: () => COL.orange},
   {id: "inc", label: "Incidents", key: r => r.fires + r.outages + r.breaches, fmt: v => v ? v.toFixed(0) : "0 🎉", color: v => v ? COL.red : COL.green},
 ];
 const val = (r, k) => typeof k === "function" ? k(r) : r[k];
@@ -112,7 +119,7 @@ const css = `
 #grifana .gf-crumb b{color:var(--gf-ink);font-weight:600}
 #grifana .gf-refresh{color:var(--gf-muted);white-space:nowrap;margin-left:4px}
 #grifana .gf-body{flex:1;min-height:0;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:8px}
-#grifana .gf-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+#grifana .gf-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
 #grifana .gf-stat{position:relative;background:var(--gf-panel);border:1px solid var(--gf-line);border-radius:3px;padding:5px 8px 4px;height:66px;overflow:hidden}
 #grifana .gf-stat span{display:block;color:var(--gf-muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}
 #grifana .gf-stat strong{display:block;font-size:22px;font-weight:600;line-height:1.25;position:relative;white-space:nowrap}
@@ -177,7 +184,8 @@ function drawPanel(p, box, rows, span, tEnd, ink) {
   const {c, w, h} = f, L = 34, R = 6, T = 6, B = 16, pw = w - L - R, ph = h - T - B;
   const t0 = tEnd - span, vis = rows.filter(r => r.t >= t0 - STEP);
   let max = p.max || 0;
-  if (!p.max) {for (const r of vis) for (const [, k] of p.series) max = Math.max(max, r[k] || 0); if (p.maxKey) max = Math.max(max, ...vis.map(p.maxKey)); max = niceMax(Math.max(max * 1.1, p.minMax || 0, p.money ? 0.1 : 1));}
+  if (!p.max) {for (const r of vis) for (const [, k] of p.series) max = Math.max(max, r[k] || 0); if (p.maxKey) max = Math.max(max, ...vis.map(p.maxKey)); max = niceMax(Math.max(max * 1.1, p.minMax || 0, p.money ? 0.1 : 1));
+    if (p.step) max = Math.ceil(max / 4) * 4;} // counts: whole numbers on every gridline
   const X = t => L + pw * (t - t0) / span, Y = v => T + ph * (1 - Math.min(1, Math.max(0, v / max)));
   c.font = "10px Inter, Segoe UI, system-ui, sans-serif"; c.textBaseline = "middle";
   // grid and axes

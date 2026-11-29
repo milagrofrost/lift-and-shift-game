@@ -2164,7 +2164,7 @@ test("WireSnark: captures the floor in game time, goes red on outages, exfiltrat
     G.devRun("tcpdump"); check(!el.hidden, "tcpdump didn't open WireSnark");
   } finally { W.Math.random = random; WS.close(); G.setMode("play"); }
 });
-test("Grifana: grafana opens it, it graphs the floor in game time, keeps 10 minutes, skips hidden servers, closes on Esc, and only reads", () => {
+test("Grifana: grafana opens it, it graphs the floor (and the coffee) in game time, keeps 10 minutes, skips hidden servers, closes on Esc, and only reads", () => {
   const GF = G.GF; check(GF, "assets/grifana.js didn't load, so GF is null");
   const S = fresh(); const el = W.document.getElementById("grifana");
   const random = W.Math.random; let calls = 0; W.Math.random = () => { calls++; return random(); };
@@ -2177,6 +2177,9 @@ test("Grifana: grafana opens it, it graphs the floor in game time, keeps 10 minu
     const h = S.racks.find(a => a && a.hidden), k = S.racks.find(a => a && !a.hidden);
     if (h) { const hf = h.fire; h.fire = 50; S.time += 1; GF.tick(); check(GF.rows().at(-1).fires === 0, "a hidden server's fire showed on the dashboard"); h.fire = hf; }
     const kd = k.down; k.down = true; S.time += 1; GF.tick(); check(GF.rows().at(-1).outages === 1, "a known outage didn't show"); k.down = kd;
+    S.snacks = S.snacks || {coffee: 0, donut: 0}; const cups0 = S.snacks.coffee, st0 = S.st; S.st = [{x: 480, y: 210, life: 12, kind: "coffee"}, {x: 420, y: 430, life: 12, kind: "donut"}];
+    S.snacks.coffee += 2; S.time += 1; GF.tick(); check(GF.rows().at(-1).cupsMin === 2 && GF.rows().at(-1).cupsOut === 1, `coffee: ${GF.rows().at(-1).cupsMin} cups in the last minute, ${GF.rows().at(-1).cupsOut} waiting`);
+    run(62); check(GF.rows().at(-1).cupsMin === 0, "a cup from over a minute ago still counted as the last minute"); S.snacks.coffee = cups0; S.st = st0;
     run(700); check(GF.rows().length <= 600, `Grifana kept ${GF.rows().length} samples`);
     GF.paint(); check(el.querySelector('[data-stat="up"] strong').textContent.endsWith("%"), "the uptime tile didn't fill in");
     check(el.querySelector('[data-panel="ai"] .gf-empty') && !el.querySelector('[data-panel="ai"] .gf-empty').hidden, "the AI panel should say no data without an AI agent");
