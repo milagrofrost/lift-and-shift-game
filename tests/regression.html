@@ -32,6 +32,7 @@ const HOOK = 'newRun();titleScreen();requestAnimationFrame(frame);';
 const NAMES = ("encRun,decRun,careerSave,careerSaved,careerDrop,careerResume,careerSpend,CAREER_KEY,goNext,finishRestore,play,costRank,costBlock,upLose,alertRoot,COST_WHY,UP_ROOT,setTheme,readColors,C,aiCo,CO,letter,rumorBlock,RUMORS,crowd,userLines,alertLines,humanLines,BREAK_CLIENTS,welcomeMail,mailRecap,unicornMail,aiMail,lastMail,spawns,inboxLimit,importantMail,cloudSpend,tickFinops,approveNear,tickAgent,agentPick,jiggler,cloudRate,burnRate,outageBurn,migrateBurn,migrateMult,rollOffers,patchBotStocked,missShops,shownOffers,PITY_MAX,BREAK_CLIENTS,needsBreak,capNext,DAY,isBreak,stage,CLIENTS,retroOptions,getClient,haz,UPGRADES,newRun,startSprint,engagementCfg,update,applyPatch,patchDue,tickOnPrem,engagementReady,migrate,cutoverOK,doGrab," +
   "K,keyHint,TOUCH,fixWord,grabWord,setSilentPlay,silentBtn,HAS_SESSION,AU,toastsCover,FIX_WORDS,rollbackTarget,tickEscalation,cancelDeadCopies,useFreeze,startFreeze,freezeActive,liveCopy,slotUnder,rackUnder,RACKS,SLOTS,DESK," +
   "SELFTEST,loadIn,LOADIN,moverBot,mkBot,tickChatbots,spawnChatbots,tickTemp,devRun,devSet,DEV,keys,uptimeRegen,uptimeCap,tickManager,musicHeat,tickHazards,stick,stickVector,wantMood,SONG_SETS,MOODS,SONGS,DONUT_SET,NIGHT_SET,setMood,advanceBar,songPos,songStep,moodGain,MOOD_GAIN,curChord,agentOdds,agentFixOdds,agentPick,tickAgent,AGENT_LV,AGENT_FOUNDATIONS,BK,restoresForRun,setDifficulty,RESTORE_TIME,BACKUP_EVERY,backupTick,bkPoints,logEv,beginRestore,tickRestore,devShow,devClose,showEnd,resign,shareFacts,sharePostText,shareLink,shareAct,SHARE,SHARE_NETS,SHARE_URL,shareCode,TITLES,verdict,carnageRows,notMyProblem,tickUsers,tickShouts,RANKS,HUMAN_LINES,financeExtension,finishEngagement,doFix,spawnManager,canBuy,discoverTime,ticketLimit,rollCredits,creditsDone,CREDITS,ALERT_SLOW,slowDepth,doorOpen,doorCross,spawnTemp,SFX,AU,EMAIL,outsourced,skilledShare,OUTSOURCE_FROM,START_GRACE,toolkitHtml,show,ROUTINE,cleanAvatar,setAvatar,titleScreen,LEARN,learnMore,aboutAuthor,AUTHOR_LINKS,hideTip,creditsOld,clipTwin,clipEv,clipReset,tickClip,CLIP_LINES,CLIP_SHOP,clipMood,CLIP_SVG,TUT,tutorial,TUTOR,tutTick,tutAck,tutGrabOK,tutDone,buy,review,INBOX,handsOn,hud,fl,buildPrompt,logLv,LOG_LEVELS,logLevelBtn,togglePause,draw,drawDebug,audio,mDrum,MUS,DBG_LOG,CHEATER,devLog,devClose,PANEL,pipeJob,jammed,tickPipeline,sendToPipeline,fixTarget,unjam,jamUnder,laneY,pipeX,PIPE_FIX,PIPE_BREAK_LO,PIPE_BREAK_HI,patchBot,tickJamAlarm,JAM_BUZZ_FIRST,JAM_BUZZ_EVERY," +
+  "spawnVendor,tickVendor,tickSwag,tossSwag,venDealCost,venFirst,venNext,venOn,isVendor,VENDORS,VEN_HOLD,VEN_DEMO,VEN_LIFE,SWAG_E,SWAG_STUN,READERS,licCost," +
   "D2,GA,SP,WS,GF,warroom,warLayout,WAR_WINS,TIPJAR,TJ,tjShow,tjTick,tjHide,shakeOff,shakeRate,SHAKE_STICK,SHAKE_PX,stickJerk,SHAKE_MAX,SHAKE_WIN,SHAKE_SLOW,SHAKE_FAST,SHAKE_BONUS,SHAKE_LINES,SHAKE_BYE,vpLeave,hunting,spawnHunter,infected,CLONE_MAX,FORK_COST,spawnAgent,ciOffered,ciLeft,ciLockable,CI_NEW,salary,salaryText,tickSpecials,client,lvl,revealApp,unplugMiner,isMiner,MINER_TIME,MINER_ODDS,downCount,grabTarget,tickMinerCha,AP,afterOn,startAfterparty,tickAfterparty,drawAfterparty,apSummary,ticketLimit,spawnAgent,escTarget,CLOUD_ESC,tickAgent,CLOUD_FIRE,onPremApps,tickCloud,downCount,engagementReady,rollbackTarget,doFix,tickEscalation,discoOn,songSet,review,show,finishEngagement").split(",");
 const EXPOSE = 'window.__G={get S(){return S},get mode(){return mode},get LOGLV(){return LOGLV},setLogLv:v=>{LOGLV=v},setMode:m=>{mode=m},' +
   NAMES.map(n => `${n}:(typeof ${n}!=="undefined"?${n}:undefined)`).join(",") + '};newRun();titleScreen();';
@@ -2669,6 +2670,66 @@ test("Badge Access Audit: a VP is denied 3 times, calls Bob, then gets in and ke
     S.p.x = 380; G.doorCross(S.p, false);
     check(G.doorOpen(0) && !G.doorOpen(2), "walking out didn't turn the door green"); }
   check(G.UPGRADES.some(u => u.id === "badge"), "no Badge Access Audit in the shop");
+});
+test("vendor reps: fixed schedule, pitch users, chase you in the hallway only, demo, swag, chatbots, manager, deal; Badge Access Audit keeps them out", () => {
+  // arrival: on a schedule from the client number (no dice), while you're out of the hallway he only pitches
+  const arrive = s => { const S = fresh({s}); S.p.x = 200; S.p.y = 280; S.p.lz = 0; let at = -1;
+    for (let k = 0; k < 2400 && at < 0; k++) { S.t += 0.05; G.tickUsers(0.05); if (S.users.some(G.isVendor)) at = k * 0.05; }
+    const v = S.users.find(G.isVendor); return {at, co: v && v.vendor.co, S, v}; };
+  const a = arrive(3), b = arrive(9);
+  check(a.at > 0 && near(a.at, b.at, 0.06) && a.co === b.co, `arrivals differ: ${a.at} ${a.co} / ${b.at} ${b.co}`);
+  check(near(a.at, G.venFirst(), 0.06), `arrived at ${a.at}, expected ${G.venFirst()}`);
+  { const S = fresh(); S.tut = {i: 0}; check(!G.venOn(), "vendors are on in the tutorial"); S.tut = null; S.d2 = {}; check(!G.venOn(), "vendors are on in Day 2"); S.d2 = null; }
+  // pitching: he corners a user, who stands still; you in the server room are left alone
+  { const S = fresh(); S.p.x = 200; S.p.y = 280; S.p.lz = 0; const v = G.spawnVendor(); v.x = 480; v.y = 300;
+    const u = {x: 520, y: 300, rank: 1, vx: 0, vy: 0, turn: 0, cd: 0, line: ""}; S.users.push(u);
+    for (let k = 0; k < 60 && u.pitched !== v; k++) { S.t += 0.05; G.tickUsers(0.05); }
+    check(u.pitched === v && v.vendor.st === "pitch", `not pitching: ${!!u.pitched} ${v.vendor.st}`);
+    const ux = u.x, uy = u.y; for (let k = 0; k < 20; k++) { S.t += 0.05; G.tickUsers(0.05); }
+    check(u.x === ux && u.y === uy && !S.p.heldBy, "the pitched user moved, or he grabbed you from the hallway");
+    // you step into the hallway: he drops them mid-sentence and comes for you, then demos at length
+    S.p.x = 480; S.p.y = 420; S.p.lz = 1; S.p.userImm = 0; G.tickUsers(0.05);
+    check(v.vendor.st === "chase" && !u.pitched, `didn't drop the user: ${v.vendor.st} ${!!u.pitched}`);
+    for (let k = 0; k < 200 && !S.p.heldBy; k++) { S.t += 0.05; S.p.x = 480; S.p.y = 420; G.tickUsers(0.05); }
+    check(S.p.heldBy === v && near(S.p.holdMax, G.VEN_HOLD) && v.line === G.VEN_DEMO[0], `demo: held ${!!S.p.heldBy} for ${S.p.holdMax}, "${v.line}"`);
+    // sitting through it with Vendor Negotiation: 20% off the next renewal, once
+    S.upgrades.vendor = 1; S.venDeal = false;
+    for (let k = 0; k < 120 && S.p.heldBy; k++) { S.t += 0.05; S.p.stun -= 0.05; G.tickUsers(0.05); }
+    check(!S.p.heldBy && v.leaving && S.venDeal, `after the demo: held ${!!S.p.heldBy}, leaving ${!!v.leaving}, deal ${S.venDeal}`);
+    check(G.venDealCost(100) === 80 && !S.venDeal && G.venDealCost(100) === 100, "the deal didn't take 20% off exactly one renewal");
+    const rack = S.racks.find(r => r && r.licBase); if (rack) { S.venDeal = true; rack.lic = 0.01; const full = G.licCost(rack), b0 = S.budget; G.tickOnPrem(0.05);
+      check(!S.venDeal && near(b0 - S.budget, Math.round(full * 0.8), 0.5), `renewal with a deal cost ${b0 - S.budget}, full ${full}`); } }
+  // shaken off: no deal
+  { const S = fresh(); S.upgrades.vendor = 1; S.venDeal = false; const v = G.spawnVendor(); v.vendor.st = "chase"; S.p.heldBy = v; S.p.stun = 0.01; v.shookOff = true; S.users = [v];
+    S.t += 0.05; S.p.stun = 0; G.tickUsers(0.05); check(!S.venDeal && v.leaving, `shaken off: deal ${S.venDeal}, leaving ${!!v.leaving}`); }
+  // he never sets foot in a server room: stand just inside the door and he can't reach you; leave the hallway and he
+  // goes back to chatting up users while he waits
+  { const S = fresh(); S.p.x = 480; S.p.y = 280; S.p.lz = 1; S.p.userImm = 0; const v = G.spawnVendor(); v.x = 480; v.y = 400; S.users = [v];
+    G.tickUsers(0.05); check(v.vendor.st === "chase", "didn't chase you in the hallway");
+    S.p.x = 345; S.p.y = 280; S.p.lz = 0;
+    for (let k = 0; k < 200; k++) { S.t += 0.05; G.tickUsers(0.05); check(v.x >= 384 && !S.p.heldBy, `in the server room at x ${v.x}, held ${!!S.p.heldBy}`); }
+    check(v.vendor.st === "pitch", `still chasing from the hallway: ${v.vendor.st}`); }
+  // Badge Access Audit keeps vendors out of the building entirely
+  { const S = fresh(); S.upgrades.badge = true; S.p.x = 200; S.p.y = 280; S.p.lz = 0;
+    for (let k = 0; k < 3000; k++) { S.t += 0.05; G.tickUsers(0.05); }
+    check(!G.venOn() && !S.users.some(G.isVendor), "a vendor got in with Badge Access Audit"); }
+  // AI chatbots try him and get nowhere: he keeps moving, isn't resolved, and the bot gives up
+  { const S = fresh(); S.upgrades.chatbot = 1; G.spawnChatbots(); S.p.x = 480; S.p.y = 470; S.p.lz = 1; S.p.userImm = 99;
+    const v = G.spawnVendor(); v.x = 480; v.y = 200; S.users = [v]; const c = S.cbots[0]; c.x = 470; c.y = 200; c.cool = 0;
+    let chatted = false, moved = false;
+    for (let k = 0; k < 200; k++) { const y0 = v.y; S.t += 0.05; G.tickChatbots(0.05); G.tickUsers(0.05); S.p.userImm = 99;
+      if (v.chat) { chatted = true; if (v.y !== y0) moved = true; } }
+    check(chatted && moved && S.users.includes(v) && !v.gone && !v.chat && v.noBot > S.t, `chatbot: chatted ${chatted}, moved ${moved}, gone ${!!v.gone}`); }
+  // swag: tossed near you while he chases; grabbing it is energy, and you stop to look at it
+  { const S = fresh(); S.p.x = 480; S.p.y = 400; S.p.lz = 1; S.p.userImm = 9; const v = G.spawnVendor(); v.x = 480; v.y = 250; v.vendor.st = "chase"; v.vendor.swagT = 0; S.users = [v];
+    G.tickUsers(0.05); check(S.vswag.length === 1, `no swag tossed: ${S.vswag.length}`);
+    const sw = S.vswag[0], e0 = S.energy = 40; S.p.x = sw.x; S.p.y = sw.y; S.p.stun = 0; G.tickSwag(0.05);
+    check(!S.vswag.length && S.energy === Math.min(100, e0 + G.SWAG_E) && S.p.stun >= G.SWAG_STUN - 1e-9, `swag: ${S.vswag.length} left, energy ${S.energy}, stun ${S.p.stun}`); }
+  // a level 2+ manager takes the meeting for you
+  { const S = fresh(); S.upgrades.manager = 2; G.spawnManager(); const M = S.mgr; S.p.x = 480; S.p.y = 500; S.p.lz = 1; S.p.userImm = 99;
+    const v = G.spawnVendor(); v.x = 480; v.y = 300; v.vendor.st = "chase"; S.users = [v]; M.x = 480; M.y = 200;
+    for (let k = 0; k < 400 && !v.leaving; k++) { S.t += 0.05; G.tickManager(0.05); G.tickUsers(0.05); S.p.userImm = 99; }
+    check(v.leaving && !S.p.heldBy, `manager didn't take the meeting: leaving ${!!v.leaving}, state ${M.state}`); }
 });
 test("temps badge in; one temp in ten is a dud, split between snack hoarders and never-onboarded", () => {
   const kind = r => { const S = fresh(); fixedRandom(r); G.spawnTemp(); seed(5); const T = S.temp; return T.snack ? "snack" : T.nobadge ? "nobadge" : "ok"; };
