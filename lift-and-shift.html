@@ -62,6 +62,16 @@ body{font-family:var(--f-body)}
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;justify-content:space-between}
 .brand{font-family:var(--f-display);font-weight:700;letter-spacing:.08em;font-size:20px;line-height:1.1;text-transform:uppercase}
 .brand span{color:var(--amber)}
+/* Premium Plus Pro X members (honor system, PRO in the script): the title shimmers and wears a badge whose ✨ twinkles.
+   Under reduced motion it holds still, with the shine parked in the middle. */
+.brand .bt{font-style:normal}
+.brand.pro .bt span{-webkit-text-fill-color:var(--amber)}
+.brand.pro .bt{background:linear-gradient(100deg,var(--ink) 0 28%,var(--amber) 42% 58%,var(--ink) 72% 100%) 0 0/200% 100% repeat-x;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:proshine 2.6s linear infinite}
+@keyframes proshine{to{background-position:200% 0}} /* one whole tile, so the loop is seamless and the text never runs out of fill */
+.probadge{display:inline-block;margin-left:10px;padding:1px 7px 1px 5px;border:1px solid var(--amber);border-radius:999px;font-style:normal;font-size:11px;letter-spacing:.06em;vertical-align:3px;color:var(--amber);-webkit-text-fill-color:var(--amber)}
+.probadge b{display:inline-block;animation:twinkle 1.6s ease-in-out infinite}
+@keyframes twinkle{0%,100%{transform:scale(.8) rotate(0);opacity:.6}50%{transform:scale(1.15) rotate(20deg);opacity:1}}
+@media (prefers-reduced-motion:reduce){.brand.pro .bt{animation:none;background-position:50% 0}.probadge b{animation:none}}
 .brand small{display:block;font-family:var(--f-body);font-weight:400;letter-spacing:0;text-transform:none;font-size:12px;color:var(--muted);margin-top:2px}
 .hud{display:flex;flex-wrap:wrap;gap:6px}
 .chip{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-family:var(--f-mono);font-size:13px;font-variant-numeric:tabular-nums;display:flex;gap:7px;align-items:center;white-space:nowrap}
@@ -593,7 +603,7 @@ blockquote cite{display:block;font-style:normal;color:var(--muted);font-size:12p
 
 <div class="wrap">
   <div class="top">
-    <div class="brand">Lift <span>&amp;</span> Shift<small>You said you'd done this before. Bronze first.</small></div>
+    <div class="brand"><em class="bt">Lift <span>&amp;</span> Shift</em><i class="probadge" hidden><b aria-hidden="true">✨</b> Premium Plus Pro X</i><small>You said you'd done this before. Bronze first.</small></div>
     <div class="hud" aria-live="off">
       <div class="chip" title="Which client you're migrating. Finish a client's server room to move on."><span class="lbl">Client</span><b id="h-sprint">1/3</b></div>
       <div class="chip" id="c-en"><span class="lbl">Energy</span><div class="bar"><i id="h-enbar"></i></div><b id="h-en">50</b></div>
@@ -6707,7 +6717,11 @@ function nagEvery(){
    or share images), and from then on the nag thanks you instead of selling to you. It still won't go away. */
 const NAG_KEY="liftshift-sponsor",NAG_VERIFY=2500,TIP_URL=AUTHOR_LINKS.find(l=>l[3]==="tipjar")[2];
 let SPONSOR=(()=>{try{return localStorage.getItem(NAG_KEY)==="1";}catch(e){return false;}})();
-function setSponsor(on){SPONSOR=!!on;try{if(SPONSOR)localStorage.setItem(NAG_KEY,"1");else localStorage.removeItem(NAG_KEY);}catch(e){}return SPONSOR;}
+function setSponsor(on){SPONSOR=!!on;try{if(SPONSOR)localStorage.setItem(NAG_KEY,"1");else localStorage.removeItem(NAG_KEY);}catch(e){}proBrand();return SPONSOR;}
+// members' title: LIFT & SHIFT at the top left shimmers and wears a ✨ Premium Plus Pro X badge (CSS .brand.pro)
+function proBrand(){const b=document.querySelector(".top .brand");if(!b)return;b.classList.toggle("pro",SPONSOR);b.querySelector(".probadge").hidden=!SPONSOR;
+  b.title=SPONSOR?"Premium Plus Pro X member (on the honor system, saved on this device)":"";}
+proBrand();
 const NAG_THANKS=["Thank you for sponsoring","Thank you again","Still grateful","Just checking in to say thanks","Gentle reminder: thank you","Friendly reminder: you're great","We noticed you closed this. Thanks anyway"];
 function premiumAd(){const on=NAG.force!=null?NAG.force:nagRand()<NAG_ODDS;if(!on)return "";
   return SPONSOR?`<div class="premium-ad"><button class="btn ghost sm" data-act="premium">💖 Lift &amp; Shift Premium Plus Pro X: Sponsor Edition</button><span>Your support has been noticed. Repeatedly.</span></div>`

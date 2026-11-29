@@ -2151,11 +2151,14 @@ test("Premium Plus Pro X: about 1 pause in 5 shows the offer, its nag won't stay
     check(/Verifying your sponsorship/.test(nag.textContent) && saved() === null, "I already sponsor you should start a pretend check, not believe you at once");
     later(); check(saved() === "1" && /Verified/.test(nag.textContent), "after the check it should believe you, saved on this device");
     check(!nag.querySelector('[data-nag="buy"]'), "a sponsor still got asked to subscribe");
+    const brand = d.querySelector(".top .brand"), badge = brand.querySelector(".probadge");
+    check(brand.classList.contains("pro") && !badge.hidden && /Premium Plus Pro X/.test(badge.textContent), "a member's LIFT & SHIFT title should sparkle and wear the Premium Plus Pro X badge");
     nag.querySelector('[data-nag="later"]').click(); W.clearTimeout(NAG.t); G.nagShow(true);
     check(!nag.hidden && /thank-you #/.test(nag.textContent) && !nag.querySelector('[data-nag="buy"]'), "a sponsor's nag should come back, as thanks");
     check(/Sponsor Edition/.test(G.premiumAd()), "a sponsor's pause menu offer should be the Sponsor Edition");
     nag.querySelector('[data-nag="unsponsor"]').click();
     check(saved() === null && nag.querySelector('[data-nag="buy"]') && /Get Lift/.test(G.premiumAd()), "Actually, I'm not a sponsor should forget it and go back to selling");
+    check(!brand.classList.contains("pro") && badge.hidden, "the title kept its member sparkle after Actually, I'm not a sponsor");
     G.togglePause(); check(G.mode === "play" && nag.hidden && !NAG.t, "unpausing should hide the nag and cancel its return");
     G.nagShow(true); check(nag.hidden, "the nag showed outside the pause menu");
     check(JSON.stringify(S) === snap, "the offer or its nag changed the run");
