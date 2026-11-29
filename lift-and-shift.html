@@ -189,10 +189,12 @@ body{font-family:var(--f-body)}
 .post .cmt p{font-size:13px;margin:3px 0}
 .post .pfp.sm{width:32px;height:32px;font-size:17px;background:var(--panel)}
 .post .more{font-size:12px;color:var(--muted);margin-top:8px}
-.post .postlinks{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding-top:8px}
-.post .postlinks a{color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-size:13px}
+/* the five links share one line at full width (they wrap rather than overflow on a narrower card) */
+.post .postlinks{display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid var(--line);padding-top:8px}
+.post .postlinks>*{flex:1 1 auto;white-space:nowrap;text-align:center}
+.post .postlinks a{color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:13px}
 .post .postlinks a:hover,.post .postlinks a:focus-visible{border-color:var(--amber);color:var(--amber)}
-.post .postlinks button{background:none;font:inherit;cursor:pointer;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-size:13px}
+.post .postlinks button{background:none;font:inherit;cursor:pointer;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:13px}
 .post .postlinks button:hover,.post .postlinks button:focus-visible{border-color:var(--danger);color:var(--danger)}
 /* the hate jar: an itemized invoice to bill the author */
 .invoice{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--danger);border-radius:8px;padding:12px 14px;margin:10px 0}
