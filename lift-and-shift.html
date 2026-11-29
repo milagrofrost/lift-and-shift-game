@@ -537,6 +537,26 @@ blockquote cite{display:block;font-style:normal;color:var(--muted);font-size:12p
 .modcard b{color:var(--amber)}
 .grade{font-family:var(--f-display);font-size:64px;font-weight:700;line-height:1;color:var(--amber)}
 .row{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+/* Premium Plus Pro X: a joke upsell. The pause menu's ad (1 in 5 pauses) opens a nag that sits over the pause card,
+   never modal: Tab walks out of it, Esc in it closes it, and P / Esc / Resume still unpause (which hides it) */
+.premium-ad{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 10px;border:1px dashed var(--amber);border-radius:8px;font-size:12.5px;color:var(--muted)}
+#nag{position:fixed;z-index:30;top:calc(16px + var(--nagoff,0px));right:calc(16px + var(--nagoff,0px));width:min(380px,calc(100vw - 32px - var(--nagoff,0px)));max-height:calc(100vh - 32px - var(--nagoff,0px));overflow:auto;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 12px 36px rgba(0,0,0,.6)}
+#nag.pop{animation:nagpop .2s ease-out}
+@keyframes nagpop{from{opacity:0;transform:translateY(-10px) scale(.96)}}
+@media (prefers-reduced-motion:reduce){#nag.pop{animation:none}}
+.nag-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 2px 12px;background:var(--panel-2);border-bottom:1px solid var(--line);font-family:var(--f-display);font-weight:700;font-size:13px;letter-spacing:.04em}
+.nag-x{flex:none;width:36px;height:36px;background:transparent;color:var(--ink);border:0;border-radius:4px;font-size:20px;line-height:1;cursor:pointer}
+.nag-x:hover{background:var(--danger);color:#fff}
+.nag-x:focus-visible{outline:2px solid var(--leak);outline-offset:-2px}
+@media (pointer:coarse){.nag-x{width:44px;height:44px}}
+.nag-body{padding:12px 14px 14px;font-size:14px;line-height:1.4}
+.nag-body h3{margin:0 0 6px;font-family:var(--f-display);font-size:18px;letter-spacing:.03em}
+.nag-body p{margin:0 0 8px}
+.nag-body ul{margin:0 0 8px;padding:0;list-style:none}
+.nag-body li::before{content:"✓ ";color:var(--ok);font-weight:700}
+.nag-price{color:var(--amber);font-family:var(--f-display);font-weight:700}
+.nag-small{font-size:12px;color:var(--muted)}
+.nag-body .row{gap:10px;margin-top:4px}
 .share{display:grid;grid-template-columns:minmax(150px,240px) 1fr;gap:14px;align-items:start}
 .share canvas{width:100%;height:auto;aspect-ratio:1/1;touch-action:auto;border-radius:8px;border:1px solid var(--line);display:block}
 .share .sharebody{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -617,6 +637,7 @@ blockquote cite{display:block;font-style:normal;color:var(--muted);font-size:12p
 <div id="apbar" class="apbar" hidden role="region" aria-label="Afterparty"><span id="apsum"></span><button class="btn sm" id="apmax">▴ Back to review</button></div>
 <div id="glare" aria-hidden="true"></div>
 <div class="tip" id="tip" role="tooltip" hidden></div>
+<div id="nag" role="dialog" aria-modal="false" aria-labelledby="nag-t" aria-live="polite" hidden></div>
 <button id="devbtn" type="button" aria-label="Console">&gt;_</button>
 <div id="devterm" hidden role="dialog" aria-label="Terminal"><div class="devbar"><span>tty0 · drag me</span><i></i><button type="button" data-close aria-label="Close the terminal" title="Close (Esc)">×</button></div><div class="devbox"><pre id="devlog"></pre><div class="devline"><span>$</span><input id="devinput" aria-label="Command" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div><div class="bklist" id="bklist"></div><div class="devmenu" id="devmenu"></div></div></div>
 
@@ -4744,7 +4765,7 @@ function hud(){
 /* ==== Screens: menu, tutorial, notes, how to play ==== */
 /* ---------- screens ---------- */
 const ov=$("overlay");
-function show(html){hideTip();AP.min=false;ov.classList.remove("ovmin");{const b=$("apbar");if(b)b.hidden=true;}ov.innerHTML=`<div class="card" role="dialog" aria-modal="true">${K(html)}</div>`;ov.hidden=false;
+function show(html){hideTip();nagHide();AP.min=false;ov.classList.remove("ovmin");{const b=$("apbar");if(b)b.hidden=true;}ov.innerHTML=`<div class="card" role="dialog" aria-modal="true">${K(html)}</div>`;ov.hidden=false;
   // open at the top: focus the first button without scrolling the card down to it
   const b=ov.querySelector(".btn:not(:disabled)");if(b)b.focus({preventScroll:true});ov.scrollTop=0;ov.firstElementChild.scrollTop=0;}
 /* Hover tips on the toolkit chips: the upgrade's description follows the mouse while it's over a chip. A tap shows it
@@ -4806,7 +4827,7 @@ ov.addEventListener("focusin",e=>{const t=e.target.closest("[data-tip]");if(t){c
 ov.addEventListener("focusout",e=>{if(e.target.closest("[data-tip]"))hideTip();});
 ov.addEventListener("scroll",hideTip,true);
 addEventListener("keydown",e=>{if(e.key==="Escape"&&tipFor)hideTip();},true);
-function hide(){hideTip();AP.min=false;ov.classList.remove("ovmin");{const b=$("apbar");if(b)b.hidden=true;}ov.hidden=true;ov.innerHTML="";if(document.activeElement)document.activeElement.blur();}
+function hide(){hideTip();nagHide();AP.min=false;ov.classList.remove("ovmin");{const b=$("apbar");if(b)b.hidden=true;}ov.hidden=true;ov.innerHTML="";if(document.activeElement)document.activeElement.blur();}
 function play(){for(const k in keys)keys[k]=false;grabPressed=false;hide();mode="play";if(S){fridayTip();if(S.time===0)careerSave("client");}} // a client starting saves the career
 /* ---------- main menu, tutorial, how to play, design notes ---------- */
 let DIFF="normal";try{const d=localStorage.getItem("liftshift-diff");if(d&&DIFFS[d])DIFF=d;}catch(e){}
@@ -6654,14 +6675,77 @@ const LOG_TIPS=["Only incidents get text on the floor","Short hints and problems
 function silentBtn(){return HAS_SESSION?`<button class="btn ghost" data-act="silentplay" aria-pressed="${AU.loud}" title="${AU.loud?"Sound plays even with your phone on silent, and pauses music from other apps":"Your phone's silent switch mutes the game, and other apps' music keeps playing"} (click to change)">Silent mode: ${AU.loud?"play sound":"muted"}</button>`:"";}
 function themeBtn(){const l=THEME==="light";return `<button class="btn ghost" data-act="theme" aria-label="${l?"Switch to dark mode":"Switch to light mode"}" title="${l?"Light mode. Click for dark mode":"Dark mode. Click for light mode"}">${l?"☀️":"🌙"}</button>`;}
 function logLevelBtn(){return `<button class="btn ghost" data-act="loglevel" title="${LOG_TIPS[LOGLV]} (click to change)">Logging level: ${LOG_LEVELS[LOGLV]}</button>`;}
+/* Lift & Shift Premium Plus Pro X: a joke upsell, after the shareware nags that never go away. One pause in five shows
+   the offer (premiumAd); clicking it opens a nag (#nag) over the pause card asking you to subscribe, for no benefit at
+   all. Closing it doesn't stick: while you stay paused it's back NAG_BACK ms later, a few more days past the end of your
+   trial. Subscribe "works", charges $0.00, and the subscription lapses NAG_LAPSE ms later. Every showing bills at a new,
+   randomly generated interval. It's never modal (no focus trap; Esc in it closes it; P, Esc and Resume still unpause,
+   which hides it), it never appears in play, nothing is sent and no money moves. Its rolls use its own generator
+   (nagRand), never Math.random, and it never touches S; it lives outside S and resets with nothing. */
+const NAG={force:null,n:0,days:0,every:"",price:"",state:"ask",t:0}; // force: true/false skips the 1-in-5 roll (tests)
+const NAG_ODDS=0.2,NAG_BACK=6000,NAG_LAPSE=3500;
+let nagSeed=(Date.now()^0x50a7c0de)>>>0;
+const nagRand=()=>{nagSeed=(Math.imul(nagSeed,1664525)+1013904223)>>>0;return nagSeed/4294967296;};
+const nagInt=(lo,hi)=>lo+Math.floor(nagRand()*(hi-lo+1)),nagPick=a=>a[Math.floor(nagRand()*a.length)];
+const NAG_PRICES=["$4.99","$0.99","$12.99","$49.99","$9,999.99","$3.50 and a coffee","one (1) dollar","$7.77","$199.99 (introductory price)"];
+const NAG_PERKS=[["Nothing","Absolutely nothing, but in Pro X","Nothing, with priority support for it"],
+  ["The same game, now with a receipt","The same fires, at the same speed","Every feature you already have"],
+  ["The warm feeling of having paid","A clear conscience (not included)","Our deepest gratitude, billed separately"]];
+const NAG_TITLES=["Please consider subscribing","We noticed you closed this","Still here","Just checking in","Gentle reminder","Friendly reminder","Your trial is still over","Have you considered it yet?"];
+const NAG_LATER=["Remind me later","Remind me sooner","Maybe later","Not now","Ask me again in 6 seconds"];
+// "every 17 days", "every 3 years, 2 months", "every hour": units larger first, 1 of a unit drops its number
+function nagEvery(){
+  const pl=(n,u)=>n===1?u:`${n} ${u}s`;
+  const num=(n,u)=>`${n} ${u}${n===1?"":"s"}`; // two parts always keep their numbers: "1 year, 2 months"
+  if(nagRand()<0.45){const b=nagPick([["year",1,9,"month",1,11],["month",1,23,"week",1,3],["week",1,51,"day",1,6],["year",2,12,"day",1,364],["day",1,6,"hour",1,23]]);
+    return `${num(nagInt(b[1],b[2]),b[0])}, ${num(nagInt(b[4],b[5]),b[3])}`;}
+  const u=nagPick([["day",1,90],["week",1,26],["month",1,30],["year",1,9],["fortnight",2,13],["hour",2,200],["minute",37,90],["decade",1,3]]);
+  return pl(nagInt(u[1],u[2]),u[0]);}
+function premiumAd(){const on=NAG.force!=null?NAG.force:nagRand()<NAG_ODDS;
+  return on?`<div class="premium-ad"><button class="btn ghost sm" data-act="premium">✨ Get Lift &amp; Shift Premium Plus Pro X</button><span>Limited-time offer. All time is limited.</span></div>`:"";}
+function nagRender(){
+  const n=$("nag"),ask=NAG.state!=="paid",expired=NAG.state==="expired";
+  const title=expired?"Your subscription has expired":NAG.state==="paid"?"Thank you!":NAG_TITLES[(NAG.n-1)%NAG_TITLES.length];
+  const perks=NAG_PERKS.map(p=>`<li>${esc(p[(NAG.n-1)%p.length])}</li>`).join("");
+  n.innerHTML=`<div class="nag-bar"><span id="nag-t">📦 Lift &amp; Shift Premium Plus Pro X</span><button class="nag-x" type="button" data-nag="later" aria-label="Close (it will be back)" title="Close (it will be back)">×</button></div>
+  <div class="nag-body"><h3>${title}</h3>${ask?`
+    <p>${expired?"It lapsed a moment ago, as they do. We've already picked a new billing period for you.":`Your 40-day free trial ended <b>${NAG.days.toLocaleString("en-US")}</b> days ago.`} You can keep playing forever: nothing is locked, and nothing ever will be.</p>
+    <p>Premium Plus Pro X includes:</p><ul>${perks}</ul>
+    <p class="nag-price">${esc(NAG.price)} · billed every ${NAG.every}</p>
+    <p class="nag-small">You'd pay purely out of the kindness of your heart. (It's a joke: nothing is sold and no money moves.)</p>
+    <div class="row"><button class="btn sm" type="button" data-nag="buy">Subscribe</button><button class="btn ghost sm" type="button" data-nag="later">${NAG_LATER[(NAG.n-1)%NAG_LATER.length]}</button></div>`:`
+    <p>You now own Lift &amp; Shift Premium Plus Pro X. It does nothing. You were charged $0.00, because there's nothing to charge and nowhere to send it.</p>
+    <p class="nag-price">Renews every ${NAG.every}, starting now.</p>
+    <div class="row"><button class="btn sm" type="button" data-nag="later">You're welcome</button></div>`}</div>`;}
+// shows it (only while paused): a new showing is a few days further past the trial, at a new price and billing period
+function nagShow(focus){
+  clearTimeout(NAG.t);NAG.t=0;const n=$("nag");if(!n||mode!=="paused")return;
+  NAG.n++;NAG.days=NAG.days?NAG.days+nagInt(1,9):nagInt(300,4000);NAG.every=nagEvery();NAG.price=nagPick(NAG_PRICES);if(NAG.state!=="expired")NAG.state="ask";
+  nagRender();n.style.setProperty("--nagoff",`${((NAG.n-1)%5)*14}px`);n.hidden=false;n.classList.remove("pop");void n.offsetWidth;n.classList.add("pop");
+  if(focus)n.querySelector("[data-nag=buy]").focus({preventScroll:true});
+  dbgLog(1,`license: Premium Plus Pro X trial expired ${NAG.days} days ago (nag #${NAG.n}, billed every ${NAG.every})`);}
+// back is where focus goes when it closes with focus inside: the pause menu's offer, else its first button
+function nagHide(back){
+  clearTimeout(NAG.t);NAG.t=0;const n=$("nag");if(!n||n.hidden)return;
+  const had=back&&n.contains(document.activeElement);n.hidden=true;n.innerHTML="";n.classList.remove("pop");
+  if(had&&!ov.hidden){const b=ov.querySelector("[data-act=premium]")||ov.querySelector(".btn");if(b)b.focus({preventScroll:true});}}
+function nagLater(){NAG.state="ask";nagHide(true);dbgLog(3,"license: nag dismissed. Rescheduling nag.");
+  NAG.t=setTimeout(()=>{NAG.t=0;if(mode==="paused"&&!ov.hidden)nagShow(false);},NAG_BACK);}
+function nagBuy(){
+  NAG.state="paid";nagRender();sfx("buy");$("nag").querySelector("[data-nag=later]").focus({preventScroll:true});
+  dbgLog(2,`billing: charged $0.00 for Premium Plus Pro X. Renews every ${NAG.every}.`);
+  NAG.t=setTimeout(()=>{NAG.t=0;const n=$("nag");if(mode!=="paused"||!n||n.hidden)return;
+    const f=n.contains(document.activeElement);NAG.state="expired";nagShow(f);dbgLog(1,"billing: Premium Plus Pro X subscription expired");},NAG_LAPSE);}
+$("nag").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.nag==="buy")nagBuy();else if(b.dataset.nag==="later")nagLater();});
+$("nag").addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();nagLater();}}); // Esc closes it (for now); P still unpauses
 function togglePause(){
   if(mode==="play"&&S.d2){mode="paused";show(`<h2>Paused</h2><p>${D2.pauseText()}</p>
-    <div class="row"><button class="btn" data-act="resume">Resume</button>${themeBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="d2retry">Restart this handover</button><button class="btn ghost" data-act="menu">Leave Day 2</button></div>`);}
+    <div class="row"><button class="btn" data-act="resume">Resume</button>${themeBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="d2retry">Restart this handover</button><button class="btn ghost" data-act="menu">Leave Day 2</button></div>${premiumAd()}`);}
   else if(mode==="play"&&S.tut){mode="paused";show(`<h2>Paused</h2><p>The paperclip will wait. It's very patient. It's a paperclip.</p>
-    <div class="row"><button class="btn" data-act="resume">Resume</button>${themeBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="menu">Leave tutorial</button></div>`);}
+    <div class="row"><button class="btn" data-act="resume">Resume</button>${themeBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="menu">Leave tutorial</button></div>${premiumAd()}`);}
   else if(mode==="play"){mode="paused";show(`<h2>Paused</h2><p>The fires are paused too. This is the only time that happens.</p>
     <div class="row"><button class="btn" data-act="resume">Resume</button>${themeBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="restart">Restart run</button><button class="btn ghost" data-act="quit">Give up</button></div>
-    <p style="font-size:12.5px;color:var(--muted)">Restart throws this run away and starts a new one. Giving up means handing in your notice.</p>${toolkitHtml()}`);}
+    <p style="font-size:12.5px;color:var(--muted)">Restart throws this run away and starts a new one. Giving up means handing in your notice.</p>${premiumAd()}${toolkitHtml()}`);}
   else if(mode==="paused")play();
 }
 // typing or pasting an emoji takes effect right away; anything else waits for the change event, which puts the old one back
@@ -6695,6 +6779,7 @@ ov.addEventListener("click",e=>{
   else if(a==="next")goNext();
   else if(a==="onward"){toast(`New client: ${client().name}${endDot(client().name)} Your tools came with you.`);play();}
   else if(a==="resume")play();
+  else if(a==="premium"){NAG.state="ask";nagShow(true);}
   else if(a==="silentplay"){setSilentPlay(!AU.loud);audio();b.outerHTML=silentBtn();ov.querySelector('[data-act=silentplay]').focus();}
   else if(a==="theme"){const l=setTheme(THEME==="light"?"dark":"light")==="light";if(l){sfx("glare");const g=$("glare");if(g){g.classList.remove("on");void g.offsetWidth;g.classList.add("on");}}else sfx("click");
     b.outerHTML=themeBtn();ov.querySelector('[data-act=theme]').focus();}
