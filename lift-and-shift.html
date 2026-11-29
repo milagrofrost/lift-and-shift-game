@@ -6166,9 +6166,11 @@ const CLI={
   pwd:cli("Show where you are"),
   restore:cli("Go back to a restore point",{"<mm:ss>":cli("A 💾 time from journalctl")}),
   rm:cli("Delete files",{"-rf":cli("Without asking",{"/":cli("All of it")})}),
+  spog:cli("Same as warroom: a single pane of glass (six panes)"),
   sudo:cli("Run as administrator",{"<anything>":cli("Go on, then")}),
   terraform:cli("Infrastructure as code",{plan:cli("Preview the changes")}),
   uptime:cli("Show uptime"),
+  warroom:cli("Open every window at once (all hands on the bridge)"),
   whoami:cli("Show who you are"),
   wiresnark:cli("Capture the floor's packets (with opinions)"),
   tcpdump:cli("Same as wiresnark, for purists"),
@@ -6220,11 +6222,52 @@ const TTY_HIST=[]; // this page's commands, after the previous consultant's (out
 let CWD=""; // "" is home; the only other place is do_not_delete
 const HOME="/home/definitely_qualified";
 const FILES={"":["resume_final_v7_REAL.docx","passwords.txt","do_not_delete/"],do_not_delete:["prod_backup_FINAL.tar.gz","README.txt"]};
+/* warroom / spog: open every terminal window at once and lay them out. With room for a column of windows on each side of
+   the game (each at least its own minimum size), they ring the game and leave the floor clear; otherwise they cascade
+   from the top left in their stacking order, each title bar showing. Draw-only, outside S; the terminal keeps the keys. */
+const WAR_GAP=8,WAR_STEP=30;
+// [id, minimum width, minimum height, resizable]: left column top to bottom, then right column (Gitamp keeps its size)
+const WAR_WINS=[["devterm",300,150,1],["grifana",320,200,1],["wiresnark",320,180,1],["gitamp",0,0,0],["statuspage",260,160,1],["packetdrop",280,200,1]];
+// pure: where each window goes for a viewport (vw×vh), the game's column (gl..gr) and Gitamp's height (gaH). Returns
+// {ring:true, rects:{id:{x,y,w,h}}} when it fits, else {ring:false} (the caller cascades)
+function warLayout(vw,vh,gl,gr,gaW,gaH,ids){
+  const rects={},cols=[WAR_WINS.slice(0,3),WAR_WINS.slice(3)].map(c=>c.filter(w=>ids.includes(w[0])));
+  for(let k=0;k<2;k++){
+    const col=cols[k];if(!col.length)continue;
+    const x=k?gr+WAR_GAP:WAR_GAP,w=k?vw-gr-2*WAR_GAP:gl-2*WAR_GAP;
+    if(col.some(c=>(c[3]?c[1]:gaW)>w))return{ring:false};
+    const flex=col.filter(c=>c[3]),each=Math.floor((vh-WAR_GAP*(col.length+1)-(col.length-flex.length)*gaH)/(flex.length||1));
+    if(flex.some(c=>each<c[2]))return{ring:false};
+    let y=WAR_GAP;
+    for(const c of col){const h=c[3]?each:gaH;rects[c[0]]={x,y,w:c[3]?w:gaW,h};y+=h+WAR_GAP;}
+  }
+  return{ring:true,rects};
+}
+function warroom(){
+  devShow();
+  if(GA)GA.open();if(GA&&GA.vis)GA.vis.open();if(SP)SP.open();if(WS)WS.open();if(GF)GF.open();
+  const els=WAR_WINS.map(w=>[w[0],$(w[0])]).filter(([,e])=>e&&!e.hidden&&document.fullscreenElement!==e);
+  const ids=els.map(([id])=>id),stage=document.querySelector(".stage").getBoundingClientRect(),ga=$("gitamp");
+  const L=warLayout(innerWidth,innerHeight,stage.left,stage.right,ga?ga.offsetWidth:0,ga?ga.offsetHeight:0,ids);
+  const put=(e,x,y,w,h)=>{Object.assign(e.style,{left:`${x}px`,top:`${y}px`,right:"auto",bottom:"auto",transform:"none"});
+    if(w!=null)Object.assign(e.style,{boxSizing:"border-box",width:`${w}px`,height:`${h}px`,maxWidth:"none",maxHeight:"none"});};
+  if(L.ring)for(const [id,e] of els){const r=L.rects[id];put(e,r.x,r.y,id==="gitamp"?null:r.w,r.h);}
+  else{
+    // cascade in stacking order (the terminal is lowest), each a step down and right, shrunk to fit if it must
+    const order=els.slice().sort((a,b)=>(+getComputedStyle(a[1]).zIndex||0)-(+getComputedStyle(b[1]).zIndex||0)||(a[1].compareDocumentPosition(b[1])&Node.DOCUMENT_POSITION_FOLLOWING?-1:1)); // ties: later in the page is drawn on top
+    order.forEach(([id,e],i)=>{const x=WAR_GAP+i*WAR_STEP,y=WAR_GAP+i*WAR_STEP;put(e,x,y);
+      const r=e.getBoundingClientRect(),w=Math.min(r.width,innerWidth-x-WAR_GAP),h=Math.min(r.height,innerHeight-y-WAR_GAP);
+      if(id!=="gitamp"&&(w<r.width||h<r.height))put(e,x,y,Math.max(0,w),Math.max(0,h));});
+  }
+  $("devinput").focus({preventScroll:true}); // you typed it in the terminal: you keep typing there
+  return els.length;
+}
 const isFriday=()=>new Date().getDay()===5; // the player's own clock; only ever said, never changes play
 function cliRun(cmd,raw=cmd){
   const[h,...a]=cmd.split(" "),rest=a.join(" ");let out=null;
   const rawRest=raw.trim().replace(/^\S+\s*/,"");
-  if(h==="gitamp"&&GA){GA.open();out="Opening Gitamp… It really whips the vendor's SaaS.";}
+  if(h==="warroom"||h==="spog"){const n=warroom();out=h==="spog"?`Single pane of glass, as promised. (Panes: ${n}.)`:`Joining the bridge… ${n} people are presenting. Nobody is driving.`;}
+  else if(h==="gitamp"&&GA){GA.open();out="Opening Gitamp… It really whips the vendor's SaaS.";}
   else if((h==="grafana"||h==="htop")&&GF){GF.open();out=h==="htop"?"htop: 1 task, 1 thread, load average: yes. Opening Grifana instead, because graphs look better in the post-mortem.":"Opening Grifana · Floor overview. Observability for people who will look at it exactly once, during the post-mortem.";}
   else if((h==="wiresnark"||h==="tcpdump")&&WS){WS.open();out=h==="tcpdump"?"tcpdump: listening on eth0, link-type EN10MB. Opening WireSnark instead, because you deserve colours.":"Capturing from eth0 (the floor). The world's most popular network protocol analyzer, now with opinions.";}
   else if(h==="curl"&&SP&&/^(https?:\/\/)?status\b/.test(rest)){SP.open();out="HTTP/1.1 200 OK\nContent-Type: text/optimism\n\nOpening the status page. Everything is fine.";}

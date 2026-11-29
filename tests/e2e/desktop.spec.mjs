@@ -155,3 +155,39 @@ test('the floating windows resize from their corner grip and stay on screen', as
   await expect(page.locator('#gitamp > .wgrip'), 'Gitamp keeps its fixed size').toHaveCount(0);
   expect(errors, errors.join('\n')).toEqual([]);
 });
+
+// warroom (spog) opens every window: around the game where there's a column of room on each side, else cascaded.
+test('warroom rings the game on a wide screen and cascades on a smaller one', async ({page}) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({width: 1920, height: 1080});
+  await openHooked(page);
+  await S(page, G => { G.newRun(); G.startSprint(1); G.play(); });
+  const IDS = ['devterm', 'grifana', 'wiresnark', 'gitamp', 'statuspage', 'packetdrop'];
+  const boxes = () => page.evaluate(ids => ({stage: document.querySelector('.stage').getBoundingClientRect().toJSON(), vw: innerWidth, vh: innerHeight,
+    focus: document.activeElement && document.activeElement.id,
+    wins: ids.map(id => { const e = document.getElementById(id); return {id, open: !e.hidden, ...e.getBoundingClientRect().toJSON()}; })}), IDS);
+  await S(page, G => G.devRun('warroom'));
+  let b = await boxes();
+  expect(b.focus, 'the terminal should keep the keys').toBe('devinput');
+  for (const w of b.wins) {
+    expect(w.open, `${w.id} didn't open`).toBe(true);
+    expect(w.left >= -0.5 && w.top >= -0.5 && w.right <= b.vw + 0.5 && w.bottom <= b.vh + 0.5, `${w.id} is off screen: ${JSON.stringify(w)}`).toBe(true);
+    expect(w.right <= b.stage.left + 0.5 || w.left >= b.stage.right - 0.5, `${w.id} covers the game: ${JSON.stringify(w)}`).toBe(true);
+  }
+  for (const p of b.wins) for (const q of b.wins) if (p.id < q.id)
+    expect(p.right <= q.left + 0.5 || q.right <= p.left + 0.5 || p.bottom <= q.top + 0.5 || q.bottom <= p.top + 0.5, `${p.id} overlaps ${q.id}`).toBe(true);
+  await page.screenshot({path: test.info().outputPath('warroom-ring.png')});
+
+  await page.setViewportSize({width: 1280, height: 720});
+  await S(page, G => G.devRun('spog'));
+  b = await boxes();
+  const tops = b.wins.map(w => Math.round(w.top));
+  expect(new Set(tops).size, `cascaded windows should each start lower: ${tops}`).toBe(tops.length);
+  // every title bar shows: the middle of each window's top edge is that window, not one cascaded over it
+  const hits = await page.evaluate(ids => ids.map(id => { const r = document.getElementById(id).getBoundingClientRect();
+    const e = document.elementFromPoint(r.left + 12, r.top + 6); return [id, !!(e && e.closest('#' + id))]; }), IDS);
+  for (const [id, ok] of hits) expect(ok, `${id}'s title bar is covered in the cascade`).toBe(true);
+  for (const w of b.wins) expect(w.open && w.right <= b.vw + 0.5 && w.bottom <= b.vh + 0.5, `${w.id} is off screen: ${JSON.stringify(w)}`).toBe(true);
+  await page.screenshot({path: test.info().outputPath('warroom-cascade.png')});
+  expect(errors, errors.join('\n')).toEqual([]);
+});
