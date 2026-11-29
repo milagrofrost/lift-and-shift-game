@@ -10,8 +10,9 @@
    v15: adds Grifana (assets/grifana.js), the dashboard opened with `grafana` or `htop`.
    v16: WireSnark gets more snark.
    v17: the new logo, and the menu's animated version (assets/lift-and-shift-logo-animated.svg)
-       and the still SVG it shows on later redraws. */
-const CACHE = 'lift-shift-shell-v17';
+       and the still SVG it shows on later redraws.
+   v18: Gitamp lists Jingle Bells, December's client song. */
+const CACHE = 'lift-shift-shell-v18';
 const GAME = '/lift-and-shift.html';
 const ASSETS = [GAME, '/pwa.js', '/manifest.webmanifest', '/assets/day2.js', '/assets/gitamp.js', '/assets/statuspage.js', '/assets/wiresnark.js', '/assets/grifana.js',
   '/assets/lift-and-shift-logo.png', '/assets/lift-and-shift-logo-animated.svg', '/assets/lift-and-shift-logo.svg', '/assets/icon-192.png',

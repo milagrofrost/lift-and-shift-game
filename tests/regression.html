@@ -33,7 +33,7 @@ const NAMES = ("encRun,decRun,careerSave,careerSaved,careerDrop,careerResume,car
   "K,keyHint,TOUCH,fixWord,grabWord,setSilentPlay,silentBtn,HAS_SESSION,AU,toastsCover,FIX_WORDS,rollbackTarget,tickEscalation,cancelDeadCopies,useFreeze,startFreeze,freezeActive,liveCopy,slotUnder,rackUnder,RACKS,SLOTS,DESK," +
   "SELFTEST,loadIn,LOADIN,moverBot,mkBot,tickChatbots,spawnChatbots,tickTemp,devRun,devSet,DEV,keys,uptimeRegen,uptimeCap,tickManager,musicHeat,tickHazards,stick,stickVector,wantMood,SONG_SETS,MOODS,SONGS,DONUT_SET,NIGHT_SET,setMood,advanceBar,songPos,songStep,moodGain,MOOD_GAIN,curChord,agentOdds,agentFixOdds,agentPick,tickAgent,AGENT_LV,AGENT_FOUNDATIONS,BK,restoresForRun,setDifficulty,RESTORE_TIME,BACKUP_EVERY,backupTick,bkPoints,logEv,beginRestore,tickRestore,devShow,devClose,showEnd,resign,shareFacts,sharePostText,shareLink,shareAct,SHARE,SHARE_NETS,SHARE_URL,shareCode,TITLES,verdict,carnageRows,notMyProblem,tickUsers,tickShouts,RANKS,HUMAN_LINES,financeExtension,finishEngagement,doFix,spawnManager,canBuy,discoverTime,ticketLimit,rollCredits,creditsDone,CREDITS,ALERT_SLOW,slowDepth,doorOpen,doorCross,spawnTemp,SFX,AU,EMAIL,outsourced,skilledShare,OUTSOURCE_FROM,START_GRACE,toolkitHtml,show,ROUTINE,cleanAvatar,setAvatar,titleScreen,LEARN,learnMore,aboutAuthor,AUTHOR_LINKS,hideTip,creditsOld,clipTwin,clipEv,clipReset,tickClip,CLIP_LINES,CLIP_SHOP,clipMood,CLIP_SVG,TUT,tutorial,TUTOR,tutTick,tutAck,tutGrabOK,tutDone,buy,review,INBOX,handsOn,hud,fl,buildPrompt,logLv,LOG_LEVELS,logLevelBtn,togglePause,draw,drawDebug,audio,mDrum,MUS,DBG_LOG,CHEATER,devLog,devClose,PANEL,pipeJob,jammed,tickPipeline,sendToPipeline,fixTarget,unjam,jamUnder,laneY,pipeX,PIPE_FIX,PIPE_BREAK_LO,PIPE_BREAK_HI,patchBot,tickJamAlarm,JAM_BUZZ_FIRST,JAM_BUZZ_EVERY," +
   "spawnVendor,tickVendor,tickSwag,tossSwag,venDealCost,venFirst,venNext,venOn,isVendor,VENDORS,VEN_HOLD,VEN_DEMO,VEN_LIFE,SWAG_E,SWAG_STUN,READERS,licCost," +
-  "D2,GA,SP,WS,GF,warroom,warLayout,WAR_WINS,TIPJAR,TJ,tjShow,tjTick,tjHide,hateJar,hjRead,hjIssue,HATE_ITEMS,HATE_FEE,HATE_REPO,NAG,nagShow,nagEvery,premiumAd,setSponsor,NAG_KEY,shakeOff,shakeRate,SHAKE_STICK,SHAKE_PX,stickJerk,SHAKE_MAX,SHAKE_WIN,SHAKE_SLOW,SHAKE_FAST,SHAKE_BONUS,SHAKE_LINES,SHAKE_BYE,vpLeave,hunting,spawnHunter,infected,CLONE_MAX,FORK_COST,spawnAgent,ciOffered,ciLeft,ciLockable,CI_NEW,salary,salaryText,tickSpecials,client,lvl,revealApp,unplugMiner,isMiner,MINER_TIME,MINER_ODDS,downCount,grabTarget,tickMinerCha,AP,afterOn,startAfterparty,tickAfterparty,drawAfterparty,apSummary,ticketLimit,spawnAgent,escTarget,CLOUD_ESC,tickAgent,CLOUD_FIRE,onPremApps,tickCloud,downCount,engagementReady,rollbackTarget,doFix,tickEscalation,discoOn,songSet,review,show,finishEngagement").split(",");
+  "D2,GA,SP,WS,GF,warroom,warLayout,WAR_WINS,TIPJAR,TJ,tjShow,tjTick,tjHide,hateJar,hjRead,hjIssue,HATE_ITEMS,HATE_FEE,HATE_REPO,NAG,nagShow,nagEvery,premiumAd,setSponsor,NAG_KEY,shakeOff,shakeRate,SHAKE_STICK,SHAKE_PX,stickJerk,SHAKE_MAX,SHAKE_WIN,SHAKE_SLOW,SHAKE_FAST,SHAKE_BONUS,SHAKE_LINES,SHAKE_BYE,vpLeave,hunting,spawnHunter,infected,CLONE_MAX,FORK_COST,spawnAgent,ciOffered,ciLeft,ciLockable,CI_NEW,salary,salaryText,tickSpecials,client,lvl,revealApp,unplugMiner,isMiner,MINER_TIME,MINER_ODDS,downCount,grabTarget,tickMinerCha,AP,afterOn,startAfterparty,tickAfterparty,drawAfterparty,apSummary,ticketLimit,spawnAgent,escTarget,CLOUD_ESC,tickAgent,CLOUD_FIRE,onPremApps,tickCloud,downCount,engagementReady,rollbackTarget,doFix,tickEscalation,discoOn,songSet,review,show,finishEngagement,XMAS,XMAS_CLIENT,XMAS_SET,isDecember,xmasPick,xmasOn,genClient,drawXmas").split(",");
 const EXPOSE = 'window.__G={get S(){return S},get mode(){return mode},get LOGLV(){return LOGLV},setLogLv:v=>{LOGLV=v},setMode:m=>{mode=m},' +
   NAMES.map(n => `${n}:(typeof ${n}!=="undefined"?${n}:undefined)`).join(",") + '};newRun();titleScreen();';
 
@@ -2011,6 +2011,45 @@ test("the donut shop plays 8 Bit Love: it gets worried, and has its own red aler
   check(a.loopBridge === "C" && JSON.stringify(a.form) === '["A","A","C"]', "the donut red alert doesn't hold the frenzy");
   S.alert = false; S.mod = null;
 });
+test("December: one client at stages 4-8 is Kringle & Co., only in December, never in the tutorial or Day 2", () => {
+  const X = G.XMAS, random = W.Math.random;
+  // which of clients 1-10 come out themed, with the clock on a given month (force null = the clock decides)
+  const career = (month, force = null) => { X.force = force; X.now = () => new W.Date(2026, month, 15);
+    const S = fresh({s: 7}); const out = []; for (let n = 1; n <= 10; n++) { S.sprint = n; out.push(G.client().xmas ? n : 0); } return {S, themed: out.filter(Boolean)}; };
+  try {
+    check(career(10).themed.length === 0, "a November career got the December client");
+    check(career(0).themed.length === 0, "a January career got the December client");
+    const dec = career(11);
+    check(dec.themed.length === 1 && dec.themed[0] >= 4 && dec.themed[0] <= 8, `December themed clients ${dec.themed}`);
+    const S = dec.S; S.sprint = dec.themed[0]; const c = G.client();
+    check(c.name === G.XMAS_CLIENT.name && G.xmasOn(), `the themed client is ${c.name}`);
+    check(G.userLines({lines: ["plain"]}) !== undefined && G.XMAS_CLIENT.talk.lines.includes(G.userLines({lines: ["plain"]})[0]), "the elves don't talk like elves");
+    check(G.alertLines() === G.XMAS_CLIENT.talk.alert && G.humanLines() === G.XMAS_CLIENT.talk.human, "the elves' alert or want-a-human lines are missing");
+    S.alert = false; S.users = []; S.tk = []; S.atk = []; S.err = S.errMax; S.cloud = S.cloud.map(() => null); S.racks.forEach(a => { if (a) { a.fire = 0; a.down = false; a.miner = false; } });
+    check(G.wantMood() === "work:jingle", `December's client played ${G.wantMood()}`);
+    S.alert = true; check(G.wantMood() === "alert:jingle", `its red alert played ${G.wantMood()}`); S.alert = false;
+    const a = G.MOODS["alert:jingle"]; check(a.loopBridge === "A" && G.SONGS.jingle.SONG.A.name === "Chorus", "Jingle Bells' red alert doesn't hold the chorus");
+    // the client it stands in for: same size, tiers, trait and pace, from the same number of rolls
+    const counted = (month, force) => { let calls = 0; X.force = force; X.now = () => new W.Date(2026, month, 15);
+      seed(11); G.newRun(); const inner = W.Math.random; W.Math.random = () => { calls++; return inner(); };
+      const g = G.genClient(dec.themed[0]); W.Math.random = inner; return {calls, xmas: !!g.xmas, sig: JSON.stringify([g.apps.map(x => x.slice(1)), g.hidden.map(x => x[1]), g.trait && g.trait.id, g.err])}; };
+    const nov = counted(10, null), dc = counted(11, null);
+    check(!nov.xmas && dc.xmas && nov.calls === dc.calls && nov.sig === dc.sig, `the theme changed the client's rolls or rules: ${nov.calls}/${dc.calls} ${nov.sig} vs ${dc.sig}`);
+    // a themed client stays themed after December ends; a forced switch works either way
+    { const T = career(11), n = T.themed[0]; X.now = () => new W.Date(2027, 0, 2); T.S.sprint = n; check(G.client().xmas && G.client().name === G.XMAS_CLIENT.name, "the December client lost its theme on New Year's"); }
+    check(career(10, true).themed.length === 1 && career(11, false).themed.length === 0, "?xmas=1 / ?xmas=0 don't force it");
+    // never the tutorial or Day 2, and never past stage 8 or before 4
+    { X.force = true; const T = fresh(); T.gen = {}; T.tut = true; check(!G.xmasPick(5) && !G.xmasOn(), "the tutorial got the December client"); T.tut = false;
+      T.d2 = {}; check(!G.xmasPick(5), "Day 2 got the December client"); T.d2 = null;
+      check(!G.xmasPick(3) && !G.xmasPick(9) && G.xmasPick(5), "the December client's stage range is wrong"); }
+    // drawing the themed floor uses no game rolls
+    { const T = career(11).S; T.sprint = 5; while (!G.client().xmas) T.sprint++; G.setMode("play"); T.shake = 0;
+      T.users = [{x: 480, y: 300, rank: 0, cd: 0}, {x: 450, y: 250, rank: 4, cd: 0}, {x: 510, y: 250, rank: 5, cd: 0}];
+      let calls = 0; const inner = W.Math.random; W.Math.random = () => { calls++; return inner(); };
+      try { G.draw(); G.drawXmas(); } finally { W.Math.random = inner; }
+      check(calls === 0, `the December floor used Math.random ${calls} times`); }
+  } finally { X.force = false; X.now = () => new W.Date(); W.Math.random = random; G.newRun(); }
+});
 test("each client plays the next song set, and every song is defined", () => {
   const S = fresh(); check(G.SONG_SETS && G.SONG_SETS.length === 7, `expected Matt's 7 song sets, got ${G.SONG_SETS && G.SONG_SETS.length}`);
   for (const set of G.SONG_SETS) for (const m of set) check(G.MOODS[m] && G.MOODS[m].song, `song ${m} missing`);
@@ -2168,7 +2207,7 @@ test("Premium Plus Pro X: about 1 pause in 5 shows the offer, its nag won't stay
 test("Gitamp: the terminal opens it, it plays any song, AUTO follows the game's mood, and Stop hands the music back", () => {
   const GA = G.GA; check(GA, "assets/gitamp.js didn't load, so GA is null");
   const keys = GA.TRACKS.flatMap(t => t.set);
-  check(G.SONG_SETS.flat().every(m => keys.includes(m)) && G.DONUT_SET.every(m => keys.includes(m)) , "the playlist is missing a song");
+  check(G.SONG_SETS.flat().every(m => keys.includes(m)) && G.DONUT_SET.every(m => keys.includes(m)) && G.XMAS_SET.every(m => keys.includes(m)), "the playlist is missing a song");
   check(!keys.includes("calm") && !keys.includes("victory"), "the menu or victory loop is on the playlist");
   const S = fresh(); S.alert = false; S.users = []; S.tk = []; const t0 = S.time, before = JSON.stringify({t: S.time, err: S.err, tk: S.tk.length});
   const random = W.Math.random; let calls = 0; W.Math.random = () => { calls++; return random(); };
@@ -2396,7 +2435,7 @@ test("every song set plays through every mood without errors or the game's rando
     const ctx = new W.OfflineAudioContext(1, 44100, 44100); AU.ctx = ctx; MUS.filt = ctx.createGain();
     if (!AU.noise) AU.noise = ctx.createBuffer(1, 4410, 44100);
     let notes = 0; const osc = ctx.createOscillator.bind(ctx); ctx.createOscillator = () => { notes++; return osc(); };
-    for (const name of [...G.SONG_SETS.flat(), ...G.DONUT_SET, ...G.NIGHT_SET]) for (const heat of [0, 2]) {
+    for (const name of [...G.SONG_SETS.flat(), ...G.DONUT_SET, ...G.NIGHT_SET, ...G.XMAS_SET]) for (const heat of [0, 2]) {
       MUS.mood = name; MUS.heat = heat; MUS.pos = {idx: 0, bar: 0}; const M = G.MOODS[name], N = M.song.steps || 16;
       const bars = (M.form || M.song.form).reduce((n, k) => n + M.song[k].chords.length, 0);
       for (let b = 0; b < bars; b++) { for (let s = 0; s < N; s++) G.songStep(M, s, 0.1); G.advanceBar(M); }
@@ -3364,6 +3403,8 @@ async function run() {
   W = frame.contentWindow; G = W.__G;
   // checks see every hint and result (INFO) unless they pick a level; the saved setting is left alone
   if (G) { G.setDifficulty("normal", false); G.setLogLv(2); }
+  // checks never depend on today's date: December's client stays off unless a check turns it on
+  if (G && G.XMAS) G.XMAS.force = false;
   if (!G) record("the game starts inside the test frame", false, "it did not start; see the console");
   else {
     const realRandom = W.Math.random;

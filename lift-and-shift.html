@@ -699,19 +699,39 @@ const GEN=[
 const DONUT={name:"Glazed & Confused Donut Co.",short:"Glazed & Confused",contact:"Head Baker, Glazed & Confused",trait:{id:"donut",name:"Donut shop",desc:"The hallway is covered in donuts and coffee, but the staff are on a sugar rush and move twice as fast."},
   apps:[["Point of Sale",0,"silver"],["Online Orders",0,"bronze"],["Loyalty App",0,"bronze"],["Fryer Telemetry",0,"bronze"],["Franchise Portal",0,"gold",15],["Inventory",0,"bronze"],["Menu Boards",0,"bronze"],["Email",0,"silver"]],
   hidden:[["Secret Recipe NAS","gold"]],quotes:["You can keep the leftovers. All of them.","The fryers are in the cloud now. Spiritually.","Best migration we've ever had. Also the only one."]};
+/* December: one client at stages 4-8 (the first generated, non-donut one that starts in December, so stage 5, 6 or 7) is
+   Kringle & Co., a toy-and-logistics outfit run by elves. Same size, tiers, trait and rolls as the client it stands in for
+   (16 names and 3 hidden, like every GEN template, so shuffles and picks use the same rolls); only the names, the crowd
+   (elves: shorter, hats and ears, their own lines), the floor (lights, snow in the cloud) and the song (Jingle Bells)
+   change. Never in the tutorial or Day 2. ?xmas=1 / ?xmas=0 force it on or off outside December, for testing; XMAS.now is
+   the device clock, swappable by tests. Outside S: only the client's own xmas flag lands in the run. */
+const XMAS_CLIENT={name:"Kringle & Co. Holiday Logistics",short:"Kringle & Co.",contact:"Head Elf of IT, Kringle & Co.",
+  apps:["Naughty/Nice DB","Wish List Intake","Sleigh Telemetry","Reindeer Payroll","Toy Workshop MES","Chimney GIS","Gift Wrap Queue","Email","Cookie Inventory","Elf HR Portal","Route Optimizer","Letter OCR","Coal Procurement","Workshop Wi-Fi","Print Server","Gift Returns"],
+  hidden:["Santa's Old Laptop","Elf on the Shelf Cam","Mrs. Claus's NAS"],
+  talk:{scale:0.82,
+    lines:["Is the toy ticketing system down?","Can I get admin on the Nice List?","My sleigh won't sync.","Who moved the Nice List to SharePoint?","Is the North Pole on the VPN?","Santa wants it all migrated by the 24th.","Can I expense candy canes?","The reindeer need a password reset.","Is wrapping paper a cloud service?","My elf badge doesn't work."],
+    alert:["Christmas is CANCELLED!","The Naughty List leaked!","Who unplugged the workshop?!","Save the cookies!","Santa's going to see this!","The reindeer are DOWN!","Somebody page Santa!","Not during peak season!"],
+    human:["I want to talk to Santa!","Get me a real elf!","A human! Or a reindeer!"]},
+  quotes:["Every present landed on time. The sleigh is in the cloud now. Spiritually.","The Nice List is highly available. The Naughty List, sadly, too.","The elves want to know if you're free next December."]};
+const XMAS={force:(()=>{try{const v=new URLSearchParams(location.search).get("xmas");return v==="1"?true:v==="0"?false:null;}catch(e){return null;}})(),now:()=>new Date()};
+const isDecember=()=>XMAS.force!==null?XMAS.force:XMAS.now().getMonth()===11;
+// stage n gets the theme: December, stages 4-8, not the tutorial or Day 2, and no other client of this career has had it
+const xmasPick=n=>n>=4&&n<=8&&!S.tut&&!S.d2&&isDecember()&&!Object.values(S.gen||{}).some(c=>c&&c.xmas);
+// the client on the floor is the December one (drawing, crowd and music read this; nothing else does)
+const xmasOn=()=>!!(S&&!S.tut&&!S.d2&&(client()||{}).xmas);
 const GEN_TRAITS=[null,{id:"audit",name:"Regulated",desc:"Auditors are on site, so compliance timers tick 30% faster."},{id:"contract",name:"Contract season",desc:"Emails arrive twice as fast."},{id:"storm",name:"Ticket storm",desc:"Tickets pile up twice as fast."},{id:"hospital",name:"Critical systems",desc:"Tickets pile up 50% faster."}];
 function genClient(n){
   if(S.gen[n])return S.gen[n];
   let c;
   if(n%4===0){c={...DONUT};}
   else{
-    const k=n-5-Math.floor((n-4)/4),t=GEN[((k%GEN.length)+GEN.length)%GEN.length],round=Math.floor(k/GEN.length);
+    const xm=xmasPick(n),k=n-5-Math.floor((n-4)/4),t=xm?XMAS_CLIENT:GEN[((k%GEN.length)+GEN.length)%GEN.length],round=xm?0:Math.floor(k/GEN.length);
     const goldShare=Math.min(0.45,0.25+0.03*(n-4));
     const names=shuffle([...t.apps]);
     const apps=names.map((nm,i)=>{const r=i/names.length,tier=r<goldShare?"gold":r<goldShare+0.35?"silver":"bronze";
       return[nm,Math.random()<0.15?1:0,tier,(tier!=="bronze"&&Math.random()<0.3)?ri(15,45):0];});
     c={name:t.name+(round?` (Phase ${round+1})`:""),short:t.short,contact:t.contact,trait:pick(GEN_TRAITS),
-      apps:shuffle(apps),hidden:shuffle(t.hidden.map((h,i)=>[h,i===0?"gold":pick(["silver","bronze"])])),quotes:t.quotes,err:Math.max(80,120-5*(n-3))};
+      apps:shuffle(apps),hidden:shuffle(t.hidden.map((h,i)=>[h,i===0?"gold":pick(["silver","bronze"])])),quotes:t.quotes,err:Math.max(80,120-5*(n-3)),...(xm?{xmas:true}:{})};
   }
   return S.gen[n]=c;
 }
@@ -822,6 +842,8 @@ const EMAIL={
   vendor:{icon:"📣",label:"Vendor",life:30,w:30},
 };
 const HUNTER_LINES=["I emailed you.","Did you see my email?","Per my email...","Just following up.","You never replied."];
+// December's client: the VP came as Santa (same number of lines, so the one pick lands the same)
+const SANTA_LINES=["Ho ho ho. I emailed you.","I'm making a list of who didn't reply.","Per my email... ho ho ho.","Just following up. Checking it twice.","You're on the unread list."];
 /* Badge readers sit on the hallway side of each server-room door. Walking in tings you in and the light goes green
    for a second; walking out turns it green too, silently. With the Badge Access Audit upgrade, VPs hunting you get denied three times, call Bob,
    and then they're in. A VP right behind someone who just badged in can piggyback through. */
@@ -1468,6 +1490,36 @@ const MOODS={
   alertDonut8:{bell:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],bellShift:12,bellVoice:"beep",bellVol:0.014,bpm:180,form:["A","A","C"],loopBridge:"C",bass:[],bassDrive:[1,3,5,7,9,11,13,15],hop:true,arp:[],lead:"sawtooth",stab:null,hat:[2,6,10,14],kick:[0,6,12],snare:[4,12],melLead:"square",melVol:0.032},
 };
 return{title:"8 Bit Love",SONG,normal:MOODS.donut8,tense:MOODS.tenseDonut8,alert:MOODS.alertDonut8};})();
+SONGS.jingle=(()=>{ // Jingle Bells: December's client only (Kringle & Co.), not in the rotation
+/* James Lord Pierpont's 1857 tune, public domain; this arrangement is the game's own. A game bar = a song bar of 4/4 in
+   G; a step = a 16th. mel = per bar [step, MIDI note, length in steps]. A = the chorus, B = the verse (the bridge). ---- */
+const G=[55,59,62],C=[60,64,67],D=[62,66,69],A=[57,61,64];
+const JB=[[0,71,4],[4,71,4],[8,71,8]],ALL_WAY=[[0,71,4],[4,74,4],[8,67,6],[14,69,2]],B4=[[0,71,16]];  // jin-gle bells / jin-gle all the way
+const FUN=[[0,72,4],[4,72,4],[8,72,6],[14,72,2]],RIDE=[[0,72,4],[4,71,4],[8,71,4],[12,71,2],[14,71,2]]; // oh what fun it / is to ride in a
+const DASH=[[0,62,4],[4,71,4],[8,69,4],[12,67,4]],SNOW=[[0,62,12],[12,62,2],[14,62,2]],OER=[[0,64,4],[4,72,4],[8,71,4],[12,69,4]];
+const SONG={
+  steps:16,form:["A","A","B"],
+  A:{name:"Chorus",note:"jingle bells, jingle bells: the tune everybody knows",chords:[G,G,G,G,C,G,A,D,G,G,G,G,C,G,D,G],names:["G","G","G","G","C","G","A","D","G","G","G","G","C","G","D","G"],
+    mel:[JB,JB,ALL_WAY,B4,FUN,RIDE,[[0,71,4],[4,69,4],[8,69,4],[12,71,4]],[[0,69,8],[8,74,8]],
+         JB,JB,ALL_WAY,B4,FUN,RIDE,[[0,74,4],[4,74,4],[8,72,4],[12,69,4]],[[0,67,16]]]},
+  B:{name:"Verse",note:"dashing through the snow",chords:[G,G,G,C,C,D,D,G,G,G,G,C,C,D,D,G],names:["G","G","G","C","C","D","D","G","G","G","G","C","C","D","D","G"],
+    mel:[DASH,SNOW,DASH,[[0,64,16]],OER,[[0,66,16]],[[0,74,4],[4,74,4],[8,72,4],[12,69,4]],B4,
+         DASH,SNOW,DASH,[[0,64,12],[12,64,4]],OER,[[0,74,4],[4,74,4],[8,74,4],[12,74,4]],[[0,76,4],[4,74,4],[8,72,4],[12,69,4]],[[0,67,8],[8,74,8]]]},
+};
+const ALL=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],EIGHTHS=[0,2,4,6,8,10,12,14];
+const MOODS={
+  // Normal: a music box (celesta arpeggio two octaves up) over a pad; not legato, so jin-gle bells keeps its repeated notes
+  workXmas:{bpm:104,bass:[0,8],arp:[],bell:[0,4,8,12],bellShift:24,bellVoice:"celesta",bellVol:0.01,stab:null,pad:true,padVol:0.016,hat:[2,6,10,14],kick:[0,8],snare:[4,12],lead:"triangle",melLead:"triangle",melVol:0.05,
+    B:{kick:[0],snare:[8],hat:[4,12]}}, // the verse in half-time
+  // Tense: a polka. Bass hops octaves, sleigh-bell 8ths on the hat; On fire adds 16ths and the lead an octave up
+  tenseXmas:{bpm:132,bass:EIGHTHS,bassUp:[2,6,10,14],arp:[],stab:null,hat:EIGHTHS,kick:[0,4,8,12],snare:[4,12],lead:"square",melLead:"square",melVol:0.03,
+    B:{pad:true,padVol:0.02},
+    hot:{bass:ALL,hop:true,arp:ALL,arpShift:12,arpVol:0.014,hotVol:0.03,snare:[4,12,14],hat:ALL}},
+  // Red alert: struck-metal bells on every step; once it reaches the chorus it holds it until the alert is over
+  // kick in 3-3-2 groups, like every red alert
+  alertXmas:{bpm:168,loopBridge:"A",bell:ALL,bellShift:12,bellVoice:"bell",bellVol:0.014,bass:ALL,hop:true,arp:[],stab:null,hat:[2,6,10,14],kick:[0,6,12],snare:[4,12],lead:"sawtooth",melLead:"square",melVol:0.03},
+};
+return{title:"Jingle Bells",artist:"J. L. Pierpont (1857)",SONG,normal:MOODS.workXmas,tense:MOODS.tenseXmas,alert:MOODS.alertXmas};})();
 // each client plays one set: normal, tense and red-alert music that belong together; the set rotates client to client
 const SONG_SETS=["experiment","sickDay","sos","rain","journey","chordially","potential"].map(k=>["work:"+k,"tense:"+k,"alert:"+k]);
 // the donut shop plays 8 Bit Love: donut, tenseDonut and its own red alert, which holds the 16th-note frenzy
@@ -1548,16 +1600,18 @@ const moodHot=()=>MUS.heat>=2&&MUS.mood.startsWith("tense");
 const moodBpm=()=>MOODS[MUS.mood].bpm+(moodHot()?8:0);
 const DONUT_SET=["donut","tenseDonut","alertDonut"];
 const NIGHT_SET=["work:dreamOn","tense:dreamOn","alert:dreamOn"]; // Day 2's night shift plays Dream On
-/* Trying the music in real play: ?music=journey (or 1-7 in rotation order, or donut) plays that set for every client, and
+const XMAS_SET=["work:jingle","tense:jingle","alert:jingle"]; // December's client plays Jingle Bells
+/* Trying the music in real play: ?music=journey (or 1-7 in rotation order, or donut, or xmas) plays that set for every client, and
    ?mood=normal|tense|hot|alert holds that mood (hot = Tense on fire). Music only: it never touches S or the game's rolls. */
 const MUSIC_PICK=(()=>{try{const q=new URLSearchParams(location.search),m=q.get("music"),n=+m;
-  const set=m==="donut"||m==="bitLove"?DONUT_SET:SONGS[m]&&m!=="bitLove"?["work:"+m,"tense:"+m,"alert:"+m]:n>=1&&n<=SONG_SETS.length?SONG_SETS[n-1]:null;
+  const set=m==="donut"||m==="bitLove"?DONUT_SET:m==="xmas"?XMAS_SET:SONGS[m]&&m!=="bitLove"?["work:"+m,"tense:"+m,"alert:"+m]:n>=1&&n<=SONG_SETS.length?SONG_SETS[n-1]:null;
   return{set,mood:/^(normal|tense|hot|alert)$/.test(q.get("mood"))?q.get("mood"):null};}catch(e){return{};}})();
-// the client's song set: the rotation, 8 Bit Love at the donut shop, or Dream On on Day 2's night shift
+// the client's song set: the rotation, 8 Bit Love at the donut shop, Jingle Bells at December's client, or Dream On on Day 2's night shift
 function songSet(){
   if(MUSIC_PICK.set)return MUSIC_PICK.set;
   if(S.d2&&D2&&D2.away())return NIGHT_SET; // Day 2: while you're home and Doug has the floor (muffled while you sleep)
   if(modId()==="donut")return DONUT_SET; // the donut shop has its own tune, worries in its own way, and has its own red alert
+  if(xmasOn())return XMAS_SET; // December's client: Jingle Bells
   return SONG_SETS[((S.songOffset||0)+Math.max(0,S.sprint-1))%SONG_SETS.length];
 }
 // Gitamp, while it's playing, picks the song; on AUTO it plays the game's own mood on it
@@ -1777,7 +1831,7 @@ const BOT_LINES=["Have you tried turning it off and on?","Here's a KB article!",
    wobbly beginners at Training Wheels, and relentless encouragement at the trophy outlet. Everyone else talks like an
    office. Swapping the list keeps the same single pick, so the game's odds don't move. Hunting VPs are ours: they
    always talk like a VP. */
-const crowd=()=>(client()||{}).talk||null;
+const crowd=()=>{const c=client()||{};return c.talk||(c.xmas&&!S.tut&&!S.d2?XMAS_CLIENT.talk:null);}; // the December client's elves talk from the code, not the save
 const userLines=r=>(crowd()||{}).lines||r.lines;
 const alertLines=()=>(crowd()||{}).alert||ALERT_LINES;
 const humanLines=()=>(crowd()||{}).human||HUMAN_LINES;
@@ -2780,13 +2834,13 @@ function tickUsers(dt){
       P.stun=hold*Math.pow(0.75,retro("office"));P.holdMax=P.stun;P.shook=0;P.taps=[];P.heldBy=u;u.shookOff=false;u.byeT=0;sfx("held");if(u.vendor)clipEv("demo");else if(!u.hunter)clipEv(r.name==="CIO"?"cio":"user");S.run.held++;S.run.heldT+=hold;S.ss.heldT+=hold;
       if(u.hunter)unplanned(0.5,"exec"); // only costs anything when the exec actually catches you
       if(u.vendor){u.line=VEN_DEMO[0];u.vendor.demo=0;u.shout="";u.shoutT=0;continue;}
-      u.line=pick(u.hunter?HUNTER_LINES:S.alert?alertLines():frantic(u)?humanLines():userLines(r));
+      u.line=pick(u.hunter?(xmasOn()?SANTA_LINES:HUNTER_LINES):S.alert?alertLines():frantic(u)?humanLines():userLines(r));
       if(frantic(u))u.frantic=S.t; // they got their human: the panic is over
     }
   }
   S.users=S.users.filter(u=>!u.gone);
 }
-const rankName=u=>u.hunter?"VP":u.vendor?"Account Exec":RANKS[u.rank].name;
+const rankName=u=>u.hunter?(xmasOn()?"VP Santa":"VP"):u.vendor?"Account Exec":RANKS[u.rank].name;
 function drawUser(u){
   // dancing at the afterparty: everyone bobs, the intern does the robot and the Senior Director a stiff two-step (drawing
   // only). Dancers drop their rank labels: a ring of overlapping labels is just noise.
@@ -2806,7 +2860,8 @@ function drawUserBody(u,noLabel){
   const{x,y,rank:r}=u,gray="#a9b6c0";
   ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x,y+17,13,4,0,0,7);ctx.fill();
   // body: plain gray for the intern (the generic user icon), then shirt, then suits; the VP who hunts you wears a bright blue one
-  ctx.fillStyle=u.hunter?"#2f63c4":["#8d9aa5","#6f9cc4","#e6ecf0","#46525e","#1f2a44","#141519"][r];
+  const santa=u.hunter&&xmasOn(); // December's client: the VP came as Santa (red suit, belt, beard, hat)
+  ctx.fillStyle=santa?"#c62828":u.hunter?"#2f63c4":["#8d9aa5","#6f9cc4","#e6ecf0","#46525e","#1f2a44","#141519"][r];
   ctx.beginPath();ctx.moveTo(x-14,y+16);ctx.quadraticCurveTo(x-14,y-1,x,y-1);ctx.quadraticCurveTo(x+14,y-1,x+14,y+16);ctx.closePath();ctx.fill();
   if(r>=3){ctx.fillStyle="#f3f5f7";ctx.beginPath();ctx.moveTo(x-4.5,y-1);ctx.lineTo(x+4.5,y-1);ctx.lineTo(x,y+11);ctx.closePath();ctx.fill();}
   if(r===0){ctx.strokeStyle="#4a8fd6";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-4,y);ctx.lineTo(x,y+8);ctx.lineTo(x+4,y);ctx.stroke();ctx.fillStyle="#f3f5f7";ctx.fillRect(x-3,y+8,6,5);}
@@ -2815,13 +2870,27 @@ function drawUserBody(u,noLabel){
   if(r===5){ctx.fillStyle="#c0392b";ctx.beginPath();ctx.moveTo(x,y+2);ctx.lineTo(x-5,y-1);ctx.lineTo(x-5,y+5);ctx.closePath();ctx.moveTo(x,y+2);ctx.lineTo(x+5,y-1);ctx.lineTo(x+5,y+5);ctx.closePath();ctx.fill();}
   if(r>=4){ctx.fillStyle="#f3f5f7";ctx.beginPath();ctx.moveTo(x+6,y+5);ctx.lineTo(x+11,y+5);ctx.lineTo(x+8.5,y+2);ctx.closePath();ctx.fill();}
   ctx.fillStyle=gray;ctx.beginPath();ctx.arc(x,y-10,7.5,0,7);ctx.fill();
-  if(r===5){ctx.fillStyle="#141519";ctx.fillRect(x-6,y-27,12,10);ctx.fillRect(x-9.5,y-18.5,19,2.5);ctx.fillStyle="#c0392b";ctx.fillRect(x-6,y-20,12,2);}
+  const elf=!u.hunter&&xmasOn(); // December's client: everyone's an elf (our hunting VP isn't)
+  if(r===5&&!elf){ctx.fillStyle="#141519";ctx.fillRect(x-6,y-27,12,10);ctx.fillRect(x-9.5,y-18.5,19,2.5);ctx.fillStyle="#c0392b";ctx.fillRect(x-6,y-20,12,2);}
   if(r===4){ctx.fillStyle="#3b2a1e";ctx.beginPath();ctx.arc(x,y-12,7.5,Math.PI,0);ctx.fill();}
+  if(elf)drawElfHat(x,y,r,gray);
+  if(santa){ctx.fillStyle="#141519";ctx.fillRect(x-13,y+9,26,3);ctx.fillStyle="#ffd23f";ctx.fillRect(x-2.5,y+8.5,5,4);
+    ctx.fillStyle="#f3f5f7";ctx.beginPath();ctx.moveTo(x-7.5,y-11);ctx.quadraticCurveTo(x-8,y+1,x,y+4);ctx.quadraticCurveTo(x+8,y+1,x+7.5,y-11);ctx.quadraticCurveTo(x,y-6,x-7.5,y-11);ctx.fill();
+    drawElfHat(x,y,5,gray,true);}
   if(u.leaving)tx(`${rankName(u).toUpperCase()} · HEADING OUT`,x,y+26,8,C.muted,{font:DISP,weight:700});
   else if(u.hunter){
     ctx.fillStyle="rgba(255,93,77,.92)";rr(x-26,y-46,52,13,3);ctx.fill();tx("NO REPLY",x,y-39.5,8,"#fff",{font:DISP,weight:700});
     tx(`${rankName(u).toUpperCase()} · LOOKING FOR YOU`,x,y+26,8,C.danger,{font:DISP,weight:700});
   }else if(!noLabel)tx(rankName(u).toUpperCase(),x,y+26,8,C.muted,{font:DISP,weight:700});
+}
+/* December's elves: pointy ears, and a green elf hat with a red band (Senior Director and up wear Santa's red and white).
+   Drawing only: hitboxes and holds don't change. */
+function drawElfHat(x,y,r,skin,noEars){
+  ctx.fillStyle=skin;if(!noEars)for(const d of[-1,1]){ctx.beginPath();ctx.moveTo(x+d*6,y-13);ctx.lineTo(x+d*13,y-17);ctx.lineTo(x+d*6.5,y-7.5);ctx.closePath();ctx.fill();}
+  const santa=r>=4,cone=santa?"#c62828":"#2e9e4f",band=santa?"#f3f5f7":"#c62828";
+  ctx.fillStyle=cone;ctx.beginPath();ctx.moveTo(x-7.5,y-15);ctx.quadraticCurveTo(x-2,y-27,x+9,y-27);ctx.quadraticCurveTo(x+3,y-22,x+7.5,y-15);ctx.closePath();ctx.fill();
+  ctx.fillStyle=band;rr(x-8.5,y-17,17,santa?4:3,1.5);ctx.fill();
+  ctx.fillStyle=santa?"#f3f5f7":"#ffd23f";ctx.beginPath();ctx.arc(x+9,y-27,2.4,0,7);ctx.fill();
 }
 /* ==== Floor effects: warnings, FinOps marks, celebration, alerts, energy ==== */
 function drawFx(dt){
@@ -3009,12 +3078,12 @@ function spawnHunter(){clipEv("vp");S.ss.vp=(S.ss.vp||0)+1;
   // a VP still on their way out turns right back around instead of a second one showing up
   const back=S.users.find(u=>u.leaving&&!u.gone);
   if(back){back.leaving=null;back.life=999;back.shout=pick(VP_BACK_LINES);back.shoutT=2.2;S.run.missed++;S.ss.missed++;
-    toast("👔 Your inbox is full again. The VP turns right back around.");return;}
+    toast(xmasOn()?"🎅 Your inbox is full again. VP Santa turns right back around.":"👔 Your inbox is full again. The VP turns right back around.");return;}
   // the exec shows up at whichever end of the hallway is farthest from you, then walks over
   const spot=[{x:400,y:540},{x:560,y:540},{x:400,y:130},{x:560,y:130}].sort((a,b)=>dist(b,S.p)-dist(a,S.p))[0];
   S.users.push({x:spot.x,y:spot.y,home:{...spot},rank:4,hunter:true,life:999,cd:0,line:"",vx:0,vy:0,turn:0});
   S.run.missed++;S.ss.missed++;
-  toast("👔 Your inbox is full. A VP is coming to find out why you haven't replied.");
+  toast(xmasOn()?"🎅 Your inbox is full. The VP came as Santa this year, and is coming to find out why you haven't replied.":"👔 Your inbox is full. A VP is coming to find out why you haven't replied.");
 }
 function slotBar(x,y,w,n,limit,full){
   const gap=3,sw=(w-gap*(limit-1))/limit,f=n/limit;
@@ -4069,6 +4138,39 @@ function drawFloor(){
   if(S.lz)tx(`☁ landing zone: ${S.lz} apps`,944,54,10,C["sky-ink"],{align:"right",weight:600});
   if(S.wave&&S.wave.length)tx(`🚚 ${S.wave.length} more servers still at the other building`,16,40,10,C.amber,{align:"left",weight:600});
 }
+/* December's client: a garland of lights across the top of the floor and down the walls, a little tree in the hallway,
+   and snow falling in us-east-1. Draw-only and no randomness: every bulb and flake has a fixed place, and the twinkle and
+   the snowfall read decoT, so under reduced motion the lights hold one pattern and the snow hangs still. */
+// the servers on a rack (and the one you carry) are wrapped presents at December's client
+const rackIcon=()=>xmasOn()?"🎁":"🖥️";
+const XMAS_BULBS=["#ff4d4d","#3ddc84","#ffd23f","#4da6ff"];
+function drawXmas(){
+  const t=decoT();
+  ctx.save();ctx.beginPath();ctx.rect(606,0,354,H);ctx.clip(); // snow, only in the cloud
+  ctx.lineWidth=1;ctx.strokeStyle="rgba(45,90,125,.55)";ctx.fillStyle="#fff"; // white on a pale sky, so each flake gets an outline
+  for(let i=0;i<48;i++){ // spread evenly by a fixed low-discrepancy sequence (no randomness), each falling at its own speed
+    const sp=12+(i*37)%23,x=606+((i*0.7548777)%1)*354+Math.sin(t*0.7+i)*5,y=(((i*0.5698403)%1)*(H+12)+t*sp)%(H+12)-6,r=1.7+(i%3)*0.6;
+    ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();}
+  ctx.restore();
+  tx("❄ IT'S SNOWING IN us-east-1",944,38,9,C["sky-ink"],{align:"right",weight:600});
+  const blink=Math.floor(t*2.2);let n=0;
+  const bulb=(x,y)=>{const i=n++,c=XMAS_BULBS[i%4],on=(blink+i)%4!==0;
+    ctx.fillStyle="#56636f";ctx.fillRect(x-1.5,y-3,3,2);
+    ctx.save();ctx.globalAlpha=on?1:0.35;if(on){ctx.shadowColor=c;ctx.shadowBlur=8;}ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y+1.5,2.3,3.1,0,0,7);ctx.fill();ctx.restore();};
+  // across the top: swags 80px wide, sagging 7px
+  ctx.strokeStyle="#2f6b3a";ctx.lineWidth=1.5;
+  for(let x0=0;x0<W;x0+=80){ctx.beginPath();ctx.moveTo(x0,2);ctx.quadraticCurveTo(x0+40,16,x0+80,2);ctx.stroke();}
+  for(let x0=0;x0<W;x0+=80)for(const f of[0.25,0.5,0.75])bulb(x0+80*f,2+14*f*(1-f)*2);
+  // down both walls, above and below the doors
+  for(const wx of[360,600])for(const[a,b]of[[24,DY0-10],[DY1+12,H-8]]){ctx.beginPath();ctx.moveTo(wx,a);ctx.lineTo(wx,b);ctx.stroke();for(let y=a;y<=b;y+=24)bulb(wx,y);}
+  // a little tree in the hallway's bottom-left corner
+  const tx0=386,ty0=536;
+  ctx.fillStyle="#6b4226";ctx.fillRect(tx0-3,ty0,6,8);
+  ctx.fillStyle="#2e7d4f";for(const[w,y0]of[[17,ty0+1],[13,ty0-9],[9,ty0-18]]){ctx.beginPath();ctx.moveTo(tx0-w,y0);ctx.lineTo(tx0+w,y0);ctx.lineTo(tx0,y0-16);ctx.closePath();ctx.fill();}
+  for(const[ox,oy]of[[-8,-2],[6,-5],[-3,-12],[4,-19],[-9,-8]])bulb(tx0+ox,ty0+oy);
+  ctx.fillStyle="#ffd23f";ctx.save();if((blink&1)===0){ctx.shadowColor="#ffd23f";ctx.shadowBlur=10;}
+  ctx.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,rr0=k%2?2.2:5;ctx.lineTo(tx0+Math.cos(a)*rr0,ty0-36+Math.sin(a)*rr0);}ctx.closePath();ctx.fill();ctx.restore();
+}
 // the badge readers by each server-room door: red until someone badges in, then green for a second
 function drawReaders(){
   for(const z of [0,2]){
@@ -4129,7 +4231,7 @@ function drawRack(i,a){
     ctx.fillStyle="rgba(0,0,0,.55)";for(const[sx,sy,sr]of[[-14,-12,10],[12,6,12],[-6,14,8],[16,-16,7]]){ctx.beginPath();ctx.arc(p.x+sx,p.y+sy,sr,0,7);ctx.fill();}
     ctx.strokeStyle=T.dark;ctx.lineWidth=2;ctx.setLineDash([5,3]);rr(x,y,w,h,6);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle=T.dark;ctx.fillRect(x+1,y+1,w-2,5);
-    ctx.globalAlpha=.25;em("🖥️",p.x,p.y-8,24);ctx.globalAlpha=1;
+    ctx.globalAlpha=.25;em(rackIcon(),p.x,p.y-8,24);ctx.globalAlpha=1;
     for(let k=0;k<3;k++){const f=(decoT()*0.6+k/3)%1;ctx.fillStyle=`rgba(150,150,150,${0.45*(1-f)})`;ctx.beginPath();ctx.arc(p.x-8+k*8+Math.sin(decoT()*2+k)*3,y-4-f*26,4+f*6,0,7);ctx.fill();}
     tx("OFFLINE",p.x,p.y-8,11,C.danger,{font:DISP,weight:700});
     tx(a.name,p.x,p.y+15,10.5,C.muted,{max:w-8,weight:600});
@@ -4147,7 +4249,7 @@ function drawRack(i,a){
   const pc=successChance(a.tier);
   tx(`${Math.round(pc*100)}%`,x+5,y+13,9.5,ratioColor(pc),{align:"left",weight:700});
   tx(T.label,x+w-5,y+12,7.5,T.c,{align:"right",weight:600});
-  em("🖥️",p.x,p.y-6,22);
+  em(rackIcon(),p.x,p.y-6,22);
   tx(a.name,p.x,p.y+15,10.5,C.ink,{max:w-8,weight:600});
   bar(x+6,y+h-10,w-12,5,r,a.covered?C.ok:ratioColor(r),"#1a252d");
   if(!a.covered&&r<=0.5&&!a.fire){ctx.beginPath();ctx.arc(p.x,p.y,43+(RM?0:2*Math.sin(S.t*3)),0,Math.PI*2);ctx.strokeStyle=r<=0.25?C.danger:C.amber;ctx.lineWidth=1.5;ctx.stroke();}
@@ -4566,7 +4668,7 @@ function drawCarryTile(a,x,y){
     ctx.strokeStyle="#7fd4ff";ctx.lineWidth=1.5;ctx.setLineDash([4,3]);rr(left,t,w,h,5);ctx.stroke();ctx.setLineDash([]);}
   else{ctx.fillStyle=C.rack;rr(left,t,w,h,5);ctx.fill();ctx.strokeStyle=T.c;ctx.lineWidth=2;rr(left,t,w,h,5);ctx.stroke();
     ctx.fillStyle=T.c;ctx.fillRect(left+1,t+1,w-2,3);}
-  ctx.globalAlpha=copy?.8:.55;em("🖥️",left+12,t+14.5,13);ctx.globalAlpha=1;
+  ctx.globalAlpha=copy?.8:.55;em(rackIcon(),left+12,t+14.5,13);ctx.globalAlpha=1;
   tx(a.name,left+22+(w-26)/2,t+15,9.5,copy?"#dff4ff":C.ink,{max:w-28,weight:600});
   const b=copy?"COPY":"OFF",bw=copy?30:24; // the badge on its top-right corner
   ctx.fillStyle=copy?"#7fd4ff":"#5b6670";rr(left+w-bw+4,t-6,bw,11,3);ctx.fill();
@@ -4632,6 +4734,7 @@ function draw(){
   if(afterOn()){drawAfterparty();ctx.restore();return;} // the review's afterparty draws its own floor
   if(S.shake>0&&!RM){const m=S.shake*14;ctx.translate((Math.random()-.5)*m,(Math.random()-.5)*m);}
   drawFloor();drawReaders();
+  if(xmasOn())drawXmas();
   if(freezeActive()){
     ctx.fillStyle="rgba(150,220,255,.09)";ctx.fillRect(0,0,W,H);
     ctx.strokeStyle="#a6e5ff";ctx.lineWidth=6;ctx.strokeRect(3,3,W-6,H-6);

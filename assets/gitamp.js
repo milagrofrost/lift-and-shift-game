@@ -15,7 +15,7 @@
 window.LasGitamp = G => {
 const {AU,MUS,MOODS,SONGS,SONG_SETS,DONUT_SET,EMAIL,audio,setMood,setMusic,sndRand,RM} = G;
 
-/* ==== The playlist: Matt's songs, Day 1 rotation first (the menu and victory loops aren't on it: they have no moods) ==== */
+/* ==== The playlist: Matt's songs (plus the public-domain Jingle Bells), Day 1 rotation first (the menu and victory loops aren't on it: they have no moods) ==== */
 const BAND = "Dreams Are For Sleep";
 const songSecs = (M,bars) => {const s = M.song, N = s.steps || 16; return bars * N * 60 / M.bpm / (s.beat || N/4);};
 const TRACKS = [];
@@ -24,8 +24,8 @@ for (const k of [...rotation, ...Object.keys(SONGS).filter(k => !rotation.includ
   const set = k === "bitLove" ? DONUT_SET : ["work:"+k,"tense:"+k,"alert:"+k];
   if (!set.every(m => MOODS[m])) continue;
   const M = MOODS[set[0]], bars = M.song.form.reduce((n,key) => n + M.song[key].chords.length, 0) * 2; // the form, twice
-  const note = k === "bitLove" ? "the donut shop" : k === "dreamOn" ? "Day 2's night shift" : "";
-  TRACKS.push({title: SONGS[k].title || k, artist: BAND, set, bars, secs: songSecs(M,bars), note});
+  const note = k === "bitLove" ? "the donut shop" : k === "dreamOn" ? "Day 2's night shift" : k === "jingle" ? "December's holiday client" : "";
+  TRACKS.push({title: SONGS[k].title || k, artist: SONGS[k].artist || BAND, set, bars, secs: songSecs(M,bars), note}); // Jingle Bells isn't the band's
 }
 const MOOD_NAMES = [["auto","Auto"],["normal","Normal"],["tense","Tense"],["hot","On fire"],["alert","Red alert"]];
 
