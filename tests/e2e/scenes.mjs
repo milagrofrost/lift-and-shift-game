@@ -52,6 +52,11 @@ export const SCENES = [
     S.pipe = [{a, t: 0, dur: 6, lane: 0, brk: 0.4}]; G.tickPipeline(5); document.getElementById('toasts').innerHTML = '';
     stand(S, {x: 480, y: 240}); tick();`, mode: 'play', touch: {fix: ['UNJAM', true], grab: null},
     hint: {key: 'Hold E: repair pipeline', touch: 'Hold UNJAM: repair pipeline'}},
+  // December's client (Kringle & Co.): elves in the hallway, lights on the walls, snow in the cloud. Forced on, so it
+  // doesn't depend on the month the tests run in, then off again for the scenes after it
+  {name: '15b-xmas', build: `G.XMAS.force = true; const S = fresh({sprint: 5}); G.XMAS.force = false;
+    stand(S, {x: 480, y: 300}); tick();
+    S.users = [{x: 430, y: 170, rank: 0, cd: 0}, {x: 520, y: 240, rank: 2, cd: 0}, {x: 450, y: 400, rank: 4, cd: 0}, {x: 540, y: 430, rank: 5, cd: 0}];`, mode: 'play'},
   {name: '16-day2-handover', build: `seedS(5); G.setLogLv(1); G.D2.start(); G.D2.act('d2go'); const S = G.S; S.users = [];
     document.getElementById('toasts').innerHTML = ''; stand(S, {x: 426, y: 60}); tick();`, mode: 'play', touch: {fix: ['WRITE', true], grab: ['COACH', false]},
     hint: {key: 'Hold E: patching runbook', touch: 'Hold WRITE: patching runbook'}},
