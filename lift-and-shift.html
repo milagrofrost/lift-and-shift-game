@@ -842,6 +842,8 @@ const EMAIL={
   vendor:{icon:"📣",label:"Vendor",life:30,w:30},
 };
 const HUNTER_LINES=["I emailed you.","Did you see my email?","Per my email...","Just following up.","You never replied."];
+// December's client: the VP came as Santa (same number of lines, so the one pick lands the same)
+const SANTA_LINES=["Ho ho ho. I emailed you.","I'm making a list of who didn't reply.","Per my email... ho ho ho.","Just following up. Checking it twice.","You're on the unread list."];
 /* Badge readers sit on the hallway side of each server-room door. Walking in tings you in and the light goes green
    for a second; walking out turns it green too, silently. With the Badge Access Audit upgrade, VPs hunting you get denied three times, call Bob,
    and then they're in. A VP right behind someone who just badged in can piggyback through. */
@@ -2832,13 +2834,13 @@ function tickUsers(dt){
       P.stun=hold*Math.pow(0.75,retro("office"));P.holdMax=P.stun;P.shook=0;P.taps=[];P.heldBy=u;u.shookOff=false;u.byeT=0;sfx("held");if(u.vendor)clipEv("demo");else if(!u.hunter)clipEv(r.name==="CIO"?"cio":"user");S.run.held++;S.run.heldT+=hold;S.ss.heldT+=hold;
       if(u.hunter)unplanned(0.5,"exec"); // only costs anything when the exec actually catches you
       if(u.vendor){u.line=VEN_DEMO[0];u.vendor.demo=0;u.shout="";u.shoutT=0;continue;}
-      u.line=pick(u.hunter?HUNTER_LINES:S.alert?alertLines():frantic(u)?humanLines():userLines(r));
+      u.line=pick(u.hunter?(xmasOn()?SANTA_LINES:HUNTER_LINES):S.alert?alertLines():frantic(u)?humanLines():userLines(r));
       if(frantic(u))u.frantic=S.t; // they got their human: the panic is over
     }
   }
   S.users=S.users.filter(u=>!u.gone);
 }
-const rankName=u=>u.hunter?"VP":u.vendor?"Account Exec":RANKS[u.rank].name;
+const rankName=u=>u.hunter?(xmasOn()?"VP Santa":"VP"):u.vendor?"Account Exec":RANKS[u.rank].name;
 function drawUser(u){
   // dancing at the afterparty: everyone bobs, the intern does the robot and the Senior Director a stiff two-step (drawing
   // only). Dancers drop their rank labels: a ring of overlapping labels is just noise.
@@ -2858,7 +2860,8 @@ function drawUserBody(u,noLabel){
   const{x,y,rank:r}=u,gray="#a9b6c0";
   ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x,y+17,13,4,0,0,7);ctx.fill();
   // body: plain gray for the intern (the generic user icon), then shirt, then suits; the VP who hunts you wears a bright blue one
-  ctx.fillStyle=u.hunter?"#2f63c4":["#8d9aa5","#6f9cc4","#e6ecf0","#46525e","#1f2a44","#141519"][r];
+  const santa=u.hunter&&xmasOn(); // December's client: the VP came as Santa (red suit, belt, beard, hat)
+  ctx.fillStyle=santa?"#c62828":u.hunter?"#2f63c4":["#8d9aa5","#6f9cc4","#e6ecf0","#46525e","#1f2a44","#141519"][r];
   ctx.beginPath();ctx.moveTo(x-14,y+16);ctx.quadraticCurveTo(x-14,y-1,x,y-1);ctx.quadraticCurveTo(x+14,y-1,x+14,y+16);ctx.closePath();ctx.fill();
   if(r>=3){ctx.fillStyle="#f3f5f7";ctx.beginPath();ctx.moveTo(x-4.5,y-1);ctx.lineTo(x+4.5,y-1);ctx.lineTo(x,y+11);ctx.closePath();ctx.fill();}
   if(r===0){ctx.strokeStyle="#4a8fd6";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-4,y);ctx.lineTo(x,y+8);ctx.lineTo(x+4,y);ctx.stroke();ctx.fillStyle="#f3f5f7";ctx.fillRect(x-3,y+8,6,5);}
@@ -2871,6 +2874,9 @@ function drawUserBody(u,noLabel){
   if(r===5&&!elf){ctx.fillStyle="#141519";ctx.fillRect(x-6,y-27,12,10);ctx.fillRect(x-9.5,y-18.5,19,2.5);ctx.fillStyle="#c0392b";ctx.fillRect(x-6,y-20,12,2);}
   if(r===4){ctx.fillStyle="#3b2a1e";ctx.beginPath();ctx.arc(x,y-12,7.5,Math.PI,0);ctx.fill();}
   if(elf)drawElfHat(x,y,r,gray);
+  if(santa){ctx.fillStyle="#141519";ctx.fillRect(x-13,y+9,26,3);ctx.fillStyle="#ffd23f";ctx.fillRect(x-2.5,y+8.5,5,4);
+    ctx.fillStyle="#f3f5f7";ctx.beginPath();ctx.moveTo(x-7.5,y-11);ctx.quadraticCurveTo(x-8,y+1,x,y+4);ctx.quadraticCurveTo(x+8,y+1,x+7.5,y-11);ctx.quadraticCurveTo(x,y-6,x-7.5,y-11);ctx.fill();
+    drawElfHat(x,y,5,gray,true);}
   if(u.leaving)tx(`${rankName(u).toUpperCase()} · HEADING OUT`,x,y+26,8,C.muted,{font:DISP,weight:700});
   else if(u.hunter){
     ctx.fillStyle="rgba(255,93,77,.92)";rr(x-26,y-46,52,13,3);ctx.fill();tx("NO REPLY",x,y-39.5,8,"#fff",{font:DISP,weight:700});
@@ -2879,8 +2885,8 @@ function drawUserBody(u,noLabel){
 }
 /* December's elves: pointy ears, and a green elf hat with a red band (Senior Director and up wear Santa's red and white).
    Drawing only: hitboxes and holds don't change. */
-function drawElfHat(x,y,r,skin){
-  ctx.fillStyle=skin;for(const d of[-1,1]){ctx.beginPath();ctx.moveTo(x+d*6,y-13);ctx.lineTo(x+d*13,y-17);ctx.lineTo(x+d*6.5,y-7.5);ctx.closePath();ctx.fill();}
+function drawElfHat(x,y,r,skin,noEars){
+  ctx.fillStyle=skin;if(!noEars)for(const d of[-1,1]){ctx.beginPath();ctx.moveTo(x+d*6,y-13);ctx.lineTo(x+d*13,y-17);ctx.lineTo(x+d*6.5,y-7.5);ctx.closePath();ctx.fill();}
   const santa=r>=4,cone=santa?"#c62828":"#2e9e4f",band=santa?"#f3f5f7":"#c62828";
   ctx.fillStyle=cone;ctx.beginPath();ctx.moveTo(x-7.5,y-15);ctx.quadraticCurveTo(x-2,y-27,x+9,y-27);ctx.quadraticCurveTo(x+3,y-22,x+7.5,y-15);ctx.closePath();ctx.fill();
   ctx.fillStyle=band;rr(x-8.5,y-17,17,santa?4:3,1.5);ctx.fill();
@@ -3072,12 +3078,12 @@ function spawnHunter(){clipEv("vp");S.ss.vp=(S.ss.vp||0)+1;
   // a VP still on their way out turns right back around instead of a second one showing up
   const back=S.users.find(u=>u.leaving&&!u.gone);
   if(back){back.leaving=null;back.life=999;back.shout=pick(VP_BACK_LINES);back.shoutT=2.2;S.run.missed++;S.ss.missed++;
-    toast("👔 Your inbox is full again. The VP turns right back around.");return;}
+    toast(xmasOn()?"🎅 Your inbox is full again. VP Santa turns right back around.":"👔 Your inbox is full again. The VP turns right back around.");return;}
   // the exec shows up at whichever end of the hallway is farthest from you, then walks over
   const spot=[{x:400,y:540},{x:560,y:540},{x:400,y:130},{x:560,y:130}].sort((a,b)=>dist(b,S.p)-dist(a,S.p))[0];
   S.users.push({x:spot.x,y:spot.y,home:{...spot},rank:4,hunter:true,life:999,cd:0,line:"",vx:0,vy:0,turn:0});
   S.run.missed++;S.ss.missed++;
-  toast("👔 Your inbox is full. A VP is coming to find out why you haven't replied.");
+  toast(xmasOn()?"🎅 Your inbox is full. The VP came as Santa this year, and is coming to find out why you haven't replied.":"👔 Your inbox is full. A VP is coming to find out why you haven't replied.");
 }
 function slotBar(x,y,w,n,limit,full){
   const gap=3,sw=(w-gap*(limit-1))/limit,f=n/limit;
