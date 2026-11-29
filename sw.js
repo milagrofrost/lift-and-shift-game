@@ -6,10 +6,11 @@
    v6: adds Gitamp (assets/gitamp.js), the terminal's music player.
    v7: Gitamp gains PacketDrop, its visualizer.
    v10: adds the status page (assets/statuspage.js), opened with `curl status`.
-   v11: adds WireSnark (assets/wiresnark.js), opened with `wiresnark` or `tcpdump`. */
-const CACHE = 'lift-shift-shell-v14';
+   v11: adds WireSnark (assets/wiresnark.js), opened with `wiresnark` or `tcpdump`.
+   v15: adds Grifana (assets/grifana.js), the dashboard opened with `grafana` or `htop`. */
+const CACHE = 'lift-shift-shell-v15';
 const GAME = '/lift-and-shift.html';
-const ASSETS = [GAME, '/pwa.js', '/manifest.webmanifest', '/assets/day2.js', '/assets/gitamp.js', '/assets/statuspage.js', '/assets/wiresnark.js',
+const ASSETS = [GAME, '/pwa.js', '/manifest.webmanifest', '/assets/day2.js', '/assets/gitamp.js', '/assets/statuspage.js', '/assets/wiresnark.js', '/assets/grifana.js',
   '/assets/lift-and-shift-logo.png', '/assets/icon-192.png',
   '/assets/icon-512.png', '/assets/icon-maskable-512.png', '/assets/apple-touch-icon.png'];
 const GAME_PATHS = new Set(['/', '/index', '/index.html', '/lift-and-shift', GAME]);

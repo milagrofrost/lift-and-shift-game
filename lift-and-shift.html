@@ -25,6 +25,7 @@
 <script src="./assets/gitamp.js"></script>
 <script src="./assets/statuspage.js"></script>
 <script src="./assets/wiresnark.js"></script>
+<script src="./assets/grifana.js"></script>
 <style>
 /* ==== Styles ==== */
 /* Layout: one ops-console column. HUD strip on top, the game floor below, controls under it.
@@ -2846,7 +2847,7 @@ $("freeze").addEventListener("click",useFreeze);
 document.getElementById("mus").addEventListener("click",()=>{audio();setMusic(!MUS.on);});
 setMusic(MUS.on);
 addEventListener("keydown",e=>{
-  if(e.target&&e.target.closest&&e.target.closest("#devterm,#gitamp,#packetdrop,#statuspage,#wiresnark"))return; // a window has the keys (Esc there is that window's)
+  if(e.target&&e.target.closest&&e.target.closest("#devterm,#gitamp,#packetdrop,#statuspage,#wiresnark,#grifana"))return; // a window has the keys (Esc there is that window's)
   if(e.target&&e.target.id==="avatar")return; // typing in the avatar box (M would toggle sound, ` would open the terminal)
   if(mode==="credits"){e.preventDefault();return;} // the ending plays out in full: keys do nothing
   if(mode==="restored"){e.preventDefault();if(!e.repeat)play();return;}
@@ -6152,9 +6153,11 @@ const CLI={
   exit:cli("Close the terminal"),
   foxsay:cli("A fox says it",{"<text>":cli("Ignored. It's a fox.")}),
   gitamp:cli("Open the music player"),
+  grafana:cli("Open the floor dashboard (graphs go down and to the right)"),
   git:cli("Assign responsibility",{blame:cli("Find out whose fault this is"),checkout:cli("Switch branches",{"<branch>":cli("A branch")})}),
   help:cli("How to get help"),
   history:cli("Show earlier commands"),
+  htop:cli("Same as grafana, for people who miss top"),
   journalctl:cli("Show this client's event log"),
   kubectl:cli("Container orchestration",{get:cli("List resources",{pods:cli("List pods")})}),
   ls:cli("List files"),
@@ -6222,6 +6225,7 @@ function cliRun(cmd,raw=cmd){
   const[h,...a]=cmd.split(" "),rest=a.join(" ");let out=null;
   const rawRest=raw.trim().replace(/^\S+\s*/,"");
   if(h==="gitamp"&&GA){GA.open();out="Opening Gitamp… It really whips the vendor's SaaS.";}
+  else if((h==="grafana"||h==="htop")&&GF){GF.open();out=h==="htop"?"htop: 1 task, 1 thread, load average: yes. Opening Grifana instead, because graphs look better in the post-mortem.":"Opening Grifana · Floor overview. Observability for people who will look at it exactly once, during the post-mortem.";}
   else if((h==="wiresnark"||h==="tcpdump")&&WS){WS.open();out=h==="tcpdump"?"tcpdump: listening on eth0, link-type EN10MB. Opening WireSnark instead, because you deserve colours.":"Capturing from eth0 (the floor). The world's most popular network protocol analyzer, now with opinions.";}
   else if(h==="curl"&&SP&&/^(https?:\/\/)?status\b/.test(rest)){SP.open();out="HTTP/1.1 200 OK\nContent-Type: text/optimism\n\nOpening the status page. Everything is fine.";}
   else if(h==="curl")out=`curl: (6) Could not resolve host: ${rest.split(" ")[0]||"nothing"}. It's DNS. Try: curl status`;
@@ -6432,6 +6436,9 @@ const GA=typeof window.LasGitamp==="function"?window.LasGitamp({resizable:makeRe
 /* WireSnark (assets/wiresnark.js): a packet capture of the floor, opened with `wiresnark` or `tcpdump`. It only reads the
    floor (known things only) and has its own random generator, so it never shifts the game's rolls. Null if it didn't load. */
 const WS=typeof window.LasWireSnark==="function"?window.LasWireSnark({resizable:makeResizable,get S(){return S},get mode(){return mode},ticketLimit}):null;
+/* Grifana (assets/grifana.js): a dashboard of the floor's numbers over game time, opened with `grafana` or `htop`. It only
+   reads what the floor and HUD show (known servers only) and uses no randomness. Null if it didn't load. */
+const GF=typeof window.LasGrifana==="function"?window.LasGrifana({resizable:makeResizable,get S(){return S},get mode(){return mode},ticketLimit,inboxLimit,burnRate,liveCloud}):null;
 const SP=typeof window.LasStatus==="function"?window.LasStatus({resizable:makeResizable,get S(){return S},get mode(){return mode},CO,client,lvl}):null;
 newRun();titleScreen();requestAnimationFrame(frame);
 })();
