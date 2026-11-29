@@ -770,9 +770,17 @@ function pickEmailType(){let r=rand(0,100);for(const k in EMAIL){r-=EMAIL[k].w;i
 // security loss, tracked by cause so getting fired names the real culprit; one warning when it gets critical
 function secHit(cause,amt){
   S.security-=amt;S.secCalm=0;S.secLoss=S.secLoss||{};S.secLoss[cause]=(S.secLoss[cause]||0)+amt;
+  if(S.ss){const q=S.ss.sec||(S.ss.sec={});q[cause]=(q[cause]||0)+amt;} // this client's share, for "What cost you most"
   if(S.security<30&&!S.secWarned){S.secWarned=true;toast("🛡️ Security is critical. One more bad stretch and you're out.");}
 }
 function spend(cat,amt){S.budget-=amt;S.cost[cat]=(S.cost[cat]||0)+amt;}
+/* Uptime burned, recorded for this client by what caused it (and which server), so the review can say what cost you
+   most. Causes: fire (a burnout, which started as an escalation), move, cutover, inspect, ai, temp. Records only. */
+function upLose(cause,a,amt){
+  S.err-=amt;const ss=S.ss;if(!ss)return;
+  const u=ss.up||(ss.up={});u[cause]=(u[cause]||0)+amt;
+  if(a&&a.name){const w=ss.upWho||(ss.upWho={}),m=w[cause]||(w[cause]={});m[a.name]=(m[a.name]||0)+amt;}
+}
 const CONTAIN_BASE=2.5,SPREAD_BASE=10;
 // stackable upgrade level (0 if not bought); effects multiply, so stacking has diminishing returns
 const lvl=id=>(S&&S.upgrades[id])|0;
@@ -1981,7 +1989,7 @@ function tickTemp(dt){
   if(g.kind==="discover"){if(T.work>=2.2){T.work=0;const a=g.a;a.tempChecked=true;a.disc=Math.max(a.disc||0,discoverTime()*rand(0.1,0.75));a.discT=S.t;T.tgt=null;fl(RACKS[a.slot],`${T.name}: "Found some cables"`,C.amber,2);}return;}
   if(T.work>=2.2){
     T.work=0;const a=g.a;T.tgt=null;
-    if(Math.random()<0.15){sfx("offline");a.down=true;a.downT=S.time;a.fire=0;a.prog=0;S.ss.lost++;tempSay("Was it supposed to beep like that?");toast(`🧑‍💼 ${T.name} patched ${a.name}... and took it offline.`);fl(RACKS[a.slot],"OFFLINE",C.danger);}
+    if(Math.random()<0.15){sfx("offline");a.down=true;a.why="temp";a.downT=S.time;a.fire=0;a.prog=0;S.ss.lost++;tempSay("Was it supposed to beep like that?");toast(`🧑‍💼 ${T.name} patched ${a.name}... and took it offline.`);fl(RACKS[a.slot],"OFFLINE",C.danger);}
     else{applyPatch(a);fl(RACKS[a.slot],`${T.name}: patched`,C.ok);}
   }
 }
@@ -2292,7 +2300,7 @@ function tickOneAgent(A,dt){
     repair={kind:"repair",of:j.kind,a:j.a,i:j.i,x:A.x,y:A.y};
     if(j.kind==="email"){repair.mails=[{type:"legal",age:0,life:18},{type:"exec",age:0,life:22}];S.em.push(...repair.mails);toast("🧠 The AI agent replied-all to the whole company with a policy it made up. Legal and an exec want a word.");}
     else if(j.kind==="ticket"){S.tk.shift();repair.esc=launchEscalation();repair.follow=L>=3;toast(`🧠 The AI agent marked a ticket resolved without fixing it. It escalated.${L>=3?" The agent is chasing it.":""}`);}
-    else if(j.kind==="patch"){sfx("offline");j.a.down=true;j.a.downT=S.time;j.a.fire=0;j.a.prog=0;S.ss.lost++;toast(`🧠 The AI agent patched ${j.a.name} with the wrong patch. It's offline.`);}
+    else if(j.kind==="patch"){sfx("offline");j.a.down=true;j.a.why="ai";j.a.downT=S.time;j.a.fire=0;j.a.prog=0;S.ss.lost++;toast(`🧠 The AI agent patched ${j.a.name} with the wrong patch. It's offline.`);}
     else{breach(j.i,null);toast(`🧠 The AI agent "fixed" the leak on ${j.a.name} by opening the firewall to everyone.`);}
   }
   A.job=repair;A.work=0;
@@ -2409,7 +2417,7 @@ function tickManager(dt){
     const P=S.p;M.shoo=keys.fix&&!P.heldBy&&P.stun<=0&&dist(P,p)<80?(M.shoo||0)+dt:0;
     if(M.shoo>=MGR_SHOO_HOLD){humanWork();sfx("grab");fl(p,"🙅 Shooed",C.ok);M.sayT=0;mgrSay("shoo");S.mgrShame=Math.max(S.mgrShame,MGR_SHOO_REST);M.state="email";M.work=0;M.tgt=null;return;}
     if(M.work>=MGR_LOOK_TIME){
-      if(Math.random()<0.5){sfx("offline");a.down=true;a.downT=S.time;a.fire=0;a.prog=0;S.ss.lost++;fl(p,"OFFLINE",C.danger);mgrSay("oops");clipEv("mgrbreak");
+      if(Math.random()<0.5){sfx("offline");a.down=true;a.why="inspect";a.downT=S.time;a.fire=0;a.prog=0;S.ss.lost++;fl(p,"OFFLINE",C.danger);mgrSay("oops");clipEv("mgrbreak");
         toast(`👔 Your manager looked at ${a.name}. It's offline now.`);
         // each server broken makes the next absence from the data center longer, for the whole career
         S.mgrBreaks=(S.mgrBreaks||0)+1;S.mgrShame=Math.min(MGR_SHAME_MAX,MGR_SHAME_STEP*S.mgrBreaks);M.state="shame";M.tgt=null;M.work=0;return;}
@@ -3389,7 +3397,7 @@ function tickOnPrem(dt){
   const rate=S.tut?0:(modId()==="audit"?1.3:1)*Math.sqrt(haz())*Math.pow(0.9,retro("patchcal")); // the tutorial pauses compliance clocks
   for(const a of onPremApps()){
     if(a.hidden||a.down||a.miner)continue; // a miner has no patch cycle or license
-    a.timer-=dt*rate;
+    a.timer-=dt*(S.tut&&a===tutLive()?1:rate); // the tutorial's triage lesson runs its one staged clock
     // a license only runs down while the server is running on its rack: in transit it is paused, but a blue-green original stays live and keeps counting
     if(a.lic>0&&S.racks[a.slot]===a){a.lic-=S.tut?0:dt;if(a.lic<=0){a.lic=0;const c=licCost(a);spend("license",c);sfx("licenseRenewed");fl(posOf(a),`📜 −$${c}k`,C.danger,1);toast(`📜 ${a.name}'s license auto-renewed before you moved it. −$${c}k.`);clipEv("licrenew");}}
     if(a.timer<=0&&a.covered){a.covered=false;a.timer=a.maxT;}
@@ -3399,12 +3407,12 @@ function tickOnPrem(dt){
   }
   for(let i=0;i<12;i++){
     const a=S.racks[i];if(!a)continue;
-    if(a.down){spend("downtime",TIER[a.tier].drain*dt);S.err-=TIER[a.tier].sla*dt;continue;} // SLA penalty + error budget burn while offline
+    if(a.down){spend("downtime",TIER[a.tier].drain*dt);upLose(a.why||"other",a,TIER[a.tier].sla*dt);continue;} // SLA penalty + error budget burn while offline
     if(a.fire>0){
       if(freezeActive())continue;
       a.fire+=6*dt*Math.pow(0.8,lvl("suppress"))*(S.tut?0.75:1);spend("fires",0.35*dt);a.spreadT-=dt; // tutorial fires burn a little slower and never spread
       if(a.fire>=50&&a.spreadT<=0&&!S.tut){a.spreadT=3;if(Math.random()<(downCount()>0?0.10:0.35)){const n=neighbors(i).map(j=>S.racks[j]).filter(b=>b&&!b.hidden&&!b.down&&b.fire===0);if(n.length){const b=pick(n);b.fire=6;b.spreadT=3;toast(`🔥 The fire spread to ${b.name}.`);}}}
-      if(a.fire>=100){sfx("offline");a.fire=0;a.down=true;a.downT=S.time;a.prog=0;if(a.hidden)revealApp(a,false);spend("fires",5);S.ss.lost++;
+      if(a.fire>=100){sfx("offline");a.fire=0;a.down=true;a.why="fire";a.downT=S.time;a.prog=0;if(a.hidden)revealApp(a,false);spend("fires",5);S.ss.lost++;
         toast(a.tier==="gold"?`💀 ${a.name} (gold) burned out and went offline. RED ALERT.`:`💀 ${a.name} burned out and went offline. Hold E on it to bring it back up.`);
         fl(RACKS[i],"OFFLINE",C.danger);clipEv("offline");}
     }
@@ -3463,8 +3471,8 @@ function tickCloud(dt){
   S.cloud.forEach((a,i)=>{
     if(!a||a.staged)return;
     if(a.cleanStart>0)a.cleanStart=Math.max(0,a.cleanStart-dt);
-    if(a.down){spend("downtime",TIER[a.tier].drain*dt);S.err-=TIER[a.tier].sla*dt;return;} // failed cutover: offline in the cloud
-    if(a.out){spend("downtime",TIER[a.tier].drain*dt);S.err-=TIER[a.tier].sla*dt;return;} // burned out: an outage, restored like one on-prem
+    if(a.down){spend("downtime",TIER[a.tier].drain*dt);upLose("cutover",a,TIER[a.tier].sla*dt);return;} // failed cutover: offline in the cloud
+    if(a.out){spend("downtime",TIER[a.tier].drain*dt);upLose("fire",a,TIER[a.tier].sla*dt);return;} // burned out: an outage, restored like one on-prem
     if(a.fire>0){
       // a cloud fire (from an escalation) grows slower than one on-prem and never spreads: a smaller blast radius
       if(freezeActive())return;
@@ -3533,8 +3541,8 @@ function tickHazards(dt){
   // Each escalation needs ESC_GAP seconds of full queue, and dipping below full doesn't reset that wait.
   // ticket queue: when it's full, tickets escalate one at a time (each starts a fire) until you work it down.
   // Paused during focus time and explicit change freezes.
-  if(S.tk.length>=ticketLimit()&&!(S.focus>0)){S.escT=(S.escT==null?2:S.escT)-dt*escalationRate();if(S.escT<=0){S.escT=ESC_GAP;S.tk.shift();launchEscalation();}}
-  else S.escT=Math.max(S.escT==null?2:S.escT,2);
+  if(S.tk.length>=ticketLimit()&&!(S.focus>0)&&!tutHold()){S.escT=(S.escT==null?ESC_GAP:S.escT)-dt*escalationRate();if(S.escT<=0){S.escT=ESC_GAP;S.tk.shift();launchEscalation();}}
+  else S.escT=Math.max(S.escT==null?ESC_GAP:S.escT,2); // a dip keeps the wait (at least 2 s); a fresh queue waits the full 12
   for(const e of S.atk)tickEscalation(e,dt);
   S.atk=S.atk.filter(e=>!e.dead);
   } // end unfrozen queue processing
@@ -3728,6 +3736,7 @@ function update(dt){
   if(S.alert&&!was){
     if(S.carry){const copy=liveCopy(S.carry);returnToRack(S.carry);S.carry=null;fl(P,copy?"Copy discarded":"Dropped everything",C.danger);}
     toast(`🚨 RED ALERT: ${crit.map(c=>c.a.name).join(", ")}. Nothing else works until it's fixed. Incident fixes cost no energy.`);unplanned(1,"alert");clipEv("alert");
+    {const c=crit[0],k=alertRoot(c);if(k){const w=S.ss.alertWhy||(S.ss.alertWhy={});w[k]=(w[k]||0)+1;}} // what set it off, for the review
   }
   if(S.alert){S.sirenT=(S.sirenT||0)-dt;if(S.sirenT<=0){S.sirenT=1.6;sfx("siren");}}else S.sirenT=0;
   tickJamAlarm(dt);
@@ -3752,7 +3761,7 @@ function update(dt){
   tickPipeline(dt);
   // a server being moved is in its cutover window: it counts as down at a quarter of the outage rate (MIGRATE_BURN)
   {const moving=shutDownMoving(),m=migrateMult();
-   for(const a of moving){S.err-=TIER[a.tier].sla*m*dt;spend("downtime",TIER[a.tier].drain*m*dt);}
+   for(const a of moving){upLose("move",a,TIER[a.tier].sla*m*dt);spend("downtime",TIER[a.tier].drain*m*dt);}
    if(migrateBurn()>=MIGRATE_WARN&&S.time>=(S.burnT||0)){S.burnT=S.time+30;toast(`⚠️ ${moving.length} servers are shut down for migration and uptime is draining.${S.upgrades.bluegreen?" Slow down, or move fewer at once.":" Move fewer at once, or get Blue-Green Cutovers."}`);}}
   tickOnPrem(dt);cancelDeadCopies();tickCloud(dt);tickFinops(dt);observeTick();spawns(dt);tickHazards(dt);
   for(const b of S.bots){b.flash=Math.max(0,b.flash-dt);(b.kind==="patch"?patchBot:moverBot)(b,dt,(b.kind==="patch"?patchBotSpeed():85)*(infected(b)?INFECT_SPEED:1));}
@@ -4172,7 +4181,7 @@ function drawDebugMetrics(){
     `las_burn_rate_kusd_per_s ${burnRate().toFixed(3)}`,
     `las_queue_depth{q="tickets"} ${S.tk.length} # max ${ticketLimit()}`,
     `las_queue_depth{q="email"} ${S.em.length} # max ${inboxLimit()}`,
-    `las_escalation_wait_seconds ${full?Math.max(0,S.escT??2).toFixed(1):"+Inf"}`,
+    `las_escalation_wait_seconds ${full?Math.max(0,S.escT??ESC_GAP).toFixed(1):"+Inf"}`,
     `las_incidents{kind="fire"} ${vis.filter(a=>a.fire>0).length+S.cloud.filter(a=>a&&a.fire>0).length}`,
     `las_incidents{kind="outage"} ${vis.filter(a=>a.down).length+S.cloud.filter(a=>a&&(a.down||a.out)).length}`,
     `las_incidents{kind="breach"} ${S.cloud.filter(a=>a&&a.breach).length}`,
@@ -4971,6 +4980,25 @@ const TUTOR=[
    enter:T=>{T.a=tutPick(a=>!a.hidden&&!a.down);if(T.a){T.a.fire=20;T.a.spreadT=3;sfx("fireStart");}},
    at:T=>rackOf(T.a),done:T=>!T.a||(!T.a.fire&&!T.a.down),
    ok:"Fire's out. Fires come from escalated tickets, so keeping the desk clear is fire prevention."},
+  /* Triage: a nearly expired patch, a full ticket queue and an email at once. The briefing freezes everything while you
+     read (hold); then the staged server's compliance clock and the queue's escalation clock run for real (live), so
+     the wrong order has its real cost. The welcome email's "all priority 1" joke stays; this is the real answer. */
+  {say:T=>`All at once: <b>${T.tri?T.tri.name:"a server"}</b>'s audit is seconds away, the ticket queue is <b>full</b>, and an email landed. The welcome email said all priority 1. Nope. <b>Patch first</b>: a failed audit can't be undone. <b>Tickets next</b>: a full queue becomes a fire in 12 seconds. <b>Email last</b>: only a full inbox sends a VP.`,
+   next:true,hold:true,
+   enter:T=>{const up=a=>!a.hidden&&!a.down;T.tri=tutPick(a=>up(a)&&a.tier==="silver")||tutPick(a=>up(a)&&a!==T.a)||tutPick(up);
+     if(T.tri){T.tri.covered=false;T.tri.timer=triDeadline(T.tri);}S.energy=Math.max(S.energy,30); // enough to patch
+     S.tk=Array.from({length:ticketLimit()},()=>({age:0}));S.em=[{type:"exec",age:0,life:EMAIL.exec.life}];S.escT=ESC_GAP;
+     sfx("ticket");fl(DESK,"Queue full",C.danger);fl(INBOX,"+1 email",C.muted);},
+   at:T=>rackOf(T.tri)},
+  {say:T=>`Clocks are running. <b>Patch ${T.tri?T.tri.name:"it"}</b>, then the desk: closing one ticket stops the fire clock, so clear them all while you're there. Then the email. Any fire, put it out.`,
+   live:true,
+   enter:T=>{T.aud0=S.ss.audits;T.esc0=S.ss.esc;S.escT=ESC_GAP;if(T.tri&&!T.tri.covered)T.tri.timer=triDeadline(T.tri);},
+   at:T=>{const b=triBurning();
+     return!triPatched(T)?rackOf(T.tri):S.tk.length?DESK:importantMail().length?INBOX:b;},
+   done:T=>triPatched(T)&&!S.tk.length&&!importantMail().length&&!S.atk.length&&!triBurning(),
+   ok:T=>S.ss.audits>T.aud0?"The audit got away while you were elsewhere: money and security gone, and no way to undo it. That's why the nearest deadline you can't take back goes first."
+     :S.ss.esc>T.esc0?"Audit saved, but the full queue sat long enough to escalate and start a fire. Close one ticket and the clock stops."
+     :"That's triage. Whatever can't be undone and is due soonest goes first; a full queue next; email waits until the inbox fills."},
   {say:`See the <b>❓</b> rack? The client forgot to mention that one. They always do. Hold <kbd>E</kbd> on it to investigate: it's free, just slow.`,
    enter:T=>{T.a=tutPick(a=>a.hidden);if(T.a)T.a.hiddenLicenseDue=S.time+150;},at:T=>rackOf(T.a),done:()=>!S.racks.some(a=>a&&a.hidden),
    ok:"Found it. Forgotten servers can come with a license about to renew, so move them before it does."},
@@ -4986,6 +5014,17 @@ const TUTOR=[
    at:()=>S.carry?slotNear():(r=>r?RACKS[r.slot]:null)(nextToMove()),done:()=>false},
 ];
 const tutGrabOK=()=>!S.tut||!!(TUTOR[S.tut.i]||{}).grab;
+// the triage lesson: its briefing holds the escalation clock; its live step runs the staged server's compliance clock
+const tutStep=()=>S&&S.tut?TUTOR[S.tut.i]||{}:{};
+const tutHold=()=>!!tutStep().hold;
+const tutLive=()=>tutStep().live?S.tut.tri:null;
+// time to walk there and patch it, plus a few seconds to spare: enough if you go straight there, not after the desk
+// where an escalation from the lesson is burning (a known rack or a cloud app), so it gets put out before moving on
+const triBurning=()=>{const r=S.racks.find(a=>a&&!a.hidden&&(a.fire>0||a.down));if(r)return RACKS[r.slot];
+  const i=S.cloud.findIndex(a=>a&&!a.staged&&(a.fire>0||a.out));return i<0?null:SLOTS[i];};
+// the staged patch is dealt with once it's covered (remembered: its nearly-over cycle soon ends and starts a fresh one) or its audit failed
+const triPatched=T=>T.triOK||(T.triOK=!T.tri||T.tri.covered||S.ss.audits>T.aud0);
+const triDeadline=a=>{const r=RACKS[a.slot];return Math.hypot(S.p.x-r.x,S.p.y-r.y)/175+0.8+3.5;};
 // grabbing a server before the paperclip asks for it: a scolding over your head, and the tips panel shakes.
 // The lines take turns (no randomness, so a cosmetic nag never shifts the run's odds).
 const TUT_NAGS=["📎 No, no, no! Read the tips!","📎 Not yet! The tip up top. Read it.","📎 Nope. We don't freelance on day one. Read the tips!"];
@@ -5006,7 +5045,7 @@ function tutFitClip(){
   const m=document.createElement("p");m.setAttribute("aria-hidden","true");
   m.style.cssText=`position:absolute;visibility:hidden;left:-9999px;top:0;margin:0;width:${p.clientWidth}px`;
   p.parentNode.appendChild(m);
-  const T={a:{name:"Stapler Registry"},c:{name:"Stapler Registry"}};let h=0;
+  const T={a:{name:"Stapler Registry"},c:{name:"Stapler Registry"},tri:{name:"Stapler Registry"}};let h=0;
   for(const t of[...TUTOR.map(st=>typeof st.say==="function"?st.say(T):st.say),TUT_DONE_SAY]){m.innerHTML=t;h=Math.max(h,m.offsetHeight);}
   m.remove();p.style.minHeight=h+"px";
 }
@@ -5021,7 +5060,7 @@ function tutTick(dt){
   if(!T.entered){T.entered=true;T.t=0;T.ack=false;if(st.enter)st.enter(T);tutRender();}
   T.t+=dt;
   if(st.next?T.ack:st.done(T)){
-    if(st.ok)toast(`📎 ${st.ok}`);sfx("click");
+    if(st.ok)toast(`📎 ${typeof st.ok==="function"?st.ok(T):st.ok}`);sfx("click");
     T.i++;T.entered=false;tutHighlight(null);
   }
 }
@@ -5090,7 +5129,7 @@ function handsOn(){
   mode="title";
   show(`<div class="eyebrow">Hands on Tutorial</div>
   <div class="clipnote big">${CLIP_SVG}<div><h2>It looks like you're trying to migrate a server.</h2><p>Good news: you're in a <b>reverse shadow</b>. Normally the new hire shadows a senior engineer and watches. Today it's the other way round: <b>you</b> do the work, and I, a senior paperclip with more uptime than your whole team, watch and tell you where to go next.</p></div></div>
-  <p>One tiny client, Paperclip Supply Co. Nothing happens unless I set it up, compliance and license clocks are paused, fires and leaks grow a little slower than usual, and I've rigged the cutover odds in your favour. Follow the paperclip on the floor. You'll learn to move servers, patch, close tickets, answer email, fight a fire, find a forgotten server and seal a leak. Then we'll read the end-of-client report together and spend your first improvement sprint.</p>
+  <p>One tiny client, Paperclip Supply Co. Nothing happens unless I set it up, compliance and license clocks are paused (except in one drill), fires and leaks grow a little slower than usual, and I've rigged the cutover odds in your favour. Follow the paperclip on the floor. You'll learn to move servers, patch, close tickets, answer email, fight a fire, find a forgotten server and seal a leak. Then we'll read the end-of-client report together and spend your first improvement sprint.</p>
   <p style="font-size:13px;color:var(--muted)">Move with WASD or the arrows, Space grabs and drops, hold E to fix, P pauses. On a phone, drag on the left half and use GRAB and FIX. Nothing here counts toward your career records.</p>
   <div class="row"><button class="btn" data-act="handsgo">Let's go</button><button class="btn ghost" data-act="menu">Main menu</button></div>`);
 }
@@ -5315,6 +5354,50 @@ function capacityLine(){
     :`You planned 13 points. Unplanned work ate ${Math.round(u)}${parts.length?` (${parts.join(", ")})`:""}${S.cap-(S.capBack||0)===5&&13-Math.round(u)<5?", but the team always keeps at least 5":""}.${S.capBack?` Finishing ${S.capEarly} days early won ${S.capBack} back.`:""} You have <b>${S.cap} points</b>.`;
   return`<div class="modcard" style="border-color:var(--ai)">${msg}</div>`;
 }
+/* ---------- What cost you most: this client's damage traced back to its root cause ----------
+   Each cause is scored by what it took as a share of what you can't afford to lose: the uptime budget, 100 security
+   and the 13 planned sprint points. The biggest gets one line with what happened and how to avoid it; the next one is
+   named under it. It only reads this client's records (S.ss): it never changes S and uses no randomness. */
+const COST_MIN=0.05; // under 5% of a meter isn't worth a lesson
+const UP_ROOT={fire:"tickets",move:"moves",cutover:"cutovers",inspect:"inspect",ai:"ai",temp:"temp"};
+const COST_WHY={
+  tickets:{icon:"🎫",name:"Escalated tickets",tip:"Work the ticket queue down before it's full. A full queue escalates after 12 seconds, and every escalation sets a server on fire. Put fires out before they burn through."},
+  patches:{icon:"📋",name:"Missed patches",tip:"Patch a server once its countdown circle turns yellow. A covered cycle can't fail its audit."},
+  leaks:{icon:"💧",name:"Cloud leaks",tip:"Hold E on a cloud leak while it's small. A leak that fills up becomes a breach, and breaches spread to their neighbors."},
+  moves:{icon:"🚚",name:"Migration downtime",tip:"Move fewer servers at once: each one counts as down while it's carried or on the pipeline."},
+  cutovers:{icon:"☁️",name:"Failed cutovers",tip:"A failed cutover stays down until you deal with it. Hold E on it to retry, or hold Space on it to roll it back."},
+  email:{icon:"📧",name:"Ignored email",tip:"Answer email before the inbox is full, or a VP comes looking for you."},
+  inspect:{icon:"👔",name:"Manager inspections",tip:"When your manager starts inspecting a server, hold E at it to cancel the inspection."},
+  ai:{icon:"🧠",name:"The AI agent's mistakes",tip:"Bring what it breaks back up quickly. Each foundation upgrade makes it right more often at that job."},
+  temp:{icon:"🧑‍💼",name:"The temp's mistakes",tip:"Bring what the temp breaks back up quickly."},
+};
+// the root cause of a red alert, from the first item that set it off
+const alertRoot=c=>!c?null:c.kind==="breach"?"leaks":c.kind==="cloudout"?"tickets":c.kind==="cloudrestore"?"cutovers":UP_ROOT[c.a.why]||null;
+function costRank(ss=S.ss){
+  const r={},add=(k,part,v)=>{if(!k||!(v>0))return;const o=r[k]||(r[k]={k,up:0,sec:0,pts:0});o[part]+=v;};
+  for(const[c,v]of Object.entries(ss.up||{}))add(UP_ROOT[c],"up",v);
+  const sec=ss.sec||{};add("leaks","sec",sec.breach);add("patches","sec",sec.audit);
+  const why=ss.why||{},aw=ss.alertWhy||{},nA=Object.values(aw).reduce((x,y)=>x+y,0);
+  add("tickets","pts",why.esc);add("patches","pts",why.audit);add("email","pts",why.exec);
+  if(nA)for(const[k,n]of Object.entries(aw))add(k,"pts",(why.alert||0)*n/nA); // a Postmortem refund shrinks every cause alike
+  const max=S.errMax||1;
+  return Object.values(r).map(o=>({...o,share:o.up/max+o.sec/100+o.pts/13})).filter(o=>o.share>=COST_MIN).sort((a,b)=>b.share-a.share);
+}
+function costBlock(){
+  const ss=S.ss,top=costRank(ss);if(!top.length)return"";
+  const o=top[0],w=COST_WHY[o.k],n=(x,s,p)=>`${x} ${x===1?s:p||s+"s"}`;
+  const lead={tickets:ss.esc&&`${n(ss.esc,"ticket")} escalated`,patches:ss.audits&&`${n(ss.audits,"audit")} failed`,leaks:ss.breaches&&`${n(ss.breaches,"breach","breaches")}`,
+    cutovers:(ss.att-ss.mig)>0&&`${n(ss.att-ss.mig,"cutover")} failed`,email:ss.vp&&`a VP came looking ${n(ss.vp,"time")}`}[o.k];
+  const who=Object.entries((ss.upWho||{})).filter(([c])=>UP_ROOT[c]===o.k).flatMap(([,m])=>Object.entries(m)).sort((a,b)=>b[1]-a[1])[0];
+  const upPct=Math.round(o.up/(S.errMax||1)*100),pts=Math.round(o.pts*2)/2,parts=[];
+  if(upPct>=1)parts.push(`${upPct>=100?"more than your whole":`${upPct}% of your`} uptime budget${who?` (mostly ${who[0]})`:""}`);
+  if(Math.round(o.sec)>=1)parts.push(`${Math.round(o.sec)} security`);
+  if(pts>0)parts.push(`${pts} sprint point${pts===1?"":"s"}`);
+  const cost=parts.length>1?`${parts.slice(0,-1).join(", ")} and ${parts[parts.length-1]}`:parts[0]||"a little of everything";
+  const extra=o.k==="moves"&&!S.upgrades.bluegreen?" Blue-Green Cutovers keep the original running, so a move costs nothing.":"";
+  const next=top[1]?`<small style="display:block;margin-top:6px;color:var(--muted)">Next biggest: ${COST_WHY[top[1].k].icon} ${COST_WHY[top[1].k].name}.</small>`:"";
+  return`<div class="modcard cost">📉 <b>What cost you most: ${w.icon} ${w.name}.</b> ${lead?`${lead[0].toUpperCase()+lead.slice(1)}, costing`:"It cost"} ${cost}. <b>Next time:</b> ${w.tip}${extra}${next}</div>`;
+}
 /* Level 4 AI: the agent can do your manager's job, so you can let them go. The freeze, the recovery boost and the
    email foundation stay (the agent runs them now); the walking around, the chatting, the guarding and the inspections go. */
 function fireBossBlock(){
@@ -5402,8 +5485,9 @@ function review(){
   ${S.payCuts&&S.payCutAt===S.sprint?payCutNote():""}<div class="row"><button class="btn" data-act="next">Start engagement: ${nx.short}</button><button class="btn ghost sm" data-act="retire">Retire and see your career</button></div>`}`;
   show(`${afterOn()?`<button class="btn sm ghost apmin" id="apmin" aria-label="Minimize the review to watch the afterparty">▾ Watch the afterparty</button>`:""}<div class="eyebrow">Engagement ${S.sprint} · complete</div><h2>${done.name}</h2>
   <div class="row"><div class="stars" aria-label="${done.stars} of 5 stars">${stars(done.stars)}</div><div style="color:var(--muted);font-size:13.5px">Client satisfaction. Promoted to <b style="color:var(--ink)">${careerTitle()}</b>.</div></div>
-  ${clipNote(`This is the <b>end-of-client report</b>. The stars are the client's rating, and they're your career score: breaches, three or more failed audits, using up half the uptime budget and finishing past the lease target each cost stars. Below them is what actually happened, money included. Every client gets one of these.`)}
+  ${clipNote(`This is the <b>end-of-client report</b>. The stars are the client's rating, and they're your career score: breaches, three or more failed audits, using up half the uptime budget and finishing past the lease target each cost stars. Below them is what actually happened, money included, and what cost you the most, with how to avoid it next time. Every client gets one of these.`)}
   ${statBlock()}
+  ${costBlock()}
   ${S.secRefill>0?`<p style="font-size:13px;color:var(--ok)">🛡️ Security review between clients: +${Math.round(S.secRefill)} security (now ${Math.round(S.security)}).</p>`:""}
   <blockquote>"${S.quote}"<cite>${client().contact}</cite></blockquote>
   ${rumorBlock()}
