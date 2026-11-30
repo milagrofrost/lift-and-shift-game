@@ -6,12 +6,12 @@
    an endless three-lane runner down a data-centre aisle, and Tanner the vendor rep is chasing you:
    - Racks parked in the aisle block a lane: change lanes. BLOCKERs are low barriers: jump them. Process gates (CAB
      APPROVAL, CHANGE FREEZE, …) hang at head height: roll under them, like everyone else does. Swag (Tanner's) lies
-     on the floor: jump it. Hitting any of them doesn't end the run: you stumble, slow down, and Tanner gains on you.
-   - VPs walk at you: change lanes, or a VP catches you and the run is over.
+     on the floor: jump it. VPs walk at you: change lanes. Hitting any of them doesn't end the run: you stumble, slow
+     down, and Tanner gains on you.
    - Coffee: WIRED for 4 seconds (the floor's coffee glow), and you pull away from him.
    - Donuts spin in the aisle: one gives you a 1-second mouthful (see-through, like the floor's donut): VPs can't stop
      you and Tanner can't tag you. Donuts often sit just in front of a VP.
-   Tanner catching you, or a VP, is ESCALATED and the run restarts.
+   Only Tanner catching you ends the run (ESCALATED), and it restarts.
 
    Without focus it plays itself (autopilot, which glances at its phone now and then and crashes). Click it, or tab into
    it, and you're driving: ←/→ or A/D change lanes, ↑/W/Space jump, ↓/S roll. On touch, swipe; a tap jumps. Esc or ×
@@ -40,7 +40,7 @@ const DONUT_T = 1;                          // a donut's mouthful: seconds of pa
 const SEE_VENDOR = 0.45;                    // under this gap he's on screen behind you
 const KINDS = {
   rack: {block: true, h: 1.7, w: 0.82},     // change lanes, or stumble
-  vp: {block: true, h: 1.25, w: 0.5, walk: 2}, // change lanes (or have a mouthful of donut); walks at you, never into the row ahead
+  vp: {block: true, h: 1.25, w: 0.5, walk: 2}, // change lanes, stumble, or walk through with a mouthful of donut; walks at you, never into the row ahead
   blocker: {low: true, h: 0.36, w: 0.96},   // jump, or stumble
   gate: {high: true, h: 1.5, w: 0.98},      // roll under, or stumble
   swag: {low: true, h: 0.32, w: 0.42},      // jump, or stumble
@@ -51,10 +51,9 @@ const KINDS = {
 const GATES = ["CAB APPROVAL", "CHANGE FREEZE", "MANDATORY TRAINING", "SECURITY REVIEW",
   "SIGN-OFF REQUIRED", "BEST PRACTICES", "DUE DILIGENCE", "GOVERNANCE", "RACI MATRIX", "PER MY LAST EMAIL", "POLICY 4.2.7(b)", "ARCHITECTURE REVIEW"];
 const SWAG = ["🧢", "👕", "🧦", "🥤"];
-const CRASH_LINES = {vp: "Caught by a VP. \"Quick question…\" (With a mouthful of donut you'd have walked right past.)",
-  vendor: "Tanner caught you. A 4.2 s demo of a platform you'll never buy. (Coffee keeps him back.)"};
+const CRASH_LINES = {vendor: "Tanner caught you. A 4.2 s demo of a platform you'll never buy. (Coffee keeps him back.)"};
 // what a stumble says (the run goes on; Tanner gains)
-const BUMP_LINES = {rack: "Shouldered a rack. It was in the aisle for a reason (nobody knows the reason).",
+const BUMP_LINES = {vp: "A VP: \"Quick question…\"", rack: "Shouldered a rack. It was in the aisle for a reason (nobody knows the reason).",
   blocker: "Tripped over a BLOCKER. It's been in the backlog since Q2.", gate: "Held up at {gate}. There's a form for that.", swag: "{icon} Tripped on swag."};
 // captions under the clip, cycled on a counter
 const CAPTIONS = ["wait for it…", "part 47", "the incident is fine, keep watching", "this is the most productive part of the call",
@@ -167,9 +166,9 @@ function step(dt, auto) {
       if (o.kind === "coffee") {st.wiredT = WIRED_T; say("☕ WIRED: pulling away"); beep("coffee");}
       else {st.score += 10; st.donutT = DONUT_T; beep("donut");}
     } else if (o.kind === "vp") {
-      if (st.donutT > 0) {o.hit = true; say("🍩 Mouth full. The VP's quick question bounced off.");}
-      else {crash("vp"); return;}
-    } else if (k.block || (k.low && h < CLEAR_JUMP) || (k.high && st.rollT <= 0)) { // a stumble: slowed, and Tanner gains
+      if (st.donutT > 0) {o.hit = true; say("🍩 Mouth full. The VP's quick question bounced off."); continue;}
+    }
+    if (k.block || (k.low && h < CLEAR_JUMP) || (k.high && st.rollT <= 0)) { // a stumble: slowed, and Tanner gains
       o.hit = true; st.slowT = SLOW_T; st.gap -= BUMP; beep("bump");
       say(`${BUMP_LINES[o.kind].replace("{gate}", o.label).replace("{icon}", o.icon)} Tanner's gaining.`);
     }

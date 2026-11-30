@@ -2376,7 +2376,7 @@ test("Lane Change Management: lanechange opens it; it plays itself, lays the sam
     const solo = (kind, move, setup) => { LN.reset(1); const s = LN.state(); s.objs = [{kind, lane: 0, z: 4, label: "CAB APPROVAL", icon: "🧢"}]; s.nextZ = 1e9; if (setup) setup(s);
       for (let k = 0; k < 60 && !s.crash; k++) { if (move && s.objs[0] && s.objs[0].z < move.at) { LN.act[move.do](); move.at = -99; } LN.step(1 / 60, false); } return s; };
     const stumbled = s => !s.crash && s.slowT > 0 && s.gap < LN.GAP0 - LN.BUMP + 0.05;
-    for (const kind of ["rack", "blocker", "gate", "swag"]) check(stumbled(solo(kind)), `running into a ${kind} should slow you and let the vendor gain, not end the run`);
+    for (const kind of ["rack", "vp", "blocker", "gate", "swag"]) check(stumbled(solo(kind)), `running into a ${kind} should slow you and let the vendor gain, not end the run`);
     const clear = s => !s.crash && s.slowT === 0 && s.gap > LN.GAP0;
     check(clear(solo("blocker", {at: 2.6, do: "jump"})), "jumping a BLOCKER still tripped you");
     check(clear(solo("swag", {at: 2.6, do: "jump"})), "jumping the swag still tripped you");
@@ -2384,16 +2384,15 @@ test("Lane Change Management: lanechange opens it; it plays itself, lays the sam
     check(clear(solo("rack", {at: 3, do: "left"})), "changing lanes didn't dodge the rack");
     check(stumbled(solo("rack", {at: 2.6, do: "jump"})), "jumped over a rack");
     check(LN.GATES.length === 12 && LN.GATES[0] === "CAB APPROVAL" && !LN.GATES.includes("PROPER PROCEDURES"), "the gate signs aren't the chosen twelve");
-    check(solo("vp").crash === "vp", "a VP didn't catch you");
     const d = solo("donut"); check(d.donutT > 0 && d.donutT <= LN.DONUT_T && d.score >= 10 && !d.crash, "a donut didn't give you a mouthful");
     for (let i = 0; i < 60 * LN.DONUT_T; i++) LN.step(1 / 60, false); check(d.donutT === 0, "a donut's mouthful lasted more than its second");
-    check(!solo("vp", null, s => { s.donutT = 0.8; }).crash, "a mouthful of donut didn't get you past the VP");
-    check(solo("vp", null, s => { s.donutT = 0.1; }).crash === "vp", "the mouthful ran out but the VP still let you past");
+    check(clear(solo("vp", null, s => { s.donutT = 0.8; })), "a mouthful of donut didn't get you past the VP untouched");
+    check(stumbled(solo("vp", null, s => { s.donutT = 0.1; })), "the mouthful ran out but the VP still let you past");
     const cf = solo("coffee"); check(cf.wiredT > 0 && !cf.crash, "coffee didn't make you WIRED");
     for (let i = 0; i < 120; i++) LN.step(1 / 60, false); check(cf.gap > LN.GAP0 + 0.1, `coffee didn't pull you away from the vendor (gap ${cf.gap})`);
     check(solo("swag", null, s => { s.gap = 0.2; }).crash === "vendor", "the vendor didn't catch you when the gap ran out");
     const ghost = solo("swag", null, s => { s.gap = 0.2; s.donutT = 1; }); check(!ghost.crash && ghost.gap > 0, "the vendor tagged you through a mouthful of donut");
-    const k = solo("vp"); for (let i = 0; i < 60 * LN.CRASH_T + 5; i++) LN.step(1 / 60, false); check(!k.crash && k.score < 1 && Math.abs(k.gap - LN.GAP0) < 0.01, "a crash didn't restart the run");
+    const k = solo("swag", null, s => { s.gap = 0.2; }); for (let i = 0; i < 60 * LN.CRASH_T + 5; i++) LN.step(1 / 60, false); check(!k.crash && k.score < 1 && Math.abs(k.gap - LN.GAP0) < 0.01, "a crash didn't restart the run");
     check(G.S === S && look() === snap, "Lane Change Management changed the run");
     check(calls === 0, `Lane Change Management used Math.random ${calls} times`);
     el.dispatchEvent(new W.KeyboardEvent("keydown", {key: "Escape", bubbles: true})); check(el.hidden && !LN.running() && G.mode === "play", "Esc didn't just close it, or it kept running");
