@@ -26,6 +26,7 @@
 <script src="./assets/statuspage.js"></script>
 <script src="./assets/wiresnark.js"></script>
 <script src="./assets/grifana.js"></script>
+<script src="./assets/lanechange.js"></script>
 <script src="./assets/certificate.js"></script>
 <style>
 /* ==== Styles ==== */
@@ -3166,7 +3167,7 @@ $("freeze").addEventListener("click",useFreeze);
 document.getElementById("mus").addEventListener("click",()=>{audio();setMusic(!MUS.on);});
 setMusic(MUS.on);
 addEventListener("keydown",e=>{
-  if(e.target&&e.target.closest&&e.target.closest("#devterm,#gitamp,#packetdrop,#statuspage,#wiresnark,#grifana"))return; // a window has the keys (Esc there is that window's)
+  if(e.target&&e.target.closest&&e.target.closest("#devterm,#gitamp,#packetdrop,#statuspage,#wiresnark,#grifana,#lanechange"))return; // a window has the keys (Esc there is that window's)
   if(e.target&&(e.target.id==="avatar"||e.target.id==="certname"||e.target.closest&&e.target.closest("#hatejar")))return; // typing in the avatar box, the certificate's name or the hate jar's invoice (M would toggle sound, ` would open the terminal)
   if(mode==="credits"){e.preventDefault();return;} // the ending plays out in full: keys do nothing
   if(mode==="restored"){e.preventDefault();if(!e.repeat)play();return;}
@@ -6585,6 +6586,7 @@ function careerResume(){
    CLI drives Cisco-style help (?, ping ?, p?). The cheat is deliberately not in it. */
 const cli=(d,sub)=>({d,sub});
 const CLI={
+  brainrot:cli("Same as lanechange, for honesty"),
   cat:cli("Read a file",{"passwords.txt":cli("Please don't"),"resume_final_v7_REAL.docx":cli("Your qualifications")}),
   cd:cli("Change directory",{"<dir>":cli("A directory from ls")}),
   cowsay:cli("A cow says it",{"<text>":cli("What the cow says")}),
@@ -6600,6 +6602,7 @@ const CLI={
   history:cli("Show earlier commands"),
   htop:cli("Same as grafana, for people who miss top"),
   journalctl:cli("Show this client's event log"),
+  lanechange:cli("Play the attention-retention clip (CAB approved)"),
   kubectl:cli("Container orchestration",{get:cli("List resources",{pods:cli("List pods")})}),
   ls:cli("List files"),
   man:cli("Read the manual",{restore:cli("Recovery point and recovery time objectives")}),
@@ -6607,7 +6610,7 @@ const CLI={
   pwd:cli("Show where you are"),
   restore:cli("Go back to a restore point",{"<mm:ss>":cli("A 💾 time from journalctl")}),
   rm:cli("Delete files",{"-rf":cli("Without asking",{"/":cli("All of it")})}),
-  spog:cli("Same as warroom: a single pane of glass (six panes)"),
+  spog:cli("Same as warroom: a single pane of glass (seven panes)"),
   sudo:cli("Run as administrator",{"<anything>":cli("Go on, then")}),
   terraform:cli("Infrastructure as code",{plan:cli("Preview the changes")}),
   uptime:cli("Show uptime"),
@@ -6668,7 +6671,7 @@ const FILES={"":["resume_final_v7_REAL.docx","passwords.txt","do_not_delete/"],d
    from the top left in their stacking order, each title bar showing. Draw-only, outside S; the terminal keeps the keys. */
 const WAR_GAP=8,WAR_STEP=30;
 // [id, minimum width, minimum height, resizable]: left column top to bottom, then right column (Gitamp keeps its size)
-const WAR_WINS=[["devterm",300,150,1],["grifana",320,200,1],["wiresnark",320,180,1],["gitamp",0,0,0],["statuspage",260,160,1],["packetdrop",280,200,1]];
+const WAR_WINS=[["devterm",300,150,1],["grifana",320,200,1],["wiresnark",320,180,1],["gitamp",0,0,0],["statuspage",260,160,1],["packetdrop",280,200,1],["lanechange",250,200,1]];
 // pure: where each window goes for a viewport (vw×vh), the game's column (gl..gr) and Gitamp's height (gaH). Returns
 // {ring:true, rects:{id:{x,y,w,h}}} when it fits, else {ring:false} (the caller cascades)
 function warLayout(vw,vh,gl,gr,gaW,gaH,ids){
@@ -6686,7 +6689,7 @@ function warLayout(vw,vh,gl,gr,gaW,gaH,ids){
 }
 function warroom(){
   devShow();
-  if(GA)GA.open();if(GA&&GA.vis)GA.vis.open();if(SP)SP.open();if(WS)WS.open();if(GF)GF.open();
+  if(GA)GA.open();if(GA&&GA.vis)GA.vis.open();if(SP)SP.open();if(WS)WS.open();if(GF)GF.open();if(LN)LN.open();
   const els=WAR_WINS.map(w=>[w[0],$(w[0])]).filter(([,e])=>e&&!e.hidden&&document.fullscreenElement!==e);
   const ids=els.map(([id])=>id),stage=document.querySelector(".stage").getBoundingClientRect(),ga=$("gitamp");
   const L=warLayout(innerWidth,innerHeight,stage.left,stage.right,ga?ga.offsetWidth:0,ga?ga.offsetHeight:0,ids);
@@ -6710,6 +6713,7 @@ function cliRun(cmd,raw=cmd){
   if(h==="warroom"||h==="spog"){const n=warroom();out=h==="spog"?`Single pane of glass, as promised. (Panes: ${n}.)`:`Joining the bridge… ${n} people are presenting. Nobody is driving.`;}
   else if(h==="gitamp"&&GA){GA.open();out="Opening Gitamp… It really whips the vendor's SaaS.";}
   else if((h==="grafana"||h==="htop")&&GF){GF.open();out=h==="htop"?"htop: 1 task, 1 thread, load average: yes. Opening Grifana instead, because graphs look better in the post-mortem.":"Opening Grifana · Floor overview. Observability for people who will look at it exactly once, during the post-mortem.";}
+  else if((h==="lanechange"||h==="brainrot")&&LN){LN.open();out=h==="brainrot"?"Opening the attention-retention clip. Nobody leaves the bridge call now.":"Opening Lane Change Management. Approved by the CAB for use during bridge calls. Click it to drive.";}
   else if((h==="wiresnark"||h==="tcpdump")&&WS){WS.open();out=h==="tcpdump"?"tcpdump: listening on eth0, link-type EN10MB. Opening WireSnark instead, because you deserve colours.":"Capturing from eth0 (the floor). The world's most popular network protocol analyzer, now with opinions.";}
   else if(h==="curl"&&SP&&/^(https?:\/\/)?status\b/.test(rest)){SP.open();out="HTTP/1.1 200 OK\nContent-Type: text/optimism\n\nOpening the status page. Everything is fine.";}
   else if(h==="curl")out=`curl: (6) Could not resolve host: ${rest.split(" ")[0]||"nothing"}. It's DNS. Try: curl status`;
@@ -7025,6 +7029,9 @@ const WS=typeof window.LasWireSnark==="function"?window.LasWireSnark({resizable:
 /* Grifana (assets/grifana.js): a dashboard of the floor's numbers over game time, opened with `grafana` or `htop`. It only
    reads what the floor and HUD show (known servers only) and uses no randomness. Null if it didn't load. */
 const GF=typeof window.LasGrifana==="function"?window.LasGrifana({resizable:makeResizable,get S(){return S},get mode(){return mode},ticketLimit,inboxLimit,burnRate,liveCloud}):null;
+/* Lane Change Management (assets/lanechange.js): the war room's attention-retention clip, an endless three-lane runner,
+   opened with `lanechange` or `brainrot` (and by warroom). It never reads or touches S and has its own seeded generator. */
+const LN=typeof window.LasLanes==="function"?window.LasLanes({resizable:makeResizable,tone,sndRand,RM,get soundOn(){return AU.on},get avatar(){return AVATAR}}):null;
 /* The tutorial certificate (assets/certificate.js): draws it and makes the PDF. Null if it didn't load, which hides it. */
 const CERT=typeof window.LasCert==="function"?window.LasCert():null;
 const SP=typeof window.LasStatus==="function"?window.LasStatus({resizable:makeResizable,get S(){return S},get mode(){return mode},CO,client,lvl}):null;
