@@ -2384,6 +2384,7 @@ test("Lane Change Management: lanechange opens it; it plays itself, lays the sam
     check(clear(solo("rack", {at: 3, do: "left"})), "changing lanes didn't dodge the rack");
     check(clear(solo("esc", null, s => { s.objs[0].z = 20; s.lane = 1; s.x = 1; })), "an escalation in another lane still hit you");
     const esc = solo("esc", null, s => { s.objs[0].z = 25; }); check(stumbled(esc), "an escalation flying down your lane didn't reach you within a second");
+    check(clear(solo("esc", {at: 6, do: "jump"}, s => { s.objs[0].z = 25; })), "jumping the escalation still hit you");
     const storm = solo("replyall"); check(!storm.crash && storm.slowT > 0.8 && storm.gap < LN.GAP0 - LN.BUMP * 1.4, `a Reply-All storm should bury you for longer (slow ${storm.slowT}, gap ${storm.gap})`);
     check(clear(solo("replyall", {at: 2.6, do: "jump"})), "jumping the Reply-All storm still buried you");
     check(stumbled(solo("rack", {at: 2.6, do: "jump"})), "jumped over a rack");

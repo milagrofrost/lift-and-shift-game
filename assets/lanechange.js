@@ -7,7 +7,7 @@
    - Racks parked in the aisle block a lane: change lanes. BLOCKERs are low barriers: jump them. Process gates (CAB
      APPROVAL, CHANGE FREEZE, …) hang at head height: roll under them, like everyone else does. Swag (Tanner's) lies
      on the floor: jump it. VPs walk at you: change lanes. Escalations (🚨, the floor's own) fly at you fast down one
-     lane: change lanes. A Reply-All storm is a wall of 📧 across every lane: jump it, or you're buried for longer.
+     lane: jump them or change lanes. A Reply-All storm is a wall of 📧 across every lane: jump it, or you're buried for longer.
      Hitting any of them doesn't end the run: you stumble, slow down, and Tanner gains on you.
    - Coffee: WIRED for 4 seconds (the floor's coffee glow), and you pull away from him.
    - Donuts spin in the aisle: one gives you a 1-second mouthful (see-through, like the floor's donut): VPs can't stop
@@ -45,7 +45,7 @@ const KINDS = {
   blocker: {low: true, h: 0.36, w: 0.96},   // jump, or stumble
   gate: {high: true, h: 1.5, w: 0.98},      // roll under, or stumble
   swag: {low: true, h: 0.32, w: 0.42},      // jump, or stumble
-  esc: {block: true, h: 0.5, w: 0.5, walk: 16, y: 0.55}, // an escalation flying at you: change lanes, or stumble
+  esc: {low: true, h: 0.5, w: 0.5, walk: 16, y: 0.12}, // an escalation flying at you, low: jump it or change lanes, or stumble
   replyall: {low: true, h: 0.5, w: 1, bumpX: 1.5, slow: 1.6}, // a Reply-All storm across every lane: jump, or stumble for longer
   donut: {pick: true, h: 0.4, w: 0.4},      // a 1-second mouthful
   coffee: {pick: true, h: 0.45, w: 0.42},   // WIRED: pull away from Tanner
