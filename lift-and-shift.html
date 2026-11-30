@@ -334,10 +334,14 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:960/560;touch-action:no
 @keyframes toast{0%{opacity:0;transform:translateY(6px)}7%{opacity:1;transform:none}82%{opacity:1}100%{opacity:0}}
 .help{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 16px}
 kbd{font-family:var(--f-mono);font-size:11.5px;background:var(--panel-2);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--ink)}
-#devbtn{position:fixed;left:2px;top:2px;z-index:30;width:24px;height:20px;padding:0;background:none;border:0;color:var(--muted);opacity:.28;font:11px var(--f-mono);cursor:pointer}
-#devbtn:hover,#devbtn:focus-visible{opacity:.8}
-:root[data-theme="light"] #devbtn{opacity:.5} /* a faint grey on a light page all but vanishes: a smidge darker, still unobtrusive */
-:root[data-theme="light"] #devbtn:hover,:root[data-theme="light"] #devbtn:focus-visible{opacity:.9}
+/* the terminal button: a small bordered chip, the prompt in amber, so it reads as a button without shouting */
+#devbtn{position:fixed;left:4px;top:3px;z-index:30;display:flex;align-items:center;justify-content:center;width:30px;height:20px;padding:0 0 1px;box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:5px;color:var(--muted);opacity:.7;font:700 11px/1 var(--f-mono);letter-spacing:-.04em;cursor:pointer;transition:opacity .15s,border-color .15s}
+#devbtn b{color:var(--amber);font-weight:700}
+#devbtn:hover,#devbtn:focus-visible{opacity:1;border-color:var(--amber)}
+/* phones: a bigger target, kept inside the safe area and clear of a rounded screen corner (radius ~40px: 18px in at 8px down clears it) */
+@media (pointer:coarse){
+  #devbtn{left:max(18px,env(safe-area-inset-left,0px));top:max(8px,env(safe-area-inset-top,0px));width:38px;height:28px;font-size:13px;opacity:.8;border-radius:7px}
+}
 #devterm{position:fixed;z-index:35;left:50%;top:12px;transform:translateX(-50%);width:min(680px,calc(100vw - 24px));max-height:min(calc(100vh - 24px),560px);display:flex;flex-direction:column;box-shadow:0 12px 36px rgba(0,0,0,.6);border-radius:6px}
 #devterm .devbar{display:flex;align-items:center;gap:8px;padding:3px 6px 3px 10px;background:#0d2017;border:1px solid #2f6b47;border-bottom:0;border-radius:6px 6px 0 0;color:#7dffa8;font:12px var(--f-mono);cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
 #devterm .devbar i{flex:1}
@@ -495,6 +499,17 @@ kbd{font-family:var(--f-mono);font-size:11.5px;background:var(--panel-2);border:
 @media (display-mode:standalone) and (pointer:coarse) and (orientation:landscape) and (max-height:520px){
   #t-pause{top:calc(env(safe-area-inset-top,0px) + 72px)}
   .stage{width:min(100%,calc((100dvh - 70px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))*960/560))}
+}
+/* touch screens: the terminal button sits inside the safe area, so keep the page clear of it. Tablets drop the page below it;
+   phones in landscape (no brand row) start the HUD row to its right. After the standalone rules so it wins there too. */
+@media (pointer:coarse){
+  .wrap{padding-top:calc(max(8px,env(safe-area-inset-top,0px)) + 32px)}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+  .wrap{padding-top:max(2px,env(safe-area-inset-top,0px))}
+  .top{padding-left:52px}
+  /* level with the HUD chips beside it: same top and height */
+  #devbtn{top:calc(max(2px,env(safe-area-inset-top,0px)) + 8px);height:24.8px;font-size:12px;border-radius:7px}
 }
 /* overlay screens */
 .overlay.ovmin{display:none}
@@ -662,7 +677,7 @@ blockquote cite{display:block;font-style:normal;color:var(--muted);font-size:12p
 <div id="glare" aria-hidden="true"></div>
 <div class="tip" id="tip" role="tooltip" hidden></div>
 <div id="nag" role="dialog" aria-modal="false" aria-labelledby="nag-t" aria-live="polite" hidden></div>
-<button id="devbtn" type="button" aria-label="Console">&gt;_</button>
+<button id="devbtn" type="button" aria-label="Terminal" title="Terminal"><b>&gt;</b>_</button>
 <div id="devterm" hidden role="dialog" aria-label="Terminal"><div class="devbar"><span>tty0 · drag me</span><i></i><button type="button" data-close aria-label="Close the terminal" title="Close (Esc)">×</button></div><div class="devbox"><pre id="devlog"></pre><div class="devline"><span>$</span><input id="devinput" aria-label="Command" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div><div class="bklist" id="bklist"></div><div class="devmenu" id="devmenu"></div></div></div>
 
 <script>
