@@ -4,15 +4,14 @@
 
    Every war room needs a split-screen gameplay clip playing beside the dashboards, so nobody leaves the call. This one is
    an endless three-lane runner down a data-centre aisle, and Tanner the vendor rep is chasing you:
-   - Racks parked in the aisle and VPs walking at you block a lane: change lanes. A donut gets you past a VP (the VP
-     takes the donut instead of you).
-   - BLOCKERs are low barriers: jump them. Process gates (PROPER PROCEDURES, FOLLOWING THE RULES, …) hang at head
-     height: roll under them, like everyone else does.
-   - Swag (Tanner's) on the floor trips you up: you slow down and he gains on you. Jump it.
-   - Coffee: WIRED for a few seconds, and you pull away from him.
-   - Donuts spin in the aisle: collect up to 3. Each one gets you past one VP, or buys Tanner off once when he catches
-     you (he takes the donut instead of giving you the demo).
-   Tanner catching you with no donut, or hitting anything else, is ESCALATED and the run restarts.
+   - Racks parked in the aisle block a lane: change lanes. BLOCKERs are low barriers: jump them. Process gates (CAB
+     APPROVAL, CHANGE FREEZE, …) hang at head height: roll under them, like everyone else does. Swag (Tanner's) lies
+     on the floor: jump it. Hitting any of them doesn't end the run: you stumble, slow down, and Tanner gains on you.
+   - VPs walk at you: change lanes, or a VP catches you and the run is over.
+   - Coffee: WIRED for 4 seconds (the floor's coffee glow), and you pull away from him.
+   - Donuts spin in the aisle: one gives you a 1-second mouthful (see-through, like the floor's donut): VPs can't stop
+     you and Tanner can't tag you. Donuts often sit just in front of a VP.
+   Tanner catching you, or a VP, is ESCALATED and the run restarts.
 
    Without focus it plays itself (autopilot, which glances at its phone now and then and crashes). Click it, or tab into
    it, and you're driving: ←/→ or A/D change lanes, ↑/W/Space jump, ↓/S roll. On touch, swipe; a tap jumps. Esc or ×
@@ -35,28 +34,28 @@ const CRASH_T = 1.3, STEP = 1 / 60;
 const SLIP = 0.05;                          // autopilot: chance per decision that it's on its phone instead
 // the vendor chase: GAP is how far back Tanner is (1 = nowhere in sight, 0 = he has you)
 const GAP0 = 0.55, GAP_BACK = 0.015;        // start; how fast you pull away on your own (per second)
-const SWAG_HIT = 0.3, SLOW_T = 0.8, SLOW = 0.55; // swag: gap lost, how long you're slowed, and to what speed
+const BUMP = 0.3, SLOW_T = 0.8, SLOW = 0.55; // hitting a rack, blocker, gate or swag: gap lost, how long you're slowed, to what speed
 const WIRED_T = 4, WIRED_PULL = 0.09, WIRED_SPEED = 1.15; // coffee: seconds, gap gained per second, run speed
-const DONUT_MAX = 3, BOUGHT_OFF = 0.4;      // donuts you can carry; where Tanner drops back to when bought off
+const DONUT_T = 1;                          // a donut's mouthful: seconds of passing VPs and not being tagged
 const SEE_VENDOR = 0.45;                    // under this gap he's on screen behind you
 const KINDS = {
-  rack: {block: true, h: 1.7, w: 0.82},     // change lanes
-  vp: {block: true, h: 1.25, w: 0.5, walk: 2}, // change lanes (or spend a donut); walks at you, never into the row ahead
-  blocker: {low: true, h: 0.36, w: 0.96},   // jump
-  gate: {high: true, h: 1.5, w: 0.98},      // roll under
-  swag: {low: true, soft: true, h: 0.32, w: 0.42}, // jump, or slow down and Tanner gains
-  donut: {pick: true, h: 0.4, w: 0.4},      // carry up to 3
+  rack: {block: true, h: 1.7, w: 0.82},     // change lanes, or stumble
+  vp: {block: true, h: 1.25, w: 0.5, walk: 2}, // change lanes (or have a mouthful of donut); walks at you, never into the row ahead
+  blocker: {low: true, h: 0.36, w: 0.96},   // jump, or stumble
+  gate: {high: true, h: 1.5, w: 0.98},      // roll under, or stumble
+  swag: {low: true, h: 0.32, w: 0.42},      // jump, or stumble
+  donut: {pick: true, h: 0.4, w: 0.4},      // a 1-second mouthful
   coffee: {pick: true, h: 0.45, w: 0.42},   // WIRED: pull away from Tanner
 };
 // the gates: process you duck under, cycled on a counter (no dice: the labels are just labels)
-const GATES = ["PROPER PROCEDURES", "FOLLOWING THE RULES", "CAB APPROVAL", "CHANGE FREEZE", "MANDATORY TRAINING", "SECURITY REVIEW",
+const GATES = ["CAB APPROVAL", "CHANGE FREEZE", "MANDATORY TRAINING", "SECURITY REVIEW",
   "SIGN-OFF REQUIRED", "BEST PRACTICES", "DUE DILIGENCE", "GOVERNANCE", "RACI MATRIX", "PER MY LAST EMAIL", "POLICY 4.2.7(b)", "ARCHITECTURE REVIEW"];
 const SWAG = ["🧢", "👕", "🧦", "🥤"];
-const CRASH_LINES = {rack: "Walked into a rack. It was in the aisle for a reason (nobody knows the reason).",
-  vp: "Caught by a VP. \"Quick question…\" (A donut would have bought you out of it.)",
-  blocker: "Ran into a BLOCKER. It's been in the backlog since Q2.",
-  gate: "Walked straight into {gate}. There's a form for that now.",
-  vendor: "Tanner caught you. A 4.2 s demo of a platform you'll never buy. (Coffee keeps him back. A donut buys him off.)"};
+const CRASH_LINES = {vp: "Caught by a VP. \"Quick question…\" (With a mouthful of donut you'd have walked right past.)",
+  vendor: "Tanner caught you. A 4.2 s demo of a platform you'll never buy. (Coffee keeps him back.)"};
+// what a stumble says (the run goes on; Tanner gains)
+const BUMP_LINES = {rack: "Shouldered a rack. It was in the aisle for a reason (nobody knows the reason).",
+  blocker: "Tripped over a BLOCKER. It's been in the backlog since Q2.", gate: "Held up at {gate}. There's a form for that.", swag: "{icon} Tripped on swag."};
 // captions under the clip, cycled on a counter
 const CAPTIONS = ["wait for it…", "part 47", "the incident is fine, keep watching", "this is the most productive part of the call",
   "POV: you're on mute", "nobody is sharing their screen", "follow for part 48", "the VP left the call 10 minutes ago",
@@ -71,8 +70,8 @@ const pick = a => a[Math.floor(rnd() * a.length)];
 const st = {best: 0, runs: 0, frames: 0};
 function reset(s) {
   if (s != null) seed = s >>> 0;
-  Object.assign(st, {t: 0, dist: 0, speed: SPEED0, score: 0, lane: 0, x: 0, vx: 0, jumpT: 0, rollT: 0, wiredT: 0, slowT: 0, crashT: 0, crash: null, crashGate: "",
-    gap: GAP0, donuts: 0, msg: "", msgT: 0, objs: [], nextZ: 26, cap: st.runs % CAPTIONS.length, capT: 0, decided: null, gateN: 0, swagN: 0});
+  Object.assign(st, {t: 0, dist: 0, speed: SPEED0, score: 0, lane: 0, x: 0, vx: 0, jumpT: 0, rollT: 0, wiredT: 0, slowT: 0, donutT: 0, crashT: 0, crash: null,
+    gap: GAP0, msg: "", msgT: 0, objs: [], nextZ: 26, cap: st.runs % CAPTIONS.length, capT: 0, decided: null, gateN: 0, swagN: 0});
   st.runs++;
 }
 const busy = () => st.crashT > 0;
@@ -90,8 +89,8 @@ function spawnRow(z) {
   const r = rnd(), lanes = [-1, 0, 1];
   if (r < 0.3) { // one or two racks / VPs, never all three lanes
     const free = pick(lanes), others = lanes.filter(l => l !== free), two = rnd() < 0.5;
-    (two ? others : [pick(others)]).forEach(l => st.objs.push({kind: rnd() < 0.35 ? "vp" : "rack", lane: l, z}));
-    if (rnd() < 0.5) st.objs.push({kind: "donut", lane: free, z: z + 1.5, y: 0});
+    (two ? others : [pick(others)]).forEach(l => {const vp = rnd() < 0.35; st.objs.push({kind: vp ? "vp" : "rack", lane: l, z});
+      if (vp && rnd() < 0.5) st.objs.push({kind: "donut", lane: l, z: z - 7, y: 0});}); // grab it and walk straight through the VP
   } else if (r < 0.5) { // a BLOCKER across one or all lanes, sometimes with a donut over it
     const all = rnd() < 0.35, l = pick(lanes);
     (all ? lanes : [l]).forEach(k => st.objs.push({kind: "blocker", lane: k, z}));
@@ -117,6 +116,7 @@ function autopilot() {
   if (near && near.z < react * 2.2 && st.decided !== near) {
     st.decided = near; // one decision per obstacle
     near.dodge = rnd() >= SLIP; // ...unless it's doomscrolling
+    if (near.kind === "vp" && st.donutT > near.z / (st.speed + 2) + 0.05) near.dodge = false; // mouthful: walk right through
     if (near.dodge && KINDS[near.kind].block) {
       const opts = [st.lane - 1, st.lane + 1].filter(l => l >= -1 && l <= 1 && !blockedAt(l, -1, near.z + 6));
       if (opts.length) {const to = opts.length > 1 ? pick(opts) : opts[0]; to < st.lane ? act.left() : act.right();}
@@ -129,7 +129,7 @@ function autopilot() {
   }
   // nothing to dodge: drift toward coffee when Tanner is close, else toward a donut while there's room for one
   if (!near || near.z > react * 2.2) {
-    const want = o => o.kind === "coffee" ? st.gap < 0.5 : st.donuts < DONUT_MAX;
+    const want = o => o.kind === "coffee" ? st.gap < 0.5 : true;
     const p = st.objs.filter(o => KINDS[o.kind].pick && want(o) && o.z > 2 && o.z < 30).sort((a, b) => a.z - b.z)[0];
     if (p && p.lane !== st.lane && !blockedAt(p.lane, -1, p.z + 2)) p.lane < st.lane ? act.left() : act.right();
   }
@@ -149,7 +149,8 @@ function step(dt, auto) {
   if (st.jumpT > 0) st.jumpT = Math.max(0, st.jumpT - dt);
   if (st.rollT > 0) st.rollT = Math.max(0, st.rollT - dt);
   if (st.slowT > 0) st.slowT = Math.max(0, st.slowT - dt);
-  // the chase: you pull away slowly, faster while WIRED; swag let him close in
+  if (st.donutT > 0) st.donutT = Math.max(0, st.donutT - dt);
+  // the chase: you pull away slowly, faster while WIRED; stumbles let him close in
   st.gap = Math.min(1, st.gap + (GAP_BACK + (st.wiredT > 0 ? WIRED_PULL : 0)) * dt);
   if (st.wiredT > 0) st.wiredT = Math.max(0, st.wiredT - dt);
   if (auto) autopilot();
@@ -159,26 +160,28 @@ function step(dt, auto) {
   for (const o of st.objs) {
     const k = KINDS[o.kind], z0 = o.z;
     o.z -= move + (k.walk || 0) * dt;
-    if (!(z0 > 0 && o.z <= 0 && o.lane === lane && !o.got)) continue;
+    if (!(z0 > 0 && o.z <= 0 && o.lane === lane && !o.got && !o.hit)) continue;
     if (k.pick) {
       if (Math.abs((o.y || 0) - h) >= 0.8) continue;
       o.got = true;
       if (o.kind === "coffee") {st.wiredT = WIRED_T; say("☕ WIRED: pulling away"); beep("coffee");}
-      else {st.score += 10; if (st.donuts < DONUT_MAX) st.donuts++; beep("donut");}
-    } else if (k.soft) {
-      if (h >= CLEAR_JUMP) continue;
-      o.got = true; st.slowT = SLOW_T; st.gap -= SWAG_HIT; say(`${o.icon} Tripped on swag. Tanner's gaining`); beep("swag");
-    } else if (o.kind === "vp" && st.donuts > 0) {o.got = true; st.donuts--; say("🍩 The VP took the donut. Meeting averted."); beep("donut");}
-    else if (k.block || (k.low && h < CLEAR_JUMP) || (k.high && st.rollT <= 0)) {crash(o.kind, o.label); return;}
+      else {st.score += 10; st.donutT = DONUT_T; beep("donut");}
+    } else if (o.kind === "vp") {
+      if (st.donutT > 0) {o.hit = true; say("🍩 Mouth full. The VP's quick question bounced off.");}
+      else {crash("vp"); return;}
+    } else if (k.block || (k.low && h < CLEAR_JUMP) || (k.high && st.rollT <= 0)) { // a stumble: slowed, and Tanner gains
+      o.hit = true; st.slowT = SLOW_T; st.gap -= BUMP; beep("bump");
+      say(`${BUMP_LINES[o.kind].replace("{gate}", o.label).replace("{icon}", o.icon)} Tanner's gaining.`);
+    }
   }
   if (st.gap <= 0) {
-    if (st.donuts > 0) {st.donuts--; st.gap = BOUGHT_OFF; say("🍩 Tanner took a donut instead of a demo. He'll be back.");}
+    if (st.donutT > 0) st.gap = 0.02; // he's right there, but you've got a mouthful
     else {st.gap = 0; crash("vendor"); return;}
   }
   st.objs = st.objs.filter(o => o.z > -3 && !o.got);
 }
-function crash(kind, gate) {st.crash = kind; st.crashGate = gate || ""; st.crashT = CRASH_T; st.best = Math.max(st.best, Math.floor(st.score)); beep("crash");}
-const crashLine = () => CRASH_LINES[st.crash].replace("{gate}", st.crashGate);
+function crash(kind) {st.crash = kind; st.crashT = CRASH_T; st.best = Math.max(st.best, Math.floor(st.score)); beep("crash");}
+const crashLine = () => CRASH_LINES[st.crash];
 
 /* ==== Sound: only while you drive, through the game's sound-effect bus ==== */
 function beep(n) {
@@ -187,7 +190,7 @@ function beep(n) {
   if (n === "donut") G.tone(1320 + v * 160, 0.06, {type: "square", vol: 0.04});
   else if (n === "coffee") {G.tone(500, 0.16, {vol: 0.08, slide: 400}); G.tone(990, 0.1, {type: "triangle", vol: 0.06, delay: 0.08});}
   else if (n === "jump") G.tone(330, 0.12, {type: "triangle", vol: 0.06, slide: 260});
-  else if (n === "swag") G.tone(240 + v * 40, 0.18, {type: "triangle", vol: 0.07, slide: -120});
+  else if (n === "bump") G.tone(240 + v * 40, 0.18, {type: "triangle", vol: 0.07, slide: -120});
   else if (n === "crash") {G.tone(300, 0.4, {type: "sawtooth", vol: 0.08, slide: -220}); G.tone(110, 0.3, {type: "square", vol: 0.05, delay: 0.05});}
 }
 
@@ -229,7 +232,7 @@ const FONT = "Inter, Segoe UI, system-ui, sans-serif", EMOJI = `"Segoe UI Emoji"
 let ink = {};
 function readInk() {const cs = getComputedStyle(el); for (const k of ["ceil", "floor", "tile", "wall", "rack", "rackedge", "led", "jam", "tape", "vp", "skin", "vendor", "dough", "frost", "ink", "muted", "acc", "shadow", "bg", "halo"]) ink[k] = cs.getPropertyValue(`--ln-${k}`).trim();}
 // colour emoji take the fill's alpha in some browsers (a see-through coffee): always draw them on an opaque fill
-function emoji(c, t, x, y, size) {c.font = `${Math.round(size)}px ${EMOJI}`; c.textAlign = "center"; c.textBaseline = "middle"; c.globalAlpha = 1; c.fillStyle = "#000000"; c.fillText(t, x, y);}
+function emoji(c, t, x, y, size, alpha = 1) {c.font = `${Math.round(size)}px ${EMOJI}`; c.textAlign = "center"; c.textBaseline = "middle"; c.globalAlpha = alpha; c.fillStyle = "#000000"; c.fillText(t, x, y);}
 function draw(still) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
   if (!w || !h) return;
@@ -265,21 +268,19 @@ function draw(still) {
   }
   if (!playerDrawn) drawPlayer(c, X, Y, U);
   if (st.gap < SEE_VENDOR) drawVendor(c, X(st.vx, 0), h, U(0), 1 - st.gap / SEE_VENDOR, still);
-  // HUD: score, best, donuts, how far back Tanner is
+  // HUD: score, best, how far back Tanner is
   const big = Math.round(Math.max(13, w * 0.06));
   c.textBaseline = "top"; c.textAlign = "left"; c.font = `700 ${big}px ${FONT}`;
   outlined(c, `${Math.floor(st.score)}`, 10, 8, ink.ink);
   c.font = `600 11px ${FONT}`;
   outlined(c, `BEST ${st.best}`, 10, 10 + big + 2, ink.muted);
-  const dy = 10 + big + 22;
-  for (let i = 0; i < DONUT_MAX; i++) donut(c, 18 + i * 20, dy + 6, 7, 1, i < st.donuts ? 1 : 0.22, still);
-  const by = dy + 20, bw = Math.min(110, w * 0.3);
+  const by = 10 + big + 22, bw = Math.min(110, w * 0.3);
   c.font = `700 10px ${FONT}`; outlined(c, "VENDOR", 10, by, st.gap < 0.25 ? ink.jam : ink.muted);
   c.fillStyle = ink.shadow; c.fillRect(10, by + 13, bw, 5);
   c.fillStyle = st.gap < 0.25 ? ink.jam : st.gap < 0.5 ? ink.tape : ink.led; c.fillRect(10, by + 13, bw * Math.max(0, st.gap), 5);
   c.font = `600 11px ${FONT}`; c.textAlign = "right";
   outlined(c, still ? "⏸ STILL" : driving() ? "● YOU'RE DRIVING" : "▶ AUTOPLAY", w - 10, 10, driving() && !still ? ink.acc : ink.muted);
-  if (st.wiredT > 0) outlined(c, "☕ WIRED", w - 10, 26, ink.acc);
+  if (st.wiredT > 0) outlined(c, `☕ WIRED ${Math.ceil(st.wiredT)}s`, w - 10, 26, ink.acc);
   // the clip's caption, a line about what just happened, and the crash card
   c.textAlign = "center"; c.textBaseline = "middle";
   if (st.crash) {
@@ -356,15 +357,33 @@ function drawObj(c, o, x, y, u, still) {
       if (u > 22) {c.textAlign = "center"; c.textBaseline = "middle"; c.font = `800 ${Math.round(u * 0.09)}px ${FONT}`; outlined(c, "SWAG", x, yy - r * 1.9, ink.vendor, DARK);}}
   }
 }
+// the donut's mouthful: a donut beside you eaten away clockwise as the second runs out (the floor's donut clock)
+function donutClock(c, x, y, r, frac) {
+  c.save(); c.fillStyle = "rgba(10,16,22,.6)"; c.beginPath(); c.arc(x, y, r * 1.18, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.moveTo(x, y); c.arc(x, y, r * 1.2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, frac))); c.closePath(); c.clip();
+  donut(c, x, y, r, 1, 1, true); c.restore();
+  c.strokeStyle = frac < 0.4 ? ink.jam : ink.acc; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r * 1.18, 0, Math.PI * 2); c.stroke();
+}
 function drawPlayer(c, X, Y, U) {
   const x = X(st.x, 0), y = Y(0), u = U(0), hgt = height() * u, rolling = st.rollT > 0;
   c.fillStyle = ink.shadow; c.beginPath(); c.ellipse(x, y, u * 0.3 * (1 - height() / (JUMP_H * 2)), u * 0.07, 0, 0, Math.PI * 2); c.fill();
   const r = u * (rolling ? 0.2 : 0.26), cy = y - hgt - (rolling ? r : u * 0.52);
+  // ☕ WIRED, as on the floor: amber rings radiate out with orbiting sparks, flickering in the last second
+  if (st.wiredT > 0 && !(st.wiredT < 1 && Math.floor(st.t * 12) % 2)) {
+    for (let k = 0; k < 3; k++) {const fr = (st.t * 1.8 + k / 3) % 1; c.strokeStyle = `rgba(255,181,71,${(1 - fr) * 0.75})`; c.lineWidth = Math.max(1, (3 * (1 - fr) + 1) * u / 60);
+      c.beginPath(); c.arc(x, cy, r * (1.15 + fr * 1.6), 0, Math.PI * 2); c.stroke();}
+    for (let k = 0; k < 6; k++) {const a = st.t * 5 + k * 1.047; c.fillStyle = "rgba(255,214,120,.9)"; c.beginPath(); c.arc(x + Math.cos(a) * r * 1.5, cy + Math.sin(a) * r * 1.5, Math.max(1.5, u * 0.03), 0, Math.PI * 2); c.fill();}
+  }
+  // 🍩 a mouthful: see-through, flickering as it runs out
+  const ghost = st.donutT > 0 && !(st.donutT < 0.4 && Math.floor(st.t * 16) % 2);
+  c.save(); if (ghost) c.globalAlpha = 0.4;
   // body: a lanyard; the face is your avatar (local only)
   if (!rolling) {c.fillStyle = ink.acc; c.beginPath(); c.roundRect ? c.roundRect(x - u * 0.17, cy + r * 0.6, u * 0.34, u * 0.42, u * 0.06) : c.rect(x - u * 0.17, cy + r * 0.6, u * 0.34, u * 0.42); c.fill();
     c.strokeStyle = "#ffffff"; c.lineWidth = Math.max(1, u * 0.02); c.beginPath(); c.moveTo(x - u * 0.08, cy + r * 0.7); c.lineTo(x, cy + r * 0.7 + u * 0.2); c.lineTo(x + u * 0.08, cy + r * 0.7); c.stroke();}
   c.fillStyle = ink.bg; c.beginPath(); c.arc(x, cy, r, 0, Math.PI * 2); c.fill(); c.strokeStyle = st.slowT > 0 ? ink.jam : ink.acc; c.lineWidth = Math.max(1.5, u * 0.025); c.stroke();
-  c.save(); if (rolling) {c.translate(x, cy); c.rotate(st.rollT * 14); c.translate(-x, -cy);} emoji(c, G.avatar || "🧑‍💻", x, cy + r * 0.08, r * 1.35); c.restore();
+  c.save(); if (rolling) {c.translate(x, cy); c.rotate(st.rollT * 14); c.translate(-x, -cy);} emoji(c, G.avatar || "🧑‍💻", x, cy + r * 0.08, r * 1.35, ghost ? 0.4 : 1); c.restore();
+  c.restore();
+  if (st.donutT > 0) donutClock(c, x + r * 1.6, cy - r * 1.2, Math.max(7, r * 0.55), st.donutT / DONUT_T);
 }
 // Tanner, the vendor rep: cap and vest in his startup's colour, rising into view from the bottom as he closes in
 function drawVendor(c, x, h, u, peek, still) {
@@ -437,6 +456,6 @@ function close() {el.hidden = true; stop();}
 reset();
 
 return {open, close, isOpen: () => !el.hidden, running: () => !!raf, driving, step, reset, act, state: () => st, KINDS, GATES, CRASH_T,
-  GAP0, SWAG_HIT, DONUT_MAX, paint: () => {readInk(); draw(!!G.RM);}};
+  GAP0, BUMP, DONUT_T, paint: () => {readInk(); draw(!!G.RM);}};
 };
 })();
