@@ -33,7 +33,7 @@ const NAMES = ("encRun,decRun,careerSave,careerSaved,careerDrop,careerResume,car
   "K,keyHint,TOUCH,fixWord,grabWord,setSilentPlay,silentBtn,HAS_SESSION,AU,toastsCover,FIX_WORDS,rollbackTarget,tickEscalation,cancelDeadCopies,useFreeze,startFreeze,freezeActive,liveCopy,slotUnder,rackUnder,RACKS,SLOTS,DESK," +
   "SELFTEST,loadIn,LOADIN,moverBot,mkBot,tickChatbots,spawnChatbots,tickTemp,devRun,devSet,DEV,keys,uptimeRegen,uptimeCap,tickManager,musicHeat,tickHazards,stick,stickVector,wantMood,SONG_SETS,MOODS,SONGS,DONUT_SET,NIGHT_SET,setMood,advanceBar,songPos,songStep,moodGain,MOOD_GAIN,curChord,agentOdds,agentFixOdds,agentPick,tickAgent,AGENT_LV,AGENT_FOUNDATIONS,BK,restoresForRun,setDifficulty,RESTORE_TIME,BACKUP_EVERY,backupTick,bkPoints,logEv,beginRestore,tickRestore,devShow,devClose,showEnd,resign,shareFacts,sharePostText,shareLink,shareAct,SHARE,SHARE_NETS,SHARE_URL,shareCode,TITLES,verdict,carnageRows,notMyProblem,tickUsers,tickShouts,RANKS,HUMAN_LINES,financeExtension,finishEngagement,doFix,spawnManager,canBuy,discoverTime,ticketLimit,rollCredits,creditsDone,CREDITS,ALERT_SLOW,slowDepth,doorOpen,doorCross,spawnTemp,SFX,AU,EMAIL,outsourced,skilledShare,OUTSOURCE_FROM,START_GRACE,toolkitHtml,show,ROUTINE,cleanAvatar,setAvatar,titleScreen,LEARN,learnMore,aboutAuthor,AUTHOR_LINKS,hideTip,creditsOld,clipTwin,clipEv,clipReset,tickClip,CLIP_LINES,CLIP_SHOP,clipMood,CLIP_SVG,TUT,tutorial,TUTOR,tutTick,tutAck,tutGrabOK,tutDone,CERT,certDraw,certPdf,buy,review,INBOX,handsOn,hud,fl,buildPrompt,logLv,LOG_LEVELS,logLevelBtn,togglePause,draw,drawDebug,audio,mDrum,MUS,DBG_LOG,CHEATER,devLog,devClose,PANEL,pipeJob,jammed,tickPipeline,sendToPipeline,fixTarget,unjam,jamUnder,laneY,pipeX,PIPE_FIX,PIPE_BREAK_LO,PIPE_BREAK_HI,patchBot,tickJamAlarm,JAM_BUZZ_FIRST,JAM_BUZZ_EVERY," +
   "spawnVendor,tickVendor,tickSwag,tossSwag,venDealCost,venFirst,venNext,venOn,isVendor,VENDORS,VEN_HOLD,VEN_DEMO,VEN_LIFE,SWAG_E,SWAG_STUN,READERS,licCost," +
-  "D2,GA,SP,WS,GF,warroom,warLayout,WAR_WINS,TIPJAR,TJ,tjShow,tjTick,tjHide,hateJar,hjRead,hjIssue,HATE_ITEMS,HATE_FEE,HATE_REPO,NAG,nagShow,nagEvery,premiumAd,setSponsor,NAG_KEY,shakeOff,shakeRate,SHAKE_STICK,SHAKE_PX,stickJerk,SHAKE_MAX,SHAKE_WIN,SHAKE_SLOW,SHAKE_FAST,SHAKE_BONUS,SHAKE_LINES,SHAKE_BYE,vpLeave,hunting,spawnHunter,infected,CLONE_MAX,FORK_COST,spawnAgent,ciOffered,ciLeft,ciLockable,CI_NEW,salary,salaryText,tickSpecials,client,lvl,revealApp,unplugMiner,isMiner,MINER_TIME,MINER_ODDS,downCount,grabTarget,tickMinerCha,AP,afterOn,startAfterparty,tickAfterparty,drawAfterparty,apSummary,ticketLimit,spawnAgent,escTarget,CLOUD_ESC,tickAgent,CLOUD_FIRE,onPremApps,tickCloud,downCount,engagementReady,rollbackTarget,doFix,tickEscalation,discoOn,songSet,review,show,finishEngagement,XMAS,XMAS_CLIENT,XMAS_SET,isDecember,xmasPick,xmasOn,genClient,drawXmas").split(",");
+  "D2,GA,SP,WS,GF,RS,warroom,warLayout,WAR_WINS,TIPJAR,TJ,tjShow,tjTick,tjHide,hateJar,hjRead,hjIssue,HATE_ITEMS,HATE_FEE,HATE_REPO,NAG,nagShow,nagEvery,premiumAd,setSponsor,NAG_KEY,shakeOff,shakeRate,SHAKE_STICK,SHAKE_PX,stickJerk,SHAKE_MAX,SHAKE_WIN,SHAKE_SLOW,SHAKE_FAST,SHAKE_BONUS,SHAKE_LINES,SHAKE_BYE,vpLeave,hunting,spawnHunter,infected,CLONE_MAX,FORK_COST,spawnAgent,ciOffered,ciLeft,ciLockable,CI_NEW,salary,salaryText,tickSpecials,client,lvl,revealApp,unplugMiner,isMiner,MINER_TIME,MINER_ODDS,downCount,grabTarget,tickMinerCha,AP,afterOn,startAfterparty,tickAfterparty,drawAfterparty,apSummary,ticketLimit,spawnAgent,escTarget,CLOUD_ESC,tickAgent,CLOUD_FIRE,onPremApps,tickCloud,downCount,engagementReady,rollbackTarget,doFix,tickEscalation,discoOn,songSet,review,show,finishEngagement,XMAS,XMAS_CLIENT,XMAS_SET,isDecember,xmasPick,xmasOn,genClient,drawXmas").split(",");
 const EXPOSE = 'window.__G={get S(){return S},get mode(){return mode},get LOGLV(){return LOGLV},setLogLv:v=>{LOGLV=v},setMode:m=>{mode=m},' +
   NAMES.map(n => `${n}:(typeof ${n}!=="undefined"?${n}:undefined)`).join(",") + '};newRun();titleScreen();';
 
@@ -2355,6 +2355,81 @@ test("Grifana: grafana opens it, it graphs the floor (and the coffee) in game ti
     G.devRun("htop"); check(!el.hidden, "htop didn't open Grifana");
   } finally { W.Math.random = random; GF.close(); G.setMode("play"); }
 });
+test("Rack Surfers: racksurfers opens it; it plays itself, lays the same aisle from the same seed, stumbles, crashes and dodges by the rules (donuts, swag and the vendor chase included), closes on Esc, and only reads", () => {
+  const LN = G.RS; check(LN, "assets/racksurfers.js didn't load, so RS is null");
+  const S = fresh(), el = W.document.getElementById("racksurfers");
+  const random = W.Math.random; let calls = 0; W.Math.random = () => { calls++; return random(); };
+  const look = () => JSON.stringify([S.err, S.security, S.energy, S.budget, S.points, S.time, S.tk.length, S.em.length, S.racks.map(a => a && [a.fire, a.down, a.hidden, a.timer]), S.cloud]), snap = look();
+  try {
+    G.devRun("racksurfers"); check(LN.isOpen() && !el.hidden, "racksurfers didn't open it");
+    check(!LN.driving(), "opening it took the keys from the terminal");
+    check(G.RM || LN.running(), "an open window isn't running");
+    // the course: a row never blocks all three lanes
+    LN.reset(11); for (let k = 0; k < 60 * 120; k++) { LN.step(1 / 60, true);
+      const bl = {}; for (const o of LN.state().objs) if (LN.KINDS[o.kind].block) (bl[o.z.toFixed(2)] = bl[o.z.toFixed(2)] || new Set()).add(o.lane);
+      check(Object.values(bl).every(s => s.size < 3), "a row blocked all three lanes"); }
+    check(LN.state().runs >= 1 && LN.state().best + LN.state().score > 50, `autopilot didn't get anywhere: best ${LN.state().best}, score ${LN.state().score}`);
+    // the same seed lays the same aisle and the autopilot drives it the same way
+    const run = () => { LN.reset(42); const r0 = LN.state().runs; for (let k = 0; k < 60 * 90; k++) LN.step(1 / 60, true); const s = LN.state(); return JSON.stringify([s.dist.toFixed(3), s.score.toFixed(3), s.runs - r0, s.objs.map(o => [o.kind, o.lane, o.z.toFixed(2)])]); };
+    check(run() === run(), "the same seed played differently");
+    // the rules, one obstacle at a time in your lane
+    const solo = (kind, move, setup) => { LN.reset(1); const s = LN.state(); s.objs = [{kind, lane: 0, z: 4, label: "CAB APPROVAL", icon: "🧢"}]; s.nextZ = 1e9; if (setup) setup(s);
+      for (let k = 0; k < 60 && !s.crash; k++) { if (move && s.objs[0] && s.objs[0].z < move.at) { LN.act[move.do](); move.at = -99; } LN.step(1 / 60, false); } return s; };
+    const stumbled = s => !s.crash && s.slowT > 0 && s.gap < LN.GAP0 - LN.BUMP + 0.05;
+    for (const kind of ["rack", "vp", "blocker", "gate", "swag"]) check(stumbled(solo(kind)), `running into a ${kind} should slow you and let the vendor gain, not end the run`);
+    const clear = s => !s.crash && s.slowT === 0 && s.gap > LN.GAP0;
+    check(clear(solo("blocker", {at: 2.6, do: "jump"})), "jumping a BLOCKER still tripped you");
+    check(clear(solo("swag", {at: 2.6, do: "jump"})), "jumping the swag still tripped you");
+    check(clear(solo("gate", {at: 3, do: "roll"})), "rolling under a gate still held you up");
+    check(clear(solo("rack", {at: 3, do: "left"})), "changing lanes didn't dodge the rack");
+    check(clear(solo("esc", null, s => { s.objs[0].z = 20; s.lane = 1; s.x = 1; })), "an escalation in another lane still hit you");
+    const esc = solo("esc", null, s => { s.objs[0].z = 25; }); check(stumbled(esc), "an escalation flying down your lane didn't reach you within a second");
+    check(clear(solo("esc", {at: 6, do: "jump"}, s => { s.objs[0].z = 25; })), "jumping the escalation still hit you");
+    const storm = solo("replyall"); check(!storm.crash && storm.slowT > 0.8 && storm.gap < LN.GAP0 - LN.BUMP * 1.4, `a Reply-All storm should bury you for longer (slow ${storm.slowT}, gap ${storm.gap})`);
+    check(clear(solo("replyall", {at: 2.6, do: "jump"})), "a well-timed jump over the Reply-All storm still buried you");
+    check(stumbled(solo("replyall", {at: 99, do: "jump"}, s => { s.objs[0].z = 11; })), "jumping long before the Reply-All storm arrived should still get you buried");
+    // the bots: Mover Bot crosses wall to wall (a server on the way right, too tall to jump), Patch Bot shuttles rack to rack
+    const mover = (kind, dir, lx0) => s => Object.assign(s.objs[0], {kind, lane: null, z: 10, dir, start: lx0, lx: lx0, wait: 0, age: 0});
+    check(stumbled(solo("mover", null, mover("mover", 1, -1.15))), "Mover Bot crossing your lane with a server didn't hit you");
+    check(stumbled(solo("mover", {at: 2.6, do: "jump"}, mover("mover", 1, -1.15))), "jumped over Mover Bot and the server it was carrying");
+    check(clear(solo("mover0", {at: 2.6, do: "jump"}, mover("mover0", -1, 1.15))), "jumping an empty-handed Mover Bot still tripped you");
+    check(stumbled(solo("mover0", null, mover("mover0", -1, 1.15))), "an empty-handed Mover Bot crossing your lane didn't trip you");
+    check(clear(solo("mover", null, s => { mover("mover", 1, -1.15)(s); s.lane = -1; s.x = -1; })), "Mover Bot hit you in a lane it had already crossed");
+    { const o = {phase: 0}, xs = []; for (let t = 0; t < LN.PATCH_P; t += 0.05) xs.push(LN.side.patch(o, t));
+      check(Math.min(...xs) < -1.2 && Math.max(...xs) > 1.2 && Math.max(...xs) <= 1.5, "Patch Bot doesn't shuttle between the racks on both walls"); }
+    { const arrive = 10 / 13; let ph = 0; for (let p = 0; p < LN.PATCH_P; p += 0.01) if (Math.abs(LN.side.patch({phase: p}, arrive)) < Math.abs(LN.side.patch({phase: ph}, arrive))) ph = p;
+      const patch = s => Object.assign(s.objs[0], {kind: "patch", lane: null, z: 10, phase: ph, age: 0, lx: 0});
+      check(stumbled(solo("patch", null, patch)), "Patch Bot crossing your lane didn't trip you");
+      check(clear(solo("patch", {at: 2.6, do: "jump"}, patch)), "jumping Patch Bot still tripped you"); }
+    // hands off: three runs in a row ending with no input while it has focus hand it back to the autopilot; a key takes it back
+    LN.input("left"); check(!LN.afk(), "input left it on autopilot");
+    for (let i = 0; i < LN.AFK_RUNS - 1; i++) { LN.reset(); LN.noteEnd(true); }
+    check(!LN.afk(), `went back to autopilot after ${LN.AFK_RUNS - 1} hands-off runs`);
+    LN.reset(); LN.noteEnd(false); check(!LN.afk(), "a run that ended while it didn't have focus counted against you");
+    LN.reset(); LN.noteEnd(true); check(LN.afk(), `${LN.AFK_RUNS} hands-off runs in a row didn't hand it back to the autopilot`);
+    LN.input("right"); check(!LN.afk(), "a key press didn't take it back from the autopilot");
+    LN.reset(); LN.noteEnd(true); LN.reset(); LN.input("jump"); LN.noteEnd(true); LN.reset(); LN.noteEnd(true); LN.reset(); LN.noteEnd(true);
+    check(!LN.afk(), "a run you played didn't reset the hands-off count");
+    const drift = solo("vp", null, s => { Object.assign(s.objs[0], {z: 13, lx: 0, to: 1, turnAt: 99}); s.lane = 1; s.x = 1; });
+    check(stumbled(drift), "a VP drifting into your lane didn't catch up with you");
+    check(clear(solo("vp", null, s => { s.objs[0].z = 13; s.lane = 1; s.x = 1; })), "a VP that keeps its lane still hit you in the next one");
+    check(stumbled(solo("rack", {at: 2.6, do: "jump"})), "jumped over a rack");
+    check(LN.GATES.length === 12 && LN.GATES[0] === "CAB APPROVAL" && !LN.GATES.includes("PROPER PROCEDURES"), "the gate signs aren't the chosen twelve");
+    const d = solo("donut"); check(d.donutT > 0 && d.donutT <= LN.DONUT_T && d.score >= 10 && !d.crash, "a donut didn't give you a mouthful");
+    for (let i = 0; i < 60 * LN.DONUT_T; i++) LN.step(1 / 60, false); check(d.donutT === 0, "a donut's mouthful lasted more than its second");
+    check(clear(solo("vp", null, s => { s.donutT = 0.8; })), "a mouthful of donut didn't get you past the VP untouched");
+    check(stumbled(solo("vp", null, s => { s.donutT = 0.1; })), "the mouthful ran out but the VP still let you past");
+    const cf = solo("coffee"); check(cf.wiredT > 0 && !cf.crash, "coffee didn't make you WIRED");
+    for (let i = 0; i < 120; i++) LN.step(1 / 60, false); check(cf.gap > LN.GAP0 + 0.1, `coffee didn't pull you away from the vendor (gap ${cf.gap})`);
+    check(solo("swag", null, s => { s.gap = 0.2; }).crash === "vendor", "the vendor didn't catch you when the gap ran out");
+    const ghost = solo("swag", null, s => { s.gap = 0.2; s.donutT = 1; }); check(!ghost.crash && ghost.gap > 0, "the vendor tagged you through a mouthful of donut");
+    const k = solo("swag", null, s => { s.gap = 0.2; }); for (let i = 0; i < 60 * LN.CRASH_T + 5; i++) LN.step(1 / 60, false); check(!k.crash && k.score < 1 && Math.abs(k.gap - LN.GAP0) < 0.01, "a crash didn't restart the run");
+    check(G.S === S && look() === snap, "Rack Surfers changed the run");
+    check(calls === 0, `Rack Surfers used Math.random ${calls} times`);
+    el.dispatchEvent(new W.KeyboardEvent("keydown", {key: "Escape", bubbles: true})); check(el.hidden && !LN.running() && G.mode === "play", "Esc didn't just close it, or it kept running");
+    for (const cmd of ["surf", "brainrot"]) { LN.close(); G.devRun(cmd); check(!el.hidden, `${cmd} didn't open it`); }
+  } finally { W.Math.random = random; LN.close(); G.setMode("play"); }
+});
 test("warroom: lays the windows out around the game when there's room, else cascades; opens them all and only reads", () => {
   const ids = G.WAR_WINS.map(w => w[0]);
   const ring = G.warLayout(1920, 1080, 460, 1460, 300, 390, ids);
@@ -2374,7 +2449,7 @@ test("warroom: lays the windows out around the game when there's room, else casc
     for (const id of ids) check(!W.document.getElementById(id).hidden, `warroom didn't open ${id}`);
     check(look() === snap && G.S === S && G.mode === "play", "warroom changed the run");
     check(calls === 0, `warroom used Math.random ${calls} times`);
-  } finally { W.Math.random = random; G.GF.close(); G.WS.close(); G.SP.close(); G.GA.close(); G.devClose(); }
+  } finally { W.Math.random = random; G.GF.close(); G.WS.close(); G.SP.close(); G.GA.close(); if (G.RS) G.RS.close(); G.devClose(); }
 });
 test("status page: curl status opens it; it stays green until an incident has run its lag, never names hidden servers, and only reads", () => {
   const SP = G.SP; check(SP, "assets/statuspage.js didn't load, so SP is null");
