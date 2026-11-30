@@ -224,6 +224,21 @@ body{font-family:var(--f-body)}
 .invoice label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
 .invoice input,.invoice select,.invoice textarea{font:inherit;font-size:14px;color:var(--ink);background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0}
 .invoice input:focus-visible,.invoice select:focus-visible,.invoice textarea:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+.fbcall{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0;font-size:13px;color:var(--muted)}
+.fbform{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--amber);border-radius:8px;padding:12px 14px;margin:10px 0}
+.fbform>label,.fbrate legend{display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--ink)}
+.fbform input:not([type=radio]),.fbform select,.fbform textarea{font:inherit;font-size:14px;color:var(--ink);background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0;resize:vertical}
+.fbform small{font-size:12px;color:var(--muted)}
+.fbrate{border:0;padding:0;margin:0}
+.fbrate legend{display:block;padding:0;margin-bottom:4px}
+.fbrate>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.fbrate label{position:relative;display:inline-flex}
+.fbrate input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.fbrate span{display:inline-grid;place-items:center;min-width:34px;height:34px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2);font-weight:700}
+.fbrate input:checked+span{background:var(--amber);border-color:var(--amber);color:#1a1205}
+.fbrate input:focus-visible+span,.fbform input:not([type=radio]):focus-visible,.fbform select:focus-visible,.fbform textarea:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+.fbfacts summary{cursor:pointer;font-size:13px;color:var(--muted)}
+.fbfacts ul{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
 .invoice textarea{resize:vertical}
 .invoice .lines{display:flex;flex-direction:column;font-size:13px}
 .invoice .lines>div{display:grid;grid-template-columns:minmax(0,1fr) 72px 64px 92px;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
@@ -250,7 +265,7 @@ body{font-family:var(--f-body)}
 /* main menu: Start sits centred under the centred logo; the five links share the card's full width on one line */
 .row.startrow{justify-content:center}
 .row.startrow .btn{align-self:center;font-size:17px;padding:12px 30px}
-.row.menulinks{gap:8px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:3px}
+.row.menulinks{gap:8px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:3px;flex-shrink:0} /* its own scroller, so without this a tall card squeezes it flat */
 .row.menulinks .btn{flex:1 1 auto;white-space:nowrap;font-size:13.5px;letter-spacing:.02em;padding:9px 10px;text-align:center}
 @media (max-width:760px){.row.menulinks{flex-wrap:wrap;overflow-x:visible}} /* narrower than the full card: wrap rather than scroll sideways */
 .learn{display:flex;flex-direction:column;gap:10px}
@@ -3224,7 +3239,7 @@ document.getElementById("mus").addEventListener("click",()=>{audio();setMusic(!M
 setMusic(MUS.on);
 addEventListener("keydown",e=>{
   if(e.target&&e.target.closest&&e.target.closest("#devterm,#gitamp,#packetdrop,#statuspage,#wiresnark,#grifana,#racksurfers"))return; // a window has the keys (Esc there is that window's)
-  if(e.target&&(e.target.id==="avatar"||e.target.id==="certname"||e.target.closest&&e.target.closest("#hatejar")))return; // typing in the avatar box, the certificate's name or the hate jar's invoice (M would toggle sound, ` would open the terminal)
+  if(e.target&&(e.target.id==="avatar"||e.target.id==="certname"||e.target.closest&&e.target.closest("#hatejar,#feedback")))return; // typing in the avatar box, the certificate's name, the hate jar's invoice or playtest feedback (M would toggle sound, ` would open the terminal)
   if(mode==="credits"){e.preventDefault();return;} // the ending plays out in full: keys do nothing
   if(mode==="restored"){e.preventDefault();if(!e.repeat)play();return;}
   if(e.code==="Backquote"&&!e.repeat){e.preventDefault();devShow();return;}
@@ -5067,6 +5082,7 @@ function titleScreen(){
     <button class="btn ghost sm" data-act="learn">📚 Learn more</button>
     <button class="btn ghost sm" data-act="author">🤝 Let's connect</button>
   </div>
+  <p class="fbcall">Playtesting? <button class="btn ghost sm" data-act="feedback">📝 Tell me how it went</button></p>
   ${(()=>{let bc=0;try{bc=+(localStorage.getItem("liftshift-clients")||0);}catch(e){}return bc||best!==null?`<p style="font-size:12.5px;color:var(--muted)">${bc?`Longest career: ${bc} client${bc>1?"s":""}. `:""}${best!==null?`Best retirement: ${money(best)} total IT spend${bestN===1?", after one client. Peak job hopping.":bestN===2?", after two clients. Classic job hopper.":bestN?`, after ${bestN} clients.`:"."}`:""}</p>`:"";})()}`);
   if(!logoPlayed){logoPlayed=new Image();logoPlayed.src=LOGO_SVG;} // loaded now, so the next redraw doesn't flash empty
 }
@@ -5382,6 +5398,78 @@ function hateJar(){
 function hjSend(){
   window.open(hjIssue(),"_blank","noopener,noreferrer");sfx("click");
   const s=$("hjsent");if(s)s.textContent=`📨 Invoice ${hjRead().no} is on its way to accounts payable (GitHub, in a new tab: post it there). Expected processing time: never.`;
+}
+/* Playtest feedback: six short questions for volunteer testers (all optional), from the main menu, the pause menu, every
+   end screen or a ?feedback link. Send opens a pre-filled issue on the game's GitHub repo in a new tab, which the tester
+   posts themself, like the hate jar: nothing is sent from here. It attaches a few plain facts about the run, listed on the
+   form so nothing is a surprise: never free text from the run, hidden servers or anything Observability would reveal.
+   It only reads S and its own form, uses no randomness, and Back returns to the screen it came from. */
+const FB={from:"menu",card:null};
+const FB_STOP=["I'm still playing, just taking a break","I finished or retired","I got fired","I got confused","I got frustrated","I got bored","I ran out of time","Something else"];
+const FB_QS=[["fbover","What was the first moment you felt overwhelmed? What was going on?"],
+  ["fbclick","Was there a moment it clicked, when things got easier or you felt in control? What caused it?"],
+  ["fbwhy","Did anything bad happen that you didn't understand (a fire, an outage, the VP, getting fired)? What did you think caused it?"],
+  ["fbshop","What did you buy in the shop, and did it actually help?"],
+  ["fblaugh","Did anything make you laugh? Did anything annoy you?"],
+  ["fbelse","Anything else? One sentence is fine."]];
+const FB_RATE=[["fun","How fun was it?","Not fun","Very fun"],["confusing","How confusing was it?","Clear","Very confusing"],["again","Would you play again?","No","Definitely"]];
+const FB_MAX=500; // per answer, so the issue link stays well under what browsers and GitHub accept
+function fbFacts(){ // what goes along with the answers: plain facts only, shown on the form before sending
+  const f=[["Played on",TOUCH.matches?"a touch screen":"keyboard and mouse"],["Screen",`${innerWidth}×${innerHeight}`]];
+  const v=(location.pathname.match(/\/v\/([0-9a-f]{7,40})/)||[])[1];f.push(["Version",v?v.slice(0,8):"latest"]);
+  if(FB.from==="menu")return f;
+  if(S.d2)return[...f,["Playing","Day 2 prototype"]];
+  if(S.tut)return[...f,["Playing","the hands-on tutorial"]];
+  const own=UPGRADES.filter(u=>u.max?lvl(u.id):S.upgrades[u.id]).map(u=>u.name+(u.max?` ${lvl(u.id)}`:""));
+  f.push(["Difficulty",diffLabel()+(NOAI?", old school":"")],["Clients finished",String(S.career.length)],["Client",FB.from==="end"?`${client().name} (career over)`:`${S.sprint}, ${client().name}`],["Toolkit",own.length?own.join(", "):"nothing yet"]);
+  if(FB.from==="end"&&SHARE.f&&SHARE.f.url)f.push(["Report",SHARE.f.url]);
+  return f;
+}
+function fbRead(){
+  const v=id=>{const e=$(id);return e?e.value.trim().slice(0,FB_MAX):"";},r={};
+  FB_RATE.forEach(([k])=>{const c=ov.querySelector(`input[name="fb-${k}"]:checked`);if(c)r[k]=+c.value;});
+  return{stop:v("fbstop"),stopWhy:v("fbstopwhy"),a:FB_QS.map(([id,q])=>[q,v(id)]),rate:r};
+}
+const fbEmpty=r=>!r.stop&&!r.stopWhy&&!r.a.some(([,t])=>t)&&!Object.keys(r.rate).length;
+function fbIssue(r=fbRead(),facts=fbFacts()){
+  const md=s=>String(s).replace(/[|\r\n]+/g," "),quote=t=>t.split(/\r?\n/).map(l=>"> "+l).join("\n");
+  const body=["## Playtest feedback","",
+    ...(r.stop||r.stopWhy?["**When did you stop playing, and why?**","",quote([r.stop,r.stopWhy].filter(Boolean).join(": ")),""]:[]),
+    ...r.a.filter(([,t])=>t).flatMap(([q,t])=>[`**${q}**`,"",quote(t),""]),
+    ...(Object.keys(r.rate).length?["| Rating (1–5) | |","| --- | ---: |",...FB_RATE.filter(([k])=>r.rate[k]).map(([k,q])=>`| ${q} | ${r.rate[k]} |`),""]:[]),
+    "<details><summary>About this run</summary>","",...facts.map(([k,v])=>`- **${k}:** ${md(v)}`),"","</details>"].join("\n");
+  const head=r.a.map(([,t])=>t).find(Boolean)||r.stop||"ratings only";
+  return`${HATE_REPO}?title=${encodeURIComponent(`Playtest feedback: ${md(head).slice(0,60)}${md(head).length>60?"…":""}`)}&body=${encodeURIComponent(body)}`;
+}
+function feedback(from){
+  // from the end screen, keep the card itself so Back returns to it as it was (its share card and all); the pause
+  // and main menu simply redraw
+  FB.from=from||(mode==="paused"?"pause":mode==="end"?"end":"menu");FB.card=FB.from==="end"?ov.firstElementChild:null;
+  if(FB.from==="menu")mode="title";
+  const facts=fbFacts(),ta=(id,q)=>`<label>${q}<textarea id="${id}" maxlength="${FB_MAX}" rows="2" autocomplete="off"></textarea></label>`;
+  show(`<div class="eyebrow">Playtesting</div><h2>📝 Playtest feedback</h2>
+  <p>Thanks for playing! Answer as many or as few as you like: two minutes is plenty, and what <i>happened</i> to you is more useful than what you think of it.</p>
+  <form id="feedback" class="fbform" aria-label="Playtest feedback">
+    <label>When did you stop playing, and why? <select id="fbstop"><option value="">Choose one (optional)</option>${FB_STOP.map(s=>`<option>${esc(s)}</option>`).join("")}</select></label>
+    <label>Tell me more (optional)<input id="fbstopwhy" maxlength="${FB_MAX}" autocomplete="off"></label>
+    ${FB_QS.map(([id,q])=>ta(id,q)).join("")}
+    ${FB_RATE.map(([k,q,lo,hi])=>`<fieldset class="fbrate"><legend>${q} <small>(optional)</small></legend><div><small aria-hidden="true">${lo}</small>${[1,2,3,4,5].map(n=>`<label><input type="radio" name="fb-${k}" value="${n}" aria-label="${n} of 5${n===1?`, ${lo}`:n===5?`, ${hi}`:""}"><span>${n}</span></label>`).join("")}<small aria-hidden="true">${hi}</small></div></fieldset>`).join("")}
+    <details class="fbfacts"><summary>Sent along with it</summary><ul>${facts.map(([k,v])=>`<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join("")}</ul></details>
+    <small class="terms">Send opens a pre-filled issue on the game's GitHub page in a new tab. You post it from there (it needs a free GitHub account), and it's public. Nothing is sent from the game.</small>
+  </form>
+  <p id="fbsent" class="hjsent" role="status"></p>
+  <div class="row"><button class="btn" data-act="fbsend">📨 Send feedback</button><button class="btn ghost" data-act="fbback">${FB.from==="menu"?"Back to menu":"Back"}</button></div>`);
+}
+function fbSend(){
+  const r=fbRead(),s=$("fbsent");
+  if(fbEmpty(r)){if(s)s.textContent="Nothing to send yet. Even one answer helps.";return;}
+  window.open(fbIssue(r),"_blank","noopener,noreferrer");sfx("sent");
+  if(s)s.textContent="📨 Opened in a new tab on GitHub: post it from there. Thank you!";
+}
+function fbBack(){
+  if(FB.from==="end"&&FB.card){const c=FB.card;FB.card=null;c.querySelectorAll(".stamp").forEach(e=>e.classList.add("still"));ov.replaceChildren(c);ov.hidden=false;const b=c.querySelector('[data-act="feedback"]');if(b)b.focus({preventScroll:true});return;}
+  if(FB.from==="pause"&&mode==="paused")return pauseScreen();
+  titleScreen();
 }
 function notes(){
   mode="title";
@@ -6268,7 +6356,7 @@ function showEnd(reason){
   ${jig}
   ${BK.used?`<p style="font-size:13.5px;color:var(--muted)">Rewrote history ${BK.used} time${BK.used===1?"":"s"}. The change record says it was planned.</p>`:""}
   ${brag}
-  <div class="row">${reason&&BK.left>0&&bkPoints().length?`<button class="btn" data-act="restorelog">⏪ Restore from backup (${BK.left} left)</button>`:""}${obs?`<button class="btn" data-act="credits">Fade to black</button>`:`${outs?`<button class="btn" data-act="oldcredits">Fade to black</button>`:""}<button class="btn${outs||reason&&BK.left>0&&bkPoints().length?" ghost":""}" data-act="again">Play again (${diffLabel()})</button><button class="btn ghost" data-act="menu">Main menu</button>`}</div>`);
+  <div class="row">${reason&&BK.left>0&&bkPoints().length?`<button class="btn" data-act="restorelog">⏪ Restore from backup (${BK.left} left)</button>`:""}${obs?`<button class="btn" data-act="credits">Fade to black</button>`:`${outs?`<button class="btn" data-act="oldcredits">Fade to black</button>`:""}<button class="btn${outs||reason&&BK.left>0&&bkPoints().length?" ghost":""}" data-act="again">Play again (${diffLabel()})</button><button class="btn ghost" data-act="menu">Main menu</button><button class="btn ghost" data-act="feedback">📝 Playtest feedback</button>`}</div>`);
   shareMount();
 }
 /* "Not my problem": everything flashing red as you walk out the door, left for whoever they hire next.
@@ -6431,7 +6519,7 @@ function resign(again){
     <span class="total">Carnage score</span><span class="total"></span><span class="total neg">${score}</span></div>
   <div class="modcard"><b>${title}.</b> ${line}</div>
   ${brag}
-  <div class="row"><button class="btn" data-act="again">Get a new job (play again)</button><button class="btn ghost" data-act="menu">Main menu</button></div>`);
+  <div class="row"><button class="btn" data-act="again">Get a new job (play again)</button><button class="btn ghost" data-act="menu">Main menu</button><button class="btn ghost" data-act="feedback">📝 Playtest feedback</button></div>`);
   shareMount();
 }
 /* ==== Dev console, backups, terminal, pause ==== */
@@ -6994,14 +7082,19 @@ $("nag").addEventListener("click",e=>{const b=e.target.closest("button,a");if(!b
   if(a==="buy")nagBuy();else if(a==="later")nagLater();else if(a==="sponsor")nagSponsor();else if(a==="unsponsor")nagUnsponsor();});
 $("nag").addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();nagLater();}}); // Esc closes it (for now); P still unpauses
 function togglePause(){
-  if(mode==="play"&&S.d2){mode="paused";show(`<h2>Paused</h2><p>${D2.pauseText()}</p>
-    <div class="row"><button class="btn" data-act="resume">Resume</button>${themeBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="d2retry">Restart this handover</button><button class="btn ghost" data-act="menu">Leave Day 2</button></div>${premiumAd()}`);}
-  else if(mode==="play"&&S.tut){mode="paused";show(`<h2>Paused</h2><p>The paperclip will wait. It's very patient. It's a paperclip.</p>
-    <div class="row"><button class="btn" data-act="resume">Resume</button>${themeBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="menu">Leave tutorial</button></div>${premiumAd()}`);}
-  else if(mode==="play"){mode="paused";show(`<h2>Paused</h2><p>The fires are paused too. This is the only time that happens.</p>
-    <div class="row"><button class="btn" data-act="resume">Resume</button>${themeBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="restart">Restart run</button><button class="btn ghost" data-act="quit">Give up</button></div>
-    <p style="font-size:12.5px;color:var(--muted)">Restart throws this run away and starts a new one. Giving up means handing in your notice.</p>${premiumAd()}${toolkitHtml()}`);}
+  if(mode==="play")pauseScreen();
   else if(mode==="paused")play();
+}
+// the pause menu for the run in hand (also where playtest feedback's Back returns to)
+function pauseScreen(){
+  const fb=`<button class="btn ghost" data-act="feedback">📝 Feedback</button>`;
+  if(S.d2){mode="paused";show(`<h2>Paused</h2><p>${D2.pauseText()}</p>
+    <div class="row"><button class="btn" data-act="resume">Resume</button>${themeBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="d2retry">Restart this handover</button><button class="btn ghost" data-act="menu">Leave Day 2</button>${fb}</div>${premiumAd()}`);}
+  else if(S.tut){mode="paused";show(`<h2>Paused</h2><p>The paperclip will wait. It's very patient. It's a paperclip.</p>
+    <div class="row"><button class="btn" data-act="resume">Resume</button>${themeBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="menu">Leave tutorial</button>${fb}</div>${premiumAd()}`);}
+  else{mode="paused";show(`<h2>Paused</h2><p>The fires are paused too. This is the only time that happens.</p>
+    <div class="row"><button class="btn" data-act="resume">Resume</button>${themeBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="restart">Restart run</button><button class="btn ghost" data-act="quit">Give up</button>${fb}</div>
+    <p style="font-size:12.5px;color:var(--muted)">Restart throws this run away and starts a new one. Giving up means handing in your notice.</p>${premiumAd()}${toolkitHtml()}`);}
 }
 // typing or pasting an emoji takes effect right away; anything else waits for the change event, which puts the old one back
 function markAvatar(){const box=$("avatar");if(box)box.value=AVATAR;ov.querySelectorAll(".avpick").forEach(b=>{const on=b.dataset.avatar===AVATAR;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);});}
@@ -7064,6 +7157,9 @@ ov.addEventListener("click",e=>{
   else if(a==="author")aboutAuthor();
   else if(a==="hatejar")hateJar();
   else if(a==="hjsend")hjSend();
+  else if(a==="feedback")feedback();
+  else if(a==="fbsend")fbSend();
+  else if(a==="fbback")fbBack();
   else if(a==="certpdf")certPdf();
   else if(a==="quit"||a==="reletter")resign(a==="reletter");
   else if(a==="again"){careerDrop();newRun();welcomeMail();}
@@ -7104,5 +7200,6 @@ const RS=typeof window.LasRackSurfers==="function"?window.LasRackSurfers({resiza
 const CERT=typeof window.LasCert==="function"?window.LasCert():null;
 const SP=typeof window.LasStatus==="function"?window.LasStatus({resizable:makeResizable,get S(){return S},get mode(){return mode},CO,client,lvl}):null;
 newRun();titleScreen();requestAnimationFrame(frame);
+try{if(new URLSearchParams(location.search).has("feedback"))feedback("menu");}catch(e){} // a link straight to the playtest form
 })();
 </script>

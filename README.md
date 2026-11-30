@@ -47,6 +47,15 @@ Curious what a tool really does? **📚 Learn more** on the main menu lists ever
 
 ![The on-premises room, operational hallway, and cloud migration floor](docs/screenshots/gameplay.png)
 
+<p align="center">
+  <img src="docs/screenshots/later-client.png" alt="A later client: Patch Bot, Mover Bot and the AI agent at work, a jammed CI/CD pipeline, automation errors on the racks and a crowded hallway" width="49%">
+  <img src="docs/screenshots/client-review.png" alt="The client review: star rating, stats, what cost you most, a client quote and DORA metrics" width="49%">
+</p>
+
+## Playtesting
+
+Played it? Tell me how it went. **📝 Tell me how it went** on the main menu (also in the pause menu, on the end screens, or straight from [las.milagrofrost.com/?feedback](https://las.milagrofrost.com/?feedback)) asks a few short questions. Every one is optional, and two minutes is plenty. **📨 Send feedback** opens a pre-filled issue on this repo for you to post, with a short list of facts about your run (difficulty, clients, toolkit) that you can see before you send.
+
 ## What you learn by playing
 
 | Game system | Operational lesson |

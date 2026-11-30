@@ -48,6 +48,7 @@ export const SCENES = [
   {name: '12-end', build: `fresh(); G.showEnd('uptime');`, mode: 'end'},
   {name: '13-how-to-play', build: `G.setLogLv(1); G.titleScreen(); document.querySelector('[data-act=howto]').click();`},
   {name: '13b-hate-jar', build: `G.setLogLv(1); G.titleScreen(); document.querySelector('[data-act=author]').click(); document.querySelector('[data-act=hatejar]').click();`},
+  {name: '13c-playtest-feedback', build: `G.setLogLv(1); G.titleScreen(); document.querySelector('[data-act=feedback]').click();`},
   {name: '15-pipeline-jam', build: `const S = fresh(); S.upgrades.pipeline = 2; const i = known(S), a = S.racks[i]; S.racks[i] = null;
     S.pipe = [{a, t: 0, dur: 6, lane: 0, brk: 0.4}]; G.tickPipeline(5); document.getElementById('toasts').innerHTML = '';
     stand(S, {x: 480, y: 240}); tick();`, mode: 'play', touch: {fix: ['UNJAM', true], grab: null},
