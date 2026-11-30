@@ -60,10 +60,16 @@ const CRASH_LINES = {vendor: "Tanner caught you. A 4.2 s demo of a platform you'
 const BUMP_LINES = {vp: "A VP: \"Quick question…\"", esc: "🚨 Took an escalation to the face. It's your problem now.",
   replyall: "📧 Buried in a Reply-All storm. \"Please remove me from this list.\"", rack: "Shouldered a rack. It was in the aisle for a reason (nobody knows the reason).",
   blocker: "Tripped over a BLOCKER. It's been in the backlog since Q2.", gate: "Held up at {gate}. There's a form for that.", swag: "{icon} Tripped on swag."};
-// captions under the clip, cycled on a counter
-const CAPTIONS = ["wait for it…", "part 47", "the incident is fine, keep watching", "this is the most productive part of the call",
-  "POV: you're on mute", "nobody is sharing their screen", "follow for part 48", "the VP left the call 10 minutes ago",
-  "retention: 100%. uptime: undisclosed", "subscribe to the change calendar", "POV: the vendor got your number"];
+// captions over the clip, cycled on a counter: the clip's own hype, interleaved with your conscience
+const CAPTIONS = ["wait for it…", "way to dodge responsibilities", "part 47", "aren't you supposed to be working?",
+  "the incident is fine, keep watching", "your screen is being monitored", "POV: you're on mute", "reply to the email",
+  "this is the most productive part of the call", "the VP is typing…", "follow for part 48", "is this billable?",
+  "nobody is sharing their screen", "your status has said Away for 12 minutes", "retention: 100%. uptime: undisclosed",
+  "the ticket queue is full, btw", "the VP left the call 10 minutes ago", "you're still sharing your screen",
+  "subscribe to the change calendar", "this counts toward your utilization", "POV: the vendor got your number",
+  "standup started 5 minutes ago", "IT has flagged this window", "you have 47 unread messages", "\"quick sync?\" (sent 3 min ago)",
+  "the audit is due today", "your camera is on", "this is your third break today", "the server room is probably on fire",
+  "HR would like a word"];
 
 /* ==== Its own seeded generator (mulberry32), never Math.random ==== */
 let seed = 0x5106;
@@ -297,8 +303,10 @@ function draw(still) {
     c.font = `800 ${Math.round(Math.max(16, w * 0.08))}px ${FONT}`; outlined(c, "ESCALATED", cx, h * 0.42, ink.jam);
     c.font = `600 11px ${FONT}`; wrap(c, crashLine(), cx, h * 0.5, w - 24, 14);
   } else if (st.msgT > 0) {c.font = `700 12px ${FONT}`; wrap(c, st.msg, cx, h * 0.5, w - 24, 15);}
-  c.font = `700 ${Math.round(Math.max(12, w * 0.048))}px ${FONT}`;
-  outlined(c, still ? "⏸ paused (reduced motion)" : CAPTIONS[st.cap], cx, Math.max(hz * 0.75, Math.min(112, hz)), ink.ink); // below the HUD stack
+  const cap = still ? "⏸ paused (reduced motion)" : CAPTIONS[st.cap], cs = Math.round(Math.max(12, w * 0.048));
+  c.font = `700 ${cs}px ${FONT}`; const cw = c.measureText(cap).width; // long captions shrink to fit a narrow window
+  if (cw > w - 20) c.font = `700 ${Math.max(9, Math.floor(cs * (w - 20) / cw))}px ${FONT}`;
+  outlined(c, cap, cx, Math.max(hz * 0.75, Math.min(112, hz)), ink.ink); // below the HUD stack
   const ft = still ? "Reduced motion: the clip holds still. Retention unaffected." : driving()
     ? "←/→ lanes · ↑ jump · ↓ roll · Esc closes. Click elsewhere and it drives itself."
     : "Autoplay. Click to drive. Approved by the CAB for use during bridge calls.";
