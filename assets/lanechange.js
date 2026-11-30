@@ -6,8 +6,8 @@
    an endless three-lane runner down a data-centre aisle, and Tanner the vendor rep is chasing you:
    - Racks parked in the aisle block a lane: change lanes. BLOCKERs are low barriers: jump them. Process gates (CAB
      APPROVAL, CHANGE FREEZE, …) hang at head height: roll under them, like everyone else does. Swag (Tanner's) lies
-     on the floor: jump it. VPs walk at you: change lanes. Escalations (🚨, the floor's own) fly at you fast down one
-     lane: jump them or change lanes. A Reply-All storm is a wall of 📧 across every lane: jump it, or you're buried for longer.
+     on the floor: jump it. VPs walk at you, and some drift slowly into the next lane: change lanes. Escalations (🚨, the floor's own) fly at you fast down one
+     lane: jump them or change lanes. A Reply-All storm is a tall wall of 📧 across every lane, creeping at you: it takes a full jump, timed near the top, or you're buried for longer.
      Hitting any of them doesn't end the run: you stumble, slow down, and Tanner gains on you.
    - Coffee: WIRED for 4 seconds (the floor's coffee glow), and you pull away from him.
    - Donuts spin in the aisle: one gives you a 1-second mouthful (see-through, like the floor's donut): VPs can't stop
@@ -38,6 +38,7 @@ const GAP0 = 0.55, GAP_BACK = 0.015;        // start; how fast you pull away on 
 const BUMP = 0.3, SLOW_T = 0.8, SLOW = 0.55; // hitting a rack, blocker, gate or swag: gap lost, how long you're slowed, to what speed
 const WIRED_T = 4, WIRED_PULL = 0.09, WIRED_SPEED = 1.15; // coffee: seconds, gap gained per second, run speed
 const DONUT_T = 1;                          // a donut's mouthful: seconds of passing VPs and not being tagged
+const VP_DRIFT = 0.6, VP_SIDE = 0.7;        // share of VPs that drift a lane over as they come; how fast (lanes per second)
 const SEE_VENDOR = 0.45;                    // under this gap he's on screen behind you
 const KINDS = {
   rack: {block: true, h: 1.7, w: 0.82},     // change lanes, or stumble
@@ -46,7 +47,7 @@ const KINDS = {
   gate: {high: true, h: 1.5, w: 0.98},      // roll under, or stumble
   swag: {low: true, h: 0.32, w: 0.42},      // jump, or stumble
   esc: {low: true, h: 0.5, w: 0.5, walk: 16, y: 0.12}, // an escalation flying at you, low: jump it or change lanes, or stumble
-  replyall: {low: true, h: 0.5, w: 1, bumpX: 1.5, slow: 1.6}, // a Reply-All storm across every lane: jump, or stumble for longer
+  replyall: {low: true, h: 0.85, w: 1, walk: 3, clear: 0.75, bumpX: 1.5, slow: 1.6}, // a Reply-All storm across every lane, creeping at you: a full jump, or stumble for longer
   donut: {pick: true, h: 0.4, w: 0.4},      // a 1-second mouthful
   coffee: {pick: true, h: 0.45, w: 0.42},   // WIRED: pull away from Tanner
 };
@@ -92,7 +93,9 @@ function spawnRow(z) {
   const r = rnd(), lanes = [-1, 0, 1];
   if (r < 0.28) { // one or two racks / VPs, never all three lanes
     const free = pick(lanes), others = lanes.filter(l => l !== free), two = rnd() < 0.5;
-    (two ? others : [pick(others)]).forEach(l => {const vp = rnd() < 0.35; st.objs.push({kind: vp ? "vp" : "rack", lane: l, z});
+    (two ? others : [pick(others)]).forEach(l => {const vp = rnd() < 0.35, o = {kind: vp ? "vp" : "rack", lane: l, z};
+      if (vp && rnd() < VP_DRIFT) Object.assign(o, {lx: l, to: l === 0 ? pick([-1, 1]) : 0, turnAt: 12 + rnd() * 30}); // it'll wander over
+      st.objs.push(o);
       if (vp && rnd() < 0.5) st.objs.push({kind: "donut", lane: l, z: z - 7, y: 0});}); // grab it and walk straight through the VP
   } else if (r < 0.45) { // a BLOCKER across one or all lanes, sometimes with a donut over it
     const all = rnd() < 0.35, l = pick(lanes);
@@ -165,6 +168,7 @@ function step(dt, auto) {
   for (const o of st.objs) {
     const k = KINDS[o.kind], z0 = o.z;
     o.z -= move + (k.walk || 0) * dt;
+    if (o.to != null && o.z < o.turnAt && o.lx !== o.to) {o.lx += Math.sign(o.to - o.lx) * Math.min(VP_SIDE * dt, Math.abs(o.to - o.lx)); o.lane = Math.round(o.lx);}
     if (!(z0 > 0 && o.z <= 0 && o.lane === lane && !o.got && !o.hit)) continue;
     if (k.pick) {
       if (Math.abs((o.y || 0) - h) >= 0.8) continue;
@@ -174,7 +178,7 @@ function step(dt, auto) {
     } else if (o.kind === "vp") {
       if (st.donutT > 0) {o.hit = true; say("🍩 Mouth full. The VP's quick question bounced off."); continue;}
     }
-    if (k.block || (k.low && h < CLEAR_JUMP) || (k.high && st.rollT <= 0)) { // a stumble: slowed, and Tanner gains
+    if (k.block || (k.low && h < (k.clear || CLEAR_JUMP)) || (k.high && st.rollT <= 0)) { // a stumble: slowed, and Tanner gains
       o.hit = true; st.slowT = k.slow || SLOW_T; st.gap -= BUMP * (k.bumpX || 1); beep("bump");
       say(`${BUMP_LINES[o.kind].replace("{gate}", o.label).replace("{icon}", o.icon)} Tanner's gaining.`);
     }
@@ -269,7 +273,7 @@ function draw(still) {
   let playerDrawn = false;
   for (const o of objs) {
     if (!playerDrawn && o.z < 0) {drawPlayer(c, X, Y, U); playerDrawn = true;}
-    drawObj(c, o, X(o.lane, o.z), Y(o.z), U(o.z), still);
+    drawObj(c, o, X(o.lx ?? o.lane, o.z), Y(o.z), U(o.z), still);
   }
   if (!playerDrawn) drawPlayer(c, X, Y, U);
   if (st.gap < SEE_VENDOR) drawVendor(c, X(st.vx, 0), h, U(0), 1 - st.gap / SEE_VENDOR, still);
@@ -361,8 +365,8 @@ function drawObj(c, o, x, y, u, still) {
   } else if (o.kind === "replyall") { // a drift of envelopes, sliding sideways (still under reduced motion)
     const n = 5, slide = still ? 0 : (st.t * 1.6 + o.lane * 0.37) % 1;
     c.save(); c.beginPath(); c.rect(x - bw / 2, y - bh * 1.3, bw, bh * 1.3); c.clip();
-    for (let row = 0; row < 2; row++) for (let i = -1; i <= n; i++) {const ex = x - bw / 2 + (i + slide + row * 0.5) * bw / n + bw / n / 2;
-      emoji(c, "📧", ex, y - bh * (0.3 + row * 0.45), Math.max(4, bw / n * 1.05));}
+    for (let row = 0; row < 3; row++) for (let i = -1; i <= n; i++) {const ex = x - bw / 2 + ((i + (row % 2 ? -slide : slide) + row * 0.5) * bw / n) + bw / n / 2;
+      emoji(c, "📧", ex, y - bh * (0.17 + row * 0.31), Math.max(4, bw / n * 1.05));}
     c.restore();
     if (o.lane === 0 && u > 16) {c.textAlign = "center"; c.textBaseline = "bottom"; c.font = `800 ${Math.round(Math.max(8, u * 0.13))}px ${FONT}`; outlined(c, "REPLY ALL", x, y - bh * 1.35, ink.acc, DARK);}
   } else { // pickups and swag float and turn (still under reduced motion)

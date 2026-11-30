@@ -2386,7 +2386,11 @@ test("Lane Change Management: lanechange opens it; it plays itself, lays the sam
     const esc = solo("esc", null, s => { s.objs[0].z = 25; }); check(stumbled(esc), "an escalation flying down your lane didn't reach you within a second");
     check(clear(solo("esc", {at: 6, do: "jump"}, s => { s.objs[0].z = 25; })), "jumping the escalation still hit you");
     const storm = solo("replyall"); check(!storm.crash && storm.slowT > 0.8 && storm.gap < LN.GAP0 - LN.BUMP * 1.4, `a Reply-All storm should bury you for longer (slow ${storm.slowT}, gap ${storm.gap})`);
-    check(clear(solo("replyall", {at: 2.6, do: "jump"})), "jumping the Reply-All storm still buried you");
+    check(clear(solo("replyall", {at: 2.6, do: "jump"})), "a well-timed jump over the Reply-All storm still buried you");
+    check(stumbled(solo("replyall", {at: 99, do: "jump"}, s => { s.objs[0].z = 11; })), "jumping long before the Reply-All storm arrived should still get you buried");
+    const drift = solo("vp", null, s => { Object.assign(s.objs[0], {z: 13, lx: 0, to: 1, turnAt: 99}); s.lane = 1; s.x = 1; });
+    check(stumbled(drift), "a VP drifting into your lane didn't catch up with you");
+    check(clear(solo("vp", null, s => { s.objs[0].z = 13; s.lane = 1; s.x = 1; })), "a VP that keeps its lane still hit you in the next one");
     check(stumbled(solo("rack", {at: 2.6, do: "jump"})), "jumped over a rack");
     check(LN.GATES.length === 12 && LN.GATES[0] === "CAB APPROVAL" && !LN.GATES.includes("PROPER PROCEDURES"), "the gate signs aren't the chosen twelve");
     const d = solo("donut"); check(d.donutT > 0 && d.donutT <= LN.DONUT_T && d.score >= 10 && !d.crash, "a donut didn't give you a mouthful");
