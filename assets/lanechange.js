@@ -6,8 +6,9 @@
    an endless three-lane runner down a data-centre aisle, and Tanner the vendor rep is chasing you:
    - Racks parked in the aisle block a lane: change lanes. BLOCKERs are low barriers: jump them. Process gates (CAB
      APPROVAL, CHANGE FREEZE, …) hang at head height: roll under them, like everyone else does. Swag (Tanner's) lies
-     on the floor: jump it. VPs walk at you: change lanes. Hitting any of them doesn't end the run: you stumble, slow
-     down, and Tanner gains on you.
+     on the floor: jump it. VPs walk at you: change lanes. Escalations (🚨, the floor's own) fly at you fast down one
+     lane: change lanes. A Reply-All storm is a wall of 📧 across every lane: jump it, or you're buried for longer.
+     Hitting any of them doesn't end the run: you stumble, slow down, and Tanner gains on you.
    - Coffee: WIRED for 4 seconds (the floor's coffee glow), and you pull away from him.
    - Donuts spin in the aisle: one gives you a 1-second mouthful (see-through, like the floor's donut): VPs can't stop
      you and Tanner can't tag you. Donuts often sit just in front of a VP.
@@ -44,6 +45,8 @@ const KINDS = {
   blocker: {low: true, h: 0.36, w: 0.96},   // jump, or stumble
   gate: {high: true, h: 1.5, w: 0.98},      // roll under, or stumble
   swag: {low: true, h: 0.32, w: 0.42},      // jump, or stumble
+  esc: {block: true, h: 0.5, w: 0.5, walk: 16, y: 0.55}, // an escalation flying at you: change lanes, or stumble
+  replyall: {low: true, h: 0.5, w: 1, bumpX: 1.5, slow: 1.6}, // a Reply-All storm across every lane: jump, or stumble for longer
   donut: {pick: true, h: 0.4, w: 0.4},      // a 1-second mouthful
   coffee: {pick: true, h: 0.45, w: 0.42},   // WIRED: pull away from Tanner
 };
@@ -53,7 +56,8 @@ const GATES = ["CAB APPROVAL", "CHANGE FREEZE", "MANDATORY TRAINING", "SECURITY 
 const SWAG = ["🧢", "👕", "🧦", "🥤"];
 const CRASH_LINES = {vendor: "Tanner caught you. A 4.2 s demo of a platform you'll never buy. (Coffee keeps him back.)"};
 // what a stumble says (the run goes on; Tanner gains)
-const BUMP_LINES = {vp: "A VP: \"Quick question…\"", rack: "Shouldered a rack. It was in the aisle for a reason (nobody knows the reason).",
+const BUMP_LINES = {vp: "A VP: \"Quick question…\"", esc: "🚨 Took an escalation to the face. It's your problem now.",
+  replyall: "📧 Buried in a Reply-All storm. \"Please remove me from this list.\"", rack: "Shouldered a rack. It was in the aisle for a reason (nobody knows the reason).",
   blocker: "Tripped over a BLOCKER. It's been in the backlog since Q2.", gate: "Held up at {gate}. There's a form for that.", swag: "{icon} Tripped on swag."};
 // captions under the clip, cycled on a counter
 const CAPTIONS = ["wait for it…", "part 47", "the incident is fine, keep watching", "this is the most productive part of the call",
@@ -86,23 +90,25 @@ const act = {
 /* the course: a row every so often; a row never blocks all three lanes, and blockers leave room to change lanes */
 function spawnRow(z) {
   const r = rnd(), lanes = [-1, 0, 1];
-  if (r < 0.3) { // one or two racks / VPs, never all three lanes
+  if (r < 0.28) { // one or two racks / VPs, never all three lanes
     const free = pick(lanes), others = lanes.filter(l => l !== free), two = rnd() < 0.5;
     (two ? others : [pick(others)]).forEach(l => {const vp = rnd() < 0.35; st.objs.push({kind: vp ? "vp" : "rack", lane: l, z});
       if (vp && rnd() < 0.5) st.objs.push({kind: "donut", lane: l, z: z - 7, y: 0});}); // grab it and walk straight through the VP
-  } else if (r < 0.5) { // a BLOCKER across one or all lanes, sometimes with a donut over it
+  } else if (r < 0.45) { // a BLOCKER across one or all lanes, sometimes with a donut over it
     const all = rnd() < 0.35, l = pick(lanes);
     (all ? lanes : [l]).forEach(k => st.objs.push({kind: "blocker", lane: k, z}));
     if (rnd() < 0.5) st.objs.push({kind: "donut", lane: l, z, y: 1});
-  } else if (r < 0.68) { // a process gate, maybe two
+  } else if (r < 0.6) { // a process gate, maybe two
     const l = pick(lanes), label = GATES[st.gateN++ % GATES.length];
     st.objs.push({kind: "gate", lane: l, z, label});
     if (rnd() < 0.4) st.objs.push({kind: "gate", lane: l === 0 ? pick([-1, 1]) : 0, z, label});
-  } else if (r < 0.84) { // Tanner's swag on the floor, in one or two lanes
+  } else if (r < 0.73) { // Tanner's swag on the floor, in one or two lanes
     const l = pick(lanes);
     st.objs.push({kind: "swag", lane: l, z, icon: SWAG[st.swagN++ % SWAG.length]});
     if (rnd() < 0.4) st.objs.push({kind: "swag", lane: l === 0 ? pick([-1, 1]) : 0, z: z + 3, icon: SWAG[st.swagN++ % SWAG.length]});
-  } else if (r < 0.93) st.objs.push({kind: "donut", lane: pick(lanes), z, y: 0});
+  } else if (r < 0.81) st.objs.push({kind: "esc", lane: pick(lanes), z}); // incoming
+  else if (r < 0.87) lanes.forEach(l => st.objs.push({kind: "replyall", lane: l, z})); // the storm: every lane
+  else if (r < 0.95) st.objs.push({kind: "donut", lane: pick(lanes), z, y: 0});
   else st.objs.push({kind: "coffee", lane: pick(lanes), z, y: 0.2});
   return z + 13 + rnd() * 9;
 }
@@ -111,7 +117,7 @@ function spawnRow(z) {
 function blockedAt(lane, z0, z1) {return st.objs.some(o => o.lane === lane && KINDS[o.kind].block && o.z > z0 && o.z < z1);}
 function autopilot() {
   const near = st.objs.filter(o => o.lane === st.lane && !KINDS[o.kind].pick && o.z > 0).sort((a, b) => a.z - b.z)[0];
-  const react = st.speed * 0.42;
+  const react = (st.speed + (near ? KINDS[near.kind].walk || 0 : 0)) * 0.42; // an escalation closes fast: look further
   if (near && near.z < react * 2.2 && st.decided !== near) {
     st.decided = near; // one decision per obstacle
     near.dodge = rnd() >= SLIP; // ...unless it's doomscrolling
@@ -169,7 +175,7 @@ function step(dt, auto) {
       if (st.donutT > 0) {o.hit = true; say("🍩 Mouth full. The VP's quick question bounced off."); continue;}
     }
     if (k.block || (k.low && h < CLEAR_JUMP) || (k.high && st.rollT <= 0)) { // a stumble: slowed, and Tanner gains
-      o.hit = true; st.slowT = SLOW_T; st.gap -= BUMP; beep("bump");
+      o.hit = true; st.slowT = k.slow || SLOW_T; st.gap -= BUMP * (k.bumpX || 1); beep("bump");
       say(`${BUMP_LINES[o.kind].replace("{gate}", o.label).replace("{icon}", o.icon)} Tanner's gaining.`);
     }
   }
@@ -347,6 +353,18 @@ function drawObj(c, o, x, y, u, still) {
     c.restore();
     if (u > 14) {const sh = Math.max(8, u * 0.2), sw = bw * 0.94; c.fillStyle = "#1d2430"; c.fillRect(x - sw / 2, ty - sh - 1, sw, sh);
       c.textAlign = "center"; c.textBaseline = "middle"; fitLabel(c, o.label, x, ty - sh / 2 - 0.5, sw * 0.92, sh * 0.7, ink.tape);}
+  } else if (o.kind === "esc") { // the floor's escalation: 🚨 in a pulsing red ring, flying at you
+    const yy = y - u * k.y - bh / 2, pr = bw * (0.62 + (still ? 0 : 0.08 * Math.sin(st.t * 14)));
+    c.fillStyle = "rgba(255,93,77,.3)"; c.beginPath(); c.arc(x, yy, pr, 0, Math.PI * 2); c.fill();
+    emoji(c, "🚨", x, yy, bw * 0.95);
+    if (u > 16) {c.textAlign = "center"; c.textBaseline = "top"; c.font = `800 ${Math.round(Math.max(7, u * 0.1))}px ${FONT}`; outlined(c, "ESCALATION", x, yy + pr + 1, ink.jam, DARK);}
+  } else if (o.kind === "replyall") { // a drift of envelopes, sliding sideways (still under reduced motion)
+    const n = 5, slide = still ? 0 : (st.t * 1.6 + o.lane * 0.37) % 1;
+    c.save(); c.beginPath(); c.rect(x - bw / 2, y - bh * 1.3, bw, bh * 1.3); c.clip();
+    for (let row = 0; row < 2; row++) for (let i = -1; i <= n; i++) {const ex = x - bw / 2 + (i + slide + row * 0.5) * bw / n + bw / n / 2;
+      emoji(c, "📧", ex, y - bh * (0.3 + row * 0.45), Math.max(4, bw / n * 1.05));}
+    c.restore();
+    if (o.lane === 0 && u > 16) {c.textAlign = "center"; c.textBaseline = "bottom"; c.font = `800 ${Math.round(Math.max(8, u * 0.13))}px ${FONT}`; outlined(c, "REPLY ALL", x, y - bh * 1.35, ink.acc, DARK);}
   } else { // pickups and swag float and turn (still under reduced motion)
     const lift = o.kind === "swag" ? 0.05 : 0.35 + (o.y || 0);
     const yy = y - u * lift - (still || o.kind === "swag" ? 0 : Math.sin(st.t * 5 + o.z) * u * 0.05), r = bw / 2;
