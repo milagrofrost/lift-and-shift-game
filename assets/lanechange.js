@@ -8,6 +8,9 @@
      APPROVAL, CHANGE FREEZE, …) hang at head height: roll under them, like everyone else does. Swag (Tanner's) lies
      on the floor: jump it. VPs walk at you, and some drift slowly into the next lane: change lanes. Escalations (🚨, the floor's own) fly at you fast down one
      lane: jump them or change lanes. A Reply-All storm is a tall wall of 📧 across every lane, creeping at you: it takes a full jump, timed near the top, or you're buried for longer.
+     The bots work the aisle sideways: Mover Bot comes out of one wall and crosses into the other, carrying a server
+     when it goes right (too tall to jump: change lanes or time it) and empty-handed when it goes left (jump it);
+     Patch Bot shuttles back and forth between the racks on either wall (jump it).
      Hitting any of them doesn't end the run: you stumble, slow down, and Tanner gains on you.
    - Coffee: WIRED for 4 seconds (the floor's coffee glow), and you pull away from him.
    - Donuts spin in the aisle: one gives you a 1-second mouthful (see-through, like the floor's donut): VPs can't stop
@@ -40,6 +43,15 @@ const WIRED_T = 4, WIRED_PULL = 0.09, WIRED_SPEED = 1.15; // coffee: seconds, ga
 const DONUT_T = 1;                          // a donut's mouthful: seconds of passing VPs and not being tagged
 const VP_DRIFT = 0.6, VP_SIDE = 0.7;        // share of VPs that drift a lane over as they come; how fast (lanes per second)
 const SEE_VENDOR = 0.45;                    // under this gap he's on screen behind you
+// the bots cross the aisle sideways: positions are lanes (-1..1), the walls' racks at ±1.5
+const WALL = 1.8, MOVER_V = 1.5;            // Mover Bot comes out of the wall here and crosses at this many lanes a second
+const PATCH_A = 1.35, PATCH_V = 1.1, PATCH_P = 4 * PATCH_A / PATCH_V; // Patch Bot shuttles rack to rack: reach, speed, period (s)
+const side = {
+  mover: (o, age) => o.start + o.dir * MOVER_V * Math.max(0, age - o.wait),
+  patch: (o, age) => {const p = ((age + o.phase) % PATCH_P) / PATCH_P; return p < 0.5 ? -PATCH_A + 4 * PATCH_A * p : 3 * PATCH_A - 4 * PATCH_A * p;},
+};
+side.mover0 = side.mover;
+const laneOfX = x => Math.abs(x) <= 1.5 ? Math.round(x) : null; // inside a wall: in no lane
 const KINDS = {
   rack: {block: true, h: 1.7, w: 0.82},     // change lanes, or stumble
   vp: {block: true, h: 1.25, w: 0.5, walk: 2}, // change lanes, stumble, or walk through with a mouthful of donut; walks at you, never into the row ahead
@@ -48,6 +60,9 @@ const KINDS = {
   swag: {low: true, h: 0.32, w: 0.42},      // jump, or stumble
   esc: {low: true, h: 0.5, w: 0.5, walk: 16, y: 0.12}, // an escalation flying at you, low: jump it or change lanes, or stumble
   replyall: {low: true, h: 0.85, w: 1, walk: 3, clear: 0.75, bumpX: 1.5, slow: 1.6}, // a Reply-All storm across every lane, creeping at you: a full jump, or stumble for longer
+  mover: {block: true, h: 1.15, w: 0.5, side: "mover"},  // Mover Bot carrying a server, going right: too tall to jump
+  mover0: {low: true, h: 0.5, w: 0.5, side: "mover"},    // Mover Bot going back left for another: jump it
+  patch: {low: true, h: 0.5, w: 0.5, side: "patch"},     // Patch Bot, rack to rack: jump it
   donut: {pick: true, h: 0.4, w: 0.4},      // a 1-second mouthful
   coffee: {pick: true, h: 0.45, w: 0.42},   // WIRED: pull away from Tanner
 };
@@ -59,6 +74,8 @@ const CRASH_LINES = {vendor: "Tanner caught you. A 4.2 s demo of a platform you'
 // what a stumble says (the run goes on; Tanner gains)
 const BUMP_LINES = {vp: "A VP: \"Quick question…\"", esc: "🚨 Took an escalation to the face. It's your problem now.",
   replyall: "📧 Buried in a Reply-All storm. \"Please remove me from this list.\"", rack: "Shouldered a rack. It was in the aisle for a reason (nobody knows the reason).",
+  mover: "🦾 Clotheslined by Mover Bot and somebody's server.", mover0: "🦾 Tripped over Mover Bot, heading back for another one.",
+  patch: "🤖 Patch Bot ran over your foot. It was patching.",
   blocker: "Tripped over a BLOCKER. It's been in the backlog since Q2.", gate: "Held up at {gate}. There's a form for that.", swag: "{icon} Tripped on swag."};
 // captions over the clip: the clip's own hype and your conscience, dealt in a random order (nextCap)
 const CAPTIONS = ["wait for it…", "way to dodge responsibilities", "part 47", "aren't you supposed to be working?",
@@ -114,35 +131,45 @@ const act = {
 /* the course: a row every so often; a row never blocks all three lanes, and blockers leave room to change lanes */
 function spawnRow(z) {
   const r = rnd(), lanes = [-1, 0, 1];
-  if (r < 0.28) { // one or two racks / VPs, never all three lanes
+  if (r < 0.26) { // one or two racks / VPs, never all three lanes
     const free = pick(lanes), others = lanes.filter(l => l !== free), two = rnd() < 0.5;
     (two ? others : [pick(others)]).forEach(l => {const vp = rnd() < 0.35, o = {kind: vp ? "vp" : "rack", lane: l, z};
       if (vp && rnd() < VP_DRIFT) Object.assign(o, {lx: l, to: l === 0 ? pick([-1, 1]) : 0, turnAt: 12 + rnd() * 30}); // it'll wander over
       st.objs.push(o);
       if (vp && rnd() < 0.5) st.objs.push({kind: "donut", lane: l, z: z - 7, y: 0});}); // grab it and walk straight through the VP
-  } else if (r < 0.45) { // a BLOCKER across one or all lanes, sometimes with a donut over it
+  } else if (r < 0.4) { // a BLOCKER across one or all lanes, sometimes with a donut over it
     const all = rnd() < 0.35, l = pick(lanes);
     (all ? lanes : [l]).forEach(k => st.objs.push({kind: "blocker", lane: k, z}));
     if (rnd() < 0.5) st.objs.push({kind: "donut", lane: l, z, y: 1});
-  } else if (r < 0.6) { // a process gate, maybe two
+  } else if (r < 0.53) { // a process gate, maybe two
     const l = pick(lanes), label = GATES[st.gateN++ % GATES.length];
     st.objs.push({kind: "gate", lane: l, z, label});
     if (rnd() < 0.4) st.objs.push({kind: "gate", lane: l === 0 ? pick([-1, 1]) : 0, z, label});
-  } else if (r < 0.73) { // Tanner's swag on the floor, in one or two lanes
+  } else if (r < 0.64) { // Tanner's swag on the floor, in one or two lanes
     const l = pick(lanes);
     st.objs.push({kind: "swag", lane: l, z, icon: SWAG[st.swagN++ % SWAG.length]});
     if (rnd() < 0.4) st.objs.push({kind: "swag", lane: l === 0 ? pick([-1, 1]) : 0, z: z + 3, icon: SWAG[st.swagN++ % SWAG.length]});
-  } else if (r < 0.81) st.objs.push({kind: "esc", lane: pick(lanes), z}); // incoming
-  else if (r < 0.87) lanes.forEach(l => st.objs.push({kind: "replyall", lane: l, z})); // the storm: every lane
+  } else if (r < 0.72) st.objs.push({kind: "esc", lane: pick(lanes), z}); // incoming
+  else if (r < 0.78) lanes.forEach(l => st.objs.push({kind: "replyall", lane: l, z})); // the storm: every lane
+  else if (r < 0.84) { // Mover Bot: out of one wall and into the other, crossing about when you get there
+    const dir = rnd() < 0.5 ? 1 : -1, arrive = z / st.speed;
+    st.objs.push({kind: dir > 0 ? "mover" : "mover0", lane: null, lx: -dir * WALL, z, start: -dir * WALL, dir, age: 0,
+      wait: Math.max(0, arrive - WALL / MOVER_V + (rnd() - 0.5) * 1.2)});
+  } else if (r < 0.89) st.objs.push({kind: "patch", lane: null, lx: 0, z, age: 0, phase: rnd() * PATCH_P}); // back and forth
   else if (r < 0.95) st.objs.push({kind: "donut", lane: pick(lanes), z, y: 0});
   else st.objs.push({kind: "coffee", lane: pick(lanes), z, y: 0.2});
   return z + 13 + rnd() * 9;
 }
 
-/* autopilot: looks a little way ahead and does the obvious thing, unless it's on its phone */
-function blockedAt(lane, z0, z1) {return st.objs.some(o => o.lane === lane && KINDS[o.kind].block && o.z > z0 && o.z < z1);}
+/* autopilot: looks a little way ahead and does the obvious thing, unless it's on its phone. For the bots working the
+   aisle sideways it looks at where they'll be when they get to you, not where they are. */
+function laneThen(o) {
+  const k = KINDS[o.kind]; if (!k.side) return o.lane;
+  return laneOfX(side[o.kind](o, o.age + Math.max(0, o.z) / (st.speed + (k.walk || 0))));
+}
+function blockedAt(lane, z0, z1) {return st.objs.some(o => laneThen(o) === lane && KINDS[o.kind].block && o.z > z0 && o.z < z1);}
 function autopilot() {
-  const near = st.objs.filter(o => o.lane === st.lane && !KINDS[o.kind].pick && o.z > 0).sort((a, b) => a.z - b.z)[0];
+  const near = st.objs.filter(o => laneThen(o) === st.lane && !KINDS[o.kind].pick && o.z > 0).sort((a, b) => a.z - b.z)[0];
   const react = (st.speed + (near ? KINDS[near.kind].walk || 0 : 0)) * 0.42; // an escalation closes fast: look further
   if (near && near.z < react * 2.2 && st.decided !== near) {
     st.decided = near; // one decision per obstacle
@@ -191,6 +218,7 @@ function step(dt, auto) {
   for (const o of st.objs) {
     const k = KINDS[o.kind], z0 = o.z;
     o.z -= move + (k.walk || 0) * dt;
+    if (k.side) {o.age += dt; o.lx = side[o.kind](o, o.age); o.lane = laneOfX(o.lx);}
     if (o.to != null && o.z < o.turnAt && o.lx !== o.to) {o.lx += Math.sign(o.to - o.lx) * Math.min(VP_SIDE * dt, Math.abs(o.to - o.lx)); o.lane = Math.round(o.lx);}
     if (!(z0 > 0 && o.z <= 0 && o.lane === lane && !o.got && !o.hit)) continue;
     if (k.pick) {
@@ -355,6 +383,7 @@ function donut(c, x, y, r, spin, alpha, still) {
 }
 function drawObj(c, o, x, y, u, still) {
   const k = KINDS[o.kind], bw = u * k.w, bh = u * k.h;
+  if (k.side && Math.abs(o.lx) > WALL - 0.05) return; // a bot still inside the wall
   c.fillStyle = ink.shadow; c.beginPath(); c.ellipse(x, y, bw * 0.55, u * 0.08, 0, 0, Math.PI * 2); c.fill();
   if (o.kind === "rack") {
     c.fillStyle = ink.rack; c.fillRect(x - bw / 2, y - bh, bw, bh); c.strokeStyle = ink.rackedge; c.lineWidth = Math.max(1, u * 0.03); c.strokeRect(x - bw / 2, y - bh, bw, bh);
@@ -382,6 +411,16 @@ function drawObj(c, o, x, y, u, still) {
     c.restore();
     if (u > 14) {const sh = Math.max(8, u * 0.2), sw = bw * 0.94; c.fillStyle = "#1d2430"; c.fillRect(x - sw / 2, ty - sh - 1, sw, sh);
       c.textAlign = "center"; c.textBaseline = "middle"; fitLabel(c, o.label, x, ty - sh / 2 - 0.5, sw * 0.92, sh * 0.7, ink.tape);}
+  } else if (k.side) { // the floor's bots: a green ring with 🤖 / 🦾, and Mover Bot's server held up when it has one
+    const r = bw * 0.5, cy = y - r * 1.05;
+    c.fillStyle = "rgba(61,220,132,.25)"; c.beginPath(); c.arc(x, cy, r * 1.12, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = ink.led; c.lineWidth = Math.max(1, u * 0.025); c.beginPath(); c.arc(x, cy, r, 0, Math.PI * 2); c.stroke();
+    emoji(c, o.kind === "patch" ? "🤖" : "🦾", x, cy, r * 1.25);
+    if (o.kind === "mover") {const tw = bw * 1.3, th = bw * 0.62, ty = cy - r * 1.15 - th; // a little rack tile: tier stripe and 🖥️
+      c.fillStyle = ink.rack; c.fillRect(x - tw / 2, ty, tw, th); c.fillStyle = ink.tape; c.fillRect(x - tw / 2, ty, tw, th * 0.16);
+      c.strokeStyle = ink.rackedge; c.lineWidth = 1; c.strokeRect(x - tw / 2, ty, tw, th); emoji(c, "🖥️", x, ty + th * 0.58, th * 0.62);}
+    if (u > 18) {c.textAlign = "center"; c.textBaseline = "top"; c.font = `800 ${Math.round(Math.max(7, u * 0.09))}px ${FONT}`;
+      outlined(c, o.kind === "patch" ? "PATCH BOT" : "MOVER BOT", x, cy + r * 1.15, ink.led, DARK);}
   } else if (o.kind === "esc") { // the floor's escalation: 🚨 in a pulsing red ring, flying at you
     const yy = y - u * k.y - bh / 2, pr = bw * (0.62 + (still ? 0 : 0.08 * Math.sin(st.t * 14)));
     c.fillStyle = "rgba(255,93,77,.3)"; c.beginPath(); c.arc(x, yy, pr, 0, Math.PI * 2); c.fill();
@@ -501,7 +540,7 @@ function open() {el.hidden = false; start();}
 function close() {el.hidden = true; stop();}
 reset();
 
-return {open, close, isOpen: () => !el.hidden, running: () => !!raf, driving, step, reset, act, state: () => st, KINDS, GATES, CRASH_T,
+return {open, close, isOpen: () => !el.hidden, running: () => !!raf, driving, step, reset, act, state: () => st, KINDS, GATES, CRASH_T, side, MOVER_V, WALL, PATCH_P,
   GAP0, BUMP, DONUT_T, paint: () => {readInk(); draw(!!G.RM);}};
 };
 })();

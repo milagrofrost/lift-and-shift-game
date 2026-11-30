@@ -2388,6 +2388,19 @@ test("Lane Change Management: lanechange opens it; it plays itself, lays the sam
     const storm = solo("replyall"); check(!storm.crash && storm.slowT > 0.8 && storm.gap < LN.GAP0 - LN.BUMP * 1.4, `a Reply-All storm should bury you for longer (slow ${storm.slowT}, gap ${storm.gap})`);
     check(clear(solo("replyall", {at: 2.6, do: "jump"})), "a well-timed jump over the Reply-All storm still buried you");
     check(stumbled(solo("replyall", {at: 99, do: "jump"}, s => { s.objs[0].z = 11; })), "jumping long before the Reply-All storm arrived should still get you buried");
+    // the bots: Mover Bot crosses wall to wall (a server on the way right, too tall to jump), Patch Bot shuttles rack to rack
+    const mover = (kind, dir, lx0) => s => Object.assign(s.objs[0], {kind, lane: null, z: 10, dir, start: lx0, lx: lx0, wait: 0, age: 0});
+    check(stumbled(solo("mover", null, mover("mover", 1, -1.15))), "Mover Bot crossing your lane with a server didn't hit you");
+    check(stumbled(solo("mover", {at: 2.6, do: "jump"}, mover("mover", 1, -1.15))), "jumped over Mover Bot and the server it was carrying");
+    check(clear(solo("mover0", {at: 2.6, do: "jump"}, mover("mover0", -1, 1.15))), "jumping an empty-handed Mover Bot still tripped you");
+    check(stumbled(solo("mover0", null, mover("mover0", -1, 1.15))), "an empty-handed Mover Bot crossing your lane didn't trip you");
+    check(clear(solo("mover", null, s => { mover("mover", 1, -1.15)(s); s.lane = -1; s.x = -1; })), "Mover Bot hit you in a lane it had already crossed");
+    { const o = {phase: 0}, xs = []; for (let t = 0; t < LN.PATCH_P; t += 0.05) xs.push(LN.side.patch(o, t));
+      check(Math.min(...xs) < -1.2 && Math.max(...xs) > 1.2 && Math.max(...xs) <= 1.5, "Patch Bot doesn't shuttle between the racks on both walls"); }
+    { const arrive = 10 / 13; let ph = 0; for (let p = 0; p < LN.PATCH_P; p += 0.01) if (Math.abs(LN.side.patch({phase: p}, arrive)) < Math.abs(LN.side.patch({phase: ph}, arrive))) ph = p;
+      const patch = s => Object.assign(s.objs[0], {kind: "patch", lane: null, z: 10, phase: ph, age: 0, lx: 0});
+      check(stumbled(solo("patch", null, patch)), "Patch Bot crossing your lane didn't trip you");
+      check(clear(solo("patch", {at: 2.6, do: "jump"}, patch)), "jumping Patch Bot still tripped you"); }
     const drift = solo("vp", null, s => { Object.assign(s.objs[0], {z: 13, lx: 0, to: 1, turnAt: 99}); s.lane = 1; s.x = 1; });
     check(stumbled(drift), "a VP drifting into your lane didn't catch up with you");
     check(clear(solo("vp", null, s => { s.objs[0].z = 13; s.lane = 1; s.x = 1; })), "a VP that keeps its lane still hit you in the next one");
