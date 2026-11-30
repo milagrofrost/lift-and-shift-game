@@ -2355,7 +2355,7 @@ test("Grifana: grafana opens it, it graphs the floor (and the coffee) in game ti
     G.devRun("htop"); check(!el.hidden, "htop didn't open Grifana");
   } finally { W.Math.random = random; GF.close(); G.setMode("play"); }
 });
-test("Lane Change Management: lanechange opens it; it plays itself, lays the same aisle from the same seed, crashes and dodges by the rules, closes on Esc, and only reads", () => {
+test("Lane Change Management: lanechange opens it; it plays itself, lays the same aisle from the same seed, crashes and dodges by the rules (donuts, swag and the vendor chase included), closes on Esc, and only reads", () => {
   const LN = G.LN; check(LN, "assets/lanechange.js didn't load, so LN is null");
   const S = fresh(), el = W.document.getElementById("lanechange");
   const random = W.Math.random; let calls = 0; W.Math.random = () => { calls++; return random(); };
@@ -2373,17 +2373,25 @@ test("Lane Change Management: lanechange opens it; it plays itself, lays the sam
     const run = () => { LN.reset(42); const r0 = LN.state().runs; for (let k = 0; k < 60 * 90; k++) LN.step(1 / 60, true); const s = LN.state(); return JSON.stringify([s.dist.toFixed(3), s.score.toFixed(3), s.runs - r0, s.objs.map(o => [o.kind, o.lane, o.z.toFixed(2)])]); };
     check(run() === run(), "the same seed played differently");
     // the rules, one obstacle at a time in your lane
-    const solo = (kind, move) => { LN.reset(1); const s = LN.state(); s.objs = [{kind, lane: 0, z: 4}]; s.nextZ = 1e9;
+    const solo = (kind, move, setup) => { LN.reset(1); const s = LN.state(); s.objs = [{kind, lane: 0, z: 4, label: "PROPER PROCEDURES", icon: "🧢"}]; s.nextZ = 1e9; if (setup) setup(s);
       for (let k = 0; k < 60 && !s.crash; k++) { if (move && s.objs[0] && s.objs[0].z < move.at) { LN.act[move.do](); move.at = -99; } LN.step(1 / 60, false); } return s; };
-    check(solo("belt").crash === "belt", "running into a jammed belt didn't crash");
-    check(!solo("belt", {at: 2.6, do: "jump"}).crash, "jumping a jammed belt still crashed");
-    check(solo("tape").crash === "tape", "running into the change freeze didn't crash");
-    check(!solo("tape", {at: 3, do: "roll"}).crash, "rolling under the change freeze still crashed");
+    check(solo("blocker").crash === "blocker", "running into a BLOCKER didn't crash");
+    check(!solo("blocker", {at: 2.6, do: "jump"}).crash, "jumping a BLOCKER still crashed");
+    check(solo("gate").crash === "gate" && LN.state().crashGate === "PROPER PROCEDURES", "walking into a process gate didn't crash, or forgot which one");
+    check(!solo("gate", {at: 3, do: "roll"}).crash, "rolling under a process gate still crashed");
     check(solo("rack", {at: 2.6, do: "jump"}).crash === "rack", "jumped over a rack");
     check(!solo("rack", {at: 3, do: "left"}).crash, "changing lanes didn't dodge the rack");
-    const c = solo("coffee"); check(c.wiredT > 0 && !c.crash, "coffee didn't make you WIRED");
-    const p = solo("sp"); check(p.score >= 10 && !p.crash, "a story point didn't score");
-    const k = solo("rack"); for (let i = 0; i < 60 * LN.CRASH_T + 5; i++) LN.step(1 / 60, false); check(!k.crash && k.score < 1, "a crash didn't restart the run");
+    check(solo("vp").crash === "vp", "a VP with no donut didn't catch you");
+    const v = solo("vp", null, s => { s.donuts = 2; }); check(!v.crash && v.donuts === 1, "a donut didn't get you past the VP");
+    const d = solo("donut"); check(d.donuts === 1 && d.score >= 10 && !d.crash, "a donut wasn't collected");
+    const full = solo("donut", null, s => { s.donuts = LN.DONUT_MAX; }); check(full.donuts === LN.DONUT_MAX, "carried more than the donut limit");
+    const sw = solo("swag"); check(!sw.crash && sw.slowT > 0 && sw.gap < LN.GAP0 - LN.SWAG_HIT + 0.05, `swag didn't slow you and let the vendor gain (gap ${sw.gap})`);
+    const sj = solo("swag", {at: 2.6, do: "jump"}); check(sj.gap > LN.GAP0 && sj.slowT === 0, "jumping the swag still tripped you");
+    const cf = solo("coffee"); check(cf.wiredT > 0 && !cf.crash, "coffee didn't make you WIRED");
+    for (let i = 0; i < 120; i++) LN.step(1 / 60, false); check(cf.gap > LN.GAP0 + 0.1, `coffee didn't pull you away from the vendor (gap ${cf.gap})`);
+    const caught = solo("swag", null, s => { s.gap = 0.2; }); check(caught.crash === "vendor", "the vendor didn't catch you when the gap ran out");
+    const bought = solo("swag", null, s => { s.gap = 0.2; s.donuts = 1; }); check(!bought.crash && bought.donuts === 0 && bought.gap > 0.3, "a donut didn't buy the vendor off");
+    const k = solo("rack"); for (let i = 0; i < 60 * LN.CRASH_T + 5; i++) LN.step(1 / 60, false); check(!k.crash && k.score < 1 && Math.abs(k.gap - LN.GAP0) < 0.01, "a crash didn't restart the run");
     check(G.S === S && look() === snap, "Lane Change Management changed the run");
     check(calls === 0, `Lane Change Management used Math.random ${calls} times`);
     el.dispatchEvent(new W.KeyboardEvent("keydown", {key: "Escape", bubbles: true})); check(el.hidden && !LN.running() && G.mode === "play", "Esc didn't just close it, or it kept running");

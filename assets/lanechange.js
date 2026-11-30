@@ -3,13 +3,20 @@
    "Approved by the CAB for use during bridge calls."
 
    Every war room needs a split-screen gameplay clip playing beside the dashboards, so nobody leaves the call. This one is
-   an endless three-lane runner down a data-centre aisle: you, in your consultant lanyard, dodging racks parked in the
-   aisle and VPs walking at you, jumping jammed CI/CD belts, rolling under change-freeze tape, and collecting story points
-   and coffee (coffee: WIRED, double points for a few seconds, like the hallway's).
+   an endless three-lane runner down a data-centre aisle, and Tanner the vendor rep is chasing you:
+   - Racks parked in the aisle and VPs walking at you block a lane: change lanes. A donut gets you past a VP (the VP
+     takes the donut instead of you).
+   - BLOCKERs are low barriers: jump them. Process gates (PROPER PROCEDURES, FOLLOWING THE RULES, …) hang at head
+     height: roll under them, like everyone else does.
+   - Swag (Tanner's) on the floor trips you up: you slow down and he gains on you. Jump it.
+   - Coffee: WIRED for a few seconds, and you pull away from him.
+   - Donuts spin in the aisle: collect up to 3. Each one gets you past one VP, or buys Tanner off once when he catches
+     you (he takes the donut instead of giving you the demo).
+   Tanner catching you with no donut, or hitting anything else, is ESCALATED and the run restarts.
 
    Without focus it plays itself (autopilot, which glances at its phone now and then and crashes). Click it, or tab into
    it, and you're driving: ←/→ or A/D change lanes, ↑/W/Space jump, ↓/S roll. On touch, swipe; a tap jumps. Esc or ×
-   closes it. A crash restarts the run a moment later; the best score lasts until reload.
+   closes it. The best score lasts until reload.
 
    This file loads before the game. The game calls window.LasLanes(G) once and keeps the result as LN. It never touches S
    or Math.random: the course comes from its own seeded generator (`rnd`), so the same seed always lays the same aisle.
@@ -23,23 +30,37 @@ window.LasLanes = G => {
 const FAR = 60, D = 6;                      // spawn distance; perspective depth (scale = D / (D + z))
 const SPEED0 = 13, SPEED_MAX = 25, ACCEL = 0.12; // m/s at the start, the cap, and m/s gained per second
 const JUMP_T = 0.62, JUMP_H = 1.25, ROLL_T = 0.62, LANE_RATE = 10; // seconds; units; lanes per second
-const CLEAR_JUMP = 0.42;                    // height needed to clear a jammed belt
-const WIRED_T = 4, CRASH_T = 1.3, STEP = 1 / 60;
+const CLEAR_JUMP = 0.42;                    // height needed to clear a blocker or swag
+const CRASH_T = 1.3, STEP = 1 / 60;
 const SLIP = 0.05;                          // autopilot: chance per decision that it's on its phone instead
+// the vendor chase: GAP is how far back Tanner is (1 = nowhere in sight, 0 = he has you)
+const GAP0 = 0.55, GAP_BACK = 0.015;        // start; how fast you pull away on your own (per second)
+const SWAG_HIT = 0.3, SLOW_T = 0.8, SLOW = 0.55; // swag: gap lost, how long you're slowed, and to what speed
+const WIRED_T = 4, WIRED_PULL = 0.09, WIRED_SPEED = 1.15; // coffee: seconds, gap gained per second, run speed
+const DONUT_MAX = 3, BOUGHT_OFF = 0.4;      // donuts you can carry; where Tanner drops back to when bought off
+const SEE_VENDOR = 0.45;                    // under this gap he's on screen behind you
 const KINDS = {
   rack: {block: true, h: 1.7, w: 0.82},     // change lanes
-  vp: {block: true, h: 1.25, w: 0.5, walk: 2}, // change lanes; walks at you (slowly enough never to reach the row ahead)
-  belt: {low: true, h: 0.34, w: 0.96},      // jump
-  tape: {high: true, h: 1.5, w: 0.98},      // roll (the tape is at head height)
-  sp: {pick: true, h: 0.4, w: 0.34},        // a story point
-  coffee: {pick: true, h: 0.45, w: 0.4},    // WIRED
+  vp: {block: true, h: 1.25, w: 0.5, walk: 2}, // change lanes (or spend a donut); walks at you, never into the row ahead
+  blocker: {low: true, h: 0.36, w: 0.96},   // jump
+  gate: {high: true, h: 1.5, w: 0.98},      // roll under
+  swag: {low: true, soft: true, h: 0.32, w: 0.42}, // jump, or slow down and Tanner gains
+  donut: {pick: true, h: 0.4, w: 0.4},      // carry up to 3
+  coffee: {pick: true, h: 0.45, w: 0.42},   // WIRED: pull away from Tanner
 };
+// the gates: process you duck under, cycled on a counter (no dice: the labels are just labels)
+const GATES = ["PROPER PROCEDURES", "FOLLOWING THE RULES", "CAB APPROVAL", "CHANGE FREEZE", "MANDATORY TRAINING", "SECURITY REVIEW",
+  "SIGN-OFF REQUIRED", "BEST PRACTICES", "DUE DILIGENCE", "GOVERNANCE", "RACI MATRIX", "PER MY LAST EMAIL", "POLICY 4.2.7(b)", "ARCHITECTURE REVIEW"];
+const SWAG = ["🧢", "👕", "🧦", "🥤"];
 const CRASH_LINES = {rack: "Walked into a rack. It was in the aisle for a reason (nobody knows the reason).",
-  vp: "Caught by a VP. \"Quick question…\"", belt: "Tripped on a jammed belt. Hold E? This isn't that game.", tape: "Ran through the change freeze. That's a CAB meeting now."};
-// captions under the clip, cycled on a counter (no dice: it's a clip, not a roll)
+  vp: "Caught by a VP. \"Quick question…\" (A donut would have bought you out of it.)",
+  blocker: "Ran into a BLOCKER. It's been in the backlog since Q2.",
+  gate: "Walked straight into {gate}. There's a form for that now.",
+  vendor: "Tanner caught you. A 4.2 s demo of a platform you'll never buy. (Coffee keeps him back. A donut buys him off.)"};
+// captions under the clip, cycled on a counter
 const CAPTIONS = ["wait for it…", "part 47", "the incident is fine, keep watching", "this is the most productive part of the call",
   "POV: you're on mute", "nobody is sharing their screen", "follow for part 48", "the VP left the call 10 minutes ago",
-  "retention: 100%. uptime: undisclosed", "subscribe to the change calendar"];
+  "retention: 100%. uptime: undisclosed", "subscribe to the change calendar", "POV: the vendor got your number"];
 
 /* ==== Its own seeded generator (mulberry32), never Math.random ==== */
 let seed = 0x5106;
@@ -50,12 +71,13 @@ const pick = a => a[Math.floor(rnd() * a.length)];
 const st = {best: 0, runs: 0, frames: 0};
 function reset(s) {
   if (s != null) seed = s >>> 0;
-  Object.assign(st, {t: 0, dist: 0, speed: SPEED0, score: 0, lane: 0, x: 0, jumpT: 0, rollT: 0, wiredT: 0, crashT: 0, crash: null,
-    objs: [], nextZ: 26, cap: st.runs % CAPTIONS.length, capT: 0, decided: null});
+  Object.assign(st, {t: 0, dist: 0, speed: SPEED0, score: 0, lane: 0, x: 0, vx: 0, jumpT: 0, rollT: 0, wiredT: 0, slowT: 0, crashT: 0, crash: null, crashGate: "",
+    gap: GAP0, donuts: 0, msg: "", msgT: 0, objs: [], nextZ: 26, cap: st.runs % CAPTIONS.length, capT: 0, decided: null, gateN: 0, swagN: 0});
   st.runs++;
 }
 const busy = () => st.crashT > 0;
 const height = () => st.jumpT > 0 ? JUMP_H * Math.sin(Math.PI * (1 - st.jumpT / JUMP_T)) : 0;
+const say = t => {st.msg = t; st.msgT = 1.8;};
 const act = {
   left() {if (!busy()) st.lane = Math.max(-1, st.lane - 1);},
   right() {if (!busy()) st.lane = Math.min(1, st.lane + 1);},
@@ -66,22 +88,24 @@ const act = {
 /* the course: a row every so often; a row never blocks all three lanes, and blockers leave room to change lanes */
 function spawnRow(z) {
   const r = rnd(), lanes = [-1, 0, 1];
-  if (r < 0.34) { // one or two blockers, never all three
+  if (r < 0.3) { // one or two racks / VPs, never all three lanes
     const free = pick(lanes), others = lanes.filter(l => l !== free), two = rnd() < 0.5;
-    (two ? others : [pick(others)]).forEach(l => st.objs.push({kind: rnd() < 0.3 ? "vp" : "rack", lane: l, z}));
-    st.objs.push({kind: "sp", lane: free, z, y: 0}, {kind: "sp", lane: free, z: z + 2.5, y: 0});
-  } else if (r < 0.58) { // a jammed belt across one or all lanes, with points over it
+    (two ? others : [pick(others)]).forEach(l => st.objs.push({kind: rnd() < 0.35 ? "vp" : "rack", lane: l, z}));
+    if (rnd() < 0.5) st.objs.push({kind: "donut", lane: free, z: z + 1.5, y: 0});
+  } else if (r < 0.5) { // a BLOCKER across one or all lanes, sometimes with a donut over it
     const all = rnd() < 0.35, l = pick(lanes);
-    (all ? lanes : [l]).forEach(k => st.objs.push({kind: "belt", lane: k, z}));
-    st.objs.push({kind: "sp", lane: l, z, y: 1});
-  } else if (r < 0.78) { // change-freeze tape
+    (all ? lanes : [l]).forEach(k => st.objs.push({kind: "blocker", lane: k, z}));
+    if (rnd() < 0.5) st.objs.push({kind: "donut", lane: l, z, y: 1});
+  } else if (r < 0.68) { // a process gate, maybe two
+    const l = pick(lanes), label = GATES[st.gateN++ % GATES.length];
+    st.objs.push({kind: "gate", lane: l, z, label});
+    if (rnd() < 0.4) st.objs.push({kind: "gate", lane: l === 0 ? pick([-1, 1]) : 0, z, label});
+  } else if (r < 0.84) { // Tanner's swag on the floor, in one or two lanes
     const l = pick(lanes);
-    st.objs.push({kind: "tape", lane: l, z});
-    if (rnd() < 0.4) st.objs.push({kind: "tape", lane: l === 0 ? pick([-1, 1]) : 0, z});
-  } else if (r < 0.9) { // a line of points
-    const l = pick(lanes);
-    for (let k = 0; k < 5; k++) st.objs.push({kind: "sp", lane: l, z: z + k * 2.2, y: 0});
-  } else st.objs.push({kind: "coffee", lane: pick(lanes), z, y: 0.2});
+    st.objs.push({kind: "swag", lane: l, z, icon: SWAG[st.swagN++ % SWAG.length]});
+    if (rnd() < 0.4) st.objs.push({kind: "swag", lane: l === 0 ? pick([-1, 1]) : 0, z: z + 3, icon: SWAG[st.swagN++ % SWAG.length]});
+  } else if (r < 0.93) st.objs.push({kind: "donut", lane: pick(lanes), z, y: 0});
+  else st.objs.push({kind: "coffee", lane: pick(lanes), z, y: 0.2});
   return z + 13 + rnd() * 9;
 }
 
@@ -103,10 +127,11 @@ function autopilot() {
     if (KINDS[near.kind].low && st.jumpT <= 0 && near.z < react * 0.75) act.jump();
     if (KINDS[near.kind].high && st.rollT <= 0 && near.z < react * 0.8) act.roll();
   }
-  // nothing to dodge: drift toward the nearest point, if its lane is clear
+  // nothing to dodge: drift toward coffee when Tanner is close, else toward a donut while there's room for one
   if (!near || near.z > react * 2.2) {
-    const sp = st.objs.filter(o => KINDS[o.kind].pick && o.z > 2 && o.z < 30).sort((a, b) => a.z - b.z)[0];
-    if (sp && sp.lane !== st.lane && !blockedAt(sp.lane, -1, sp.z + 2)) sp.lane < st.lane ? act.left() : act.right();
+    const want = o => o.kind === "coffee" ? st.gap < 0.5 : st.donuts < DONUT_MAX;
+    const p = st.objs.filter(o => KINDS[o.kind].pick && want(o) && o.z > 2 && o.z < 30).sort((a, b) => a.z - b.z)[0];
+    if (p && p.lane !== st.lane && !blockedAt(p.lane, -1, p.z + 2)) p.lane < st.lane ? act.left() : act.right();
   }
 }
 
@@ -115,12 +140,17 @@ function step(dt, auto) {
   st.frames++;
   if (st.crashT > 0) {st.crashT -= dt; if (st.crashT <= 0) reset(); return;}
   st.t += dt; st.capT += dt; if (st.capT > 4) {st.capT = 0; st.cap = (st.cap + 1) % CAPTIONS.length;}
+  if (st.msgT > 0) st.msgT = Math.max(0, st.msgT - dt);
   st.speed = Math.min(SPEED_MAX, st.speed + ACCEL * dt);
-  const move = st.speed * dt; st.dist += move;
-  st.score += move * (st.wiredT > 0 ? 2 : 1) * 0.5;
+  const move = st.speed * dt * (st.slowT > 0 ? SLOW : 1) * (st.wiredT > 0 ? WIRED_SPEED : 1); st.dist += move;
+  st.score += move * 0.5;
   st.x += Math.max(-LANE_RATE * dt, Math.min(LANE_RATE * dt, st.lane - st.x));
+  st.vx += (st.x - st.vx) * Math.min(1, dt * 4); // Tanner follows your lane, a beat behind
   if (st.jumpT > 0) st.jumpT = Math.max(0, st.jumpT - dt);
   if (st.rollT > 0) st.rollT = Math.max(0, st.rollT - dt);
+  if (st.slowT > 0) st.slowT = Math.max(0, st.slowT - dt);
+  // the chase: you pull away slowly, faster while WIRED; swag let him close in
+  st.gap = Math.min(1, st.gap + (GAP_BACK + (st.wiredT > 0 ? WIRED_PULL : 0)) * dt);
   if (st.wiredT > 0) st.wiredT = Math.max(0, st.wiredT - dt);
   if (auto) autopilot();
   st.nextZ -= move; // where the next row goes, measured from you like everything else
@@ -129,22 +159,35 @@ function step(dt, auto) {
   for (const o of st.objs) {
     const k = KINDS[o.kind], z0 = o.z;
     o.z -= move + (k.walk || 0) * dt;
-    if (z0 > 0 && o.z <= 0 && o.lane === lane && !o.got) {
-      if (k.pick) {if (Math.abs((o.y || 0) - h) < 0.8) {o.got = true; if (o.kind === "coffee") {st.wiredT = WIRED_T; beep("coffee");} else {st.score += st.wiredT > 0 ? 20 : 10; beep("sp");}}}
-      else if (k.block || (k.low && h < CLEAR_JUMP) || (k.high && st.rollT <= 0)) {crash(o.kind); return;}
-    }
+    if (!(z0 > 0 && o.z <= 0 && o.lane === lane && !o.got)) continue;
+    if (k.pick) {
+      if (Math.abs((o.y || 0) - h) >= 0.8) continue;
+      o.got = true;
+      if (o.kind === "coffee") {st.wiredT = WIRED_T; say("☕ WIRED: pulling away"); beep("coffee");}
+      else {st.score += 10; if (st.donuts < DONUT_MAX) st.donuts++; beep("donut");}
+    } else if (k.soft) {
+      if (h >= CLEAR_JUMP) continue;
+      o.got = true; st.slowT = SLOW_T; st.gap -= SWAG_HIT; say(`${o.icon} Tripped on swag. Tanner's gaining`); beep("swag");
+    } else if (o.kind === "vp" && st.donuts > 0) {o.got = true; st.donuts--; say("🍩 The VP took the donut. Meeting averted."); beep("donut");}
+    else if (k.block || (k.low && h < CLEAR_JUMP) || (k.high && st.rollT <= 0)) {crash(o.kind, o.label); return;}
+  }
+  if (st.gap <= 0) {
+    if (st.donuts > 0) {st.donuts--; st.gap = BOUGHT_OFF; say("🍩 Tanner took a donut instead of a demo. He'll be back.");}
+    else {st.gap = 0; crash("vendor"); return;}
   }
   st.objs = st.objs.filter(o => o.z > -3 && !o.got);
 }
-function crash(kind) {st.crash = kind; st.crashT = CRASH_T; st.best = Math.max(st.best, Math.floor(st.score)); beep("crash");}
+function crash(kind, gate) {st.crash = kind; st.crashGate = gate || ""; st.crashT = CRASH_T; st.best = Math.max(st.best, Math.floor(st.score)); beep("crash");}
+const crashLine = () => CRASH_LINES[st.crash].replace("{gate}", st.crashGate);
 
 /* ==== Sound: only while you drive, through the game's sound-effect bus ==== */
 function beep(n) {
   if (!driving() || !G.tone || !G.soundOn) return;
   const v = G.sndRand ? G.sndRand() : 0.5;
-  if (n === "sp") G.tone(1320 + v * 160, 0.06, {type: "square", vol: 0.04});
+  if (n === "donut") G.tone(1320 + v * 160, 0.06, {type: "square", vol: 0.04});
   else if (n === "coffee") {G.tone(500, 0.16, {vol: 0.08, slide: 400}); G.tone(990, 0.1, {type: "triangle", vol: 0.06, delay: 0.08});}
   else if (n === "jump") G.tone(330, 0.12, {type: "triangle", vol: 0.06, slide: 260});
+  else if (n === "swag") G.tone(240 + v * 40, 0.18, {type: "triangle", vol: 0.07, slide: -120});
   else if (n === "crash") {G.tone(300, 0.4, {type: "sawtooth", vol: 0.08, slide: -220}); G.tone(110, 0.3, {type: "square", vol: 0.05, delay: 0.05});}
 }
 
@@ -152,12 +195,14 @@ function beep(n) {
 const css = `
 #lanechange{--ln-bg:#07090d;--ln-bar:#0d1117;--ln-line:#2a3340;--ln-ink:#e6edf3;--ln-muted:#8b98a8;--ln-btn:#161b22;--ln-acc:#f5b13d;
   --ln-ceil:#0b0f16;--ln-floor:#1a212c;--ln-tile:#2b3646;--ln-wall:#121923;--ln-rack:#273242;--ln-rackedge:#3d4c61;--ln-led:#3ddc84;
-  --ln-belt:#5b6573;--ln-jam:#ef4444;--ln-tape:#f5c518;--ln-vp:#2f7bff;--ln-skin:#f1c27d;--ln-sp:#7cc4ff;--ln-shadow:rgba(0,0,0,.45);--ln-halo:rgba(0,0,0,.7);
+  --ln-jam:#ef4444;--ln-tape:#f5c518;--ln-vp:#2f7bff;--ln-skin:#f1c27d;--ln-vendor:#ff6b9a;--ln-dough:#d9984f;--ln-frost:#ff8fc2;
+  --ln-shadow:rgba(0,0,0,.45);--ln-halo:rgba(0,0,0,.7);
   position:fixed;z-index:38;right:16px;top:64px;width:min(340px,calc(100vw - 24px));height:min(480px,calc(100vh - 80px));display:flex;flex-direction:column;
   background:var(--ln-bg);color:var(--ln-ink);border:1px solid var(--ln-line);border-radius:8px;box-shadow:0 12px 36px rgba(0,0,0,.55);font:12px/1.35 Inter,"Segoe UI",system-ui,sans-serif;overflow:hidden}
 :root[data-theme="light"] #lanechange{--ln-bg:#eef1f5;--ln-bar:#e2e6ec;--ln-line:#c9d0da;--ln-ink:#1d2430;--ln-muted:#5d6878;--ln-btn:#ffffff;--ln-acc:#b86e00;
   --ln-ceil:#d9dee6;--ln-floor:#c3cad5;--ln-tile:#a9b3c1;--ln-wall:#cfd5de;--ln-rack:#4a5567;--ln-rackedge:#6b788c;--ln-led:#17a34a;
-  --ln-belt:#7b8594;--ln-jam:#d42020;--ln-tape:#e0b000;--ln-vp:#1d5fd6;--ln-sp:#1f7fd1;--ln-shadow:rgba(0,0,0,.22);--ln-halo:rgba(255,255,255,.85);box-shadow:0 12px 36px rgba(0,0,0,.22)}
+  --ln-jam:#d42020;--ln-tape:#e0b000;--ln-vp:#1d5fd6;--ln-vendor:#e0417a;--ln-dough:#c27f38;--ln-frost:#f06aa8;
+  --ln-shadow:rgba(0,0,0,.22);--ln-halo:rgba(255,255,255,.85);box-shadow:0 12px 36px rgba(0,0,0,.22)}
 #lanechange[hidden]{display:none}
 #lanechange:focus{outline:none}
 #lanechange:focus-within{border-color:var(--ln-acc)}
@@ -170,9 +215,9 @@ const css = `
 const style = document.createElement("style"); style.textContent = css; document.head.appendChild(style);
 const el = document.createElement("section");
 el.id = "lanechange"; el.hidden = true; el.tabIndex = -1; el.setAttribute("role", "dialog");
-el.setAttribute("aria-label", "Lane Change Management, an endless runner. Click it to play: arrow keys or A and D change lanes, up or W or Space jumps, down or S rolls.");
+el.setAttribute("aria-label", "Lane Change Management, an endless runner: a vendor is chasing you. Click it to play: arrow keys or A and D change lanes, up or W or Space jumps, down or S rolls.");
 el.innerHTML = `<div class="ln-bar"><b><span aria-hidden="true">🏃</span> Lane Change Management</b><button data-ln="close" aria-label="Close Lane Change Management" title="Close (Esc)">×</button></div>
-<canvas role="img" aria-label="An endless runner down a data-centre aisle"></canvas>
+<canvas role="img" aria-label="An endless runner down a data-centre aisle, with a vendor chasing you"></canvas>
 <div class="ln-foot"></div>`;
 document.body.appendChild(el);
 if (G.resizable) G.resizable(el, {minW: 250, minH: 200});
@@ -180,8 +225,11 @@ const cv = el.querySelector("canvas"), foot = el.querySelector(".ln-foot");
 const driving = () => !el.hidden && el.contains(document.activeElement);
 
 /* ==== Drawing ==== */
+const FONT = "Inter, Segoe UI, system-ui, sans-serif", EMOJI = `"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
 let ink = {};
-function readInk() {const cs = getComputedStyle(el); for (const k of ["ceil", "floor", "tile", "wall", "rack", "rackedge", "led", "belt", "jam", "tape", "vp", "skin", "sp", "ink", "muted", "acc", "shadow", "bg", "halo"]) ink[k] = cs.getPropertyValue(`--ln-${k}`).trim();}
+function readInk() {const cs = getComputedStyle(el); for (const k of ["ceil", "floor", "tile", "wall", "rack", "rackedge", "led", "jam", "tape", "vp", "skin", "vendor", "dough", "frost", "ink", "muted", "acc", "shadow", "bg", "halo"]) ink[k] = cs.getPropertyValue(`--ln-${k}`).trim();}
+// colour emoji take the fill's alpha in some browsers (a see-through coffee): always draw them on an opaque fill
+function emoji(c, t, x, y, size) {c.font = `${Math.round(size)}px ${EMOJI}`; c.textAlign = "center"; c.textBaseline = "middle"; c.globalAlpha = 1; c.fillStyle = "#000000"; c.fillText(t, x, y);}
 function draw(still) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
   if (!w || !h) return;
@@ -208,7 +256,7 @@ function draw(still) {
     if (U(z) > 6) for (let k = 0; k < 4; k++) {const on = still ? k % 2 : (Math.floor(st.t * 3 + k + z) % 3) !== 0;
       c.fillStyle = on ? ink.led : ink.rackedge; c.fillRect(x0 + (x1 - x0) * 0.2 - s * 2, y0 - hh * (0.25 + k * 0.17), Math.max(1.5, U(z) * 0.05), Math.max(1.5, U(z) * 0.05));}
   }
-  // objects, far to near
+  // objects, far to near; then you; then Tanner, right behind you (nearer the camera)
   const objs = st.objs.filter(o => o.z < FAR && o.z > -2).sort((a, b) => b.z - a.z);
   let playerDrawn = false;
   for (const o of objs) {
@@ -216,22 +264,31 @@ function draw(still) {
     drawObj(c, o, X(o.lane, o.z), Y(o.z), U(o.z), still);
   }
   if (!playerDrawn) drawPlayer(c, X, Y, U);
-  // HUD: score, best, wired
-  c.textBaseline = "top"; c.textAlign = "left"; c.font = `700 ${Math.round(Math.max(13, w * 0.06))}px Inter, Segoe UI, system-ui, sans-serif`;
+  if (st.gap < SEE_VENDOR) drawVendor(c, X(st.vx, 0), h, U(0), 1 - st.gap / SEE_VENDOR, still);
+  // HUD: score, best, donuts, how far back Tanner is
+  const big = Math.round(Math.max(13, w * 0.06));
+  c.textBaseline = "top"; c.textAlign = "left"; c.font = `700 ${big}px ${FONT}`;
   outlined(c, `${Math.floor(st.score)}`, 10, 8, ink.ink);
-  c.font = `600 11px Inter, Segoe UI, system-ui, sans-serif`;
-  outlined(c, `BEST ${st.best}`, 10, 10 + Math.max(13, w * 0.06) + 2, ink.muted);
-  if (st.wiredT > 0) {c.textAlign = "right"; outlined(c, `☕ WIRED ×2`, w - 10, 10, ink.acc);}
-  c.textAlign = "right"; outlined(c, still ? "⏸ STILL" : driving() ? "● YOU'RE DRIVING" : "▶ AUTOPLAY", w - 10, st.wiredT > 0 ? 26 : 10, driving() && !still ? ink.acc : ink.muted);
-  // the clip's caption, and the crash card
+  c.font = `600 11px ${FONT}`;
+  outlined(c, `BEST ${st.best}`, 10, 10 + big + 2, ink.muted);
+  const dy = 10 + big + 22;
+  for (let i = 0; i < DONUT_MAX; i++) donut(c, 18 + i * 20, dy + 6, 7, 1, i < st.donuts ? 1 : 0.22, still);
+  const by = dy + 20, bw = Math.min(110, w * 0.3);
+  c.font = `700 10px ${FONT}`; outlined(c, "VENDOR", 10, by, st.gap < 0.25 ? ink.jam : ink.muted);
+  c.fillStyle = ink.shadow; c.fillRect(10, by + 13, bw, 5);
+  c.fillStyle = st.gap < 0.25 ? ink.jam : st.gap < 0.5 ? ink.tape : ink.led; c.fillRect(10, by + 13, bw * Math.max(0, st.gap), 5);
+  c.font = `600 11px ${FONT}`; c.textAlign = "right";
+  outlined(c, still ? "⏸ STILL" : driving() ? "● YOU'RE DRIVING" : "▶ AUTOPLAY", w - 10, 10, driving() && !still ? ink.acc : ink.muted);
+  if (st.wiredT > 0) outlined(c, "☕ WIRED", w - 10, 26, ink.acc);
+  // the clip's caption, a line about what just happened, and the crash card
   c.textAlign = "center"; c.textBaseline = "middle";
   if (st.crash) {
-    c.fillStyle = ink.shadow; c.fillRect(0, h * 0.36, w, h * 0.24);
-    c.font = `800 ${Math.round(Math.max(16, w * 0.08))}px Inter, Segoe UI, system-ui, sans-serif`; outlined(c, "ESCALATED", cx, h * 0.42, ink.jam);
-    c.font = `600 11px Inter, Segoe UI, system-ui, sans-serif`; wrap(c, CRASH_LINES[st.crash], cx, h * 0.5, w - 24, 14);
-  }
-  c.font = `700 ${Math.round(Math.max(12, w * 0.048))}px Inter, Segoe UI, system-ui, sans-serif`;
-  outlined(c, still ? "⏸ paused (reduced motion)" : CAPTIONS[st.cap], cx, hz * 0.62, ink.ink);
+    c.fillStyle = ink.shadow; c.fillRect(0, h * 0.36, w, h * 0.26);
+    c.font = `800 ${Math.round(Math.max(16, w * 0.08))}px ${FONT}`; outlined(c, "ESCALATED", cx, h * 0.42, ink.jam);
+    c.font = `600 11px ${FONT}`; wrap(c, crashLine(), cx, h * 0.5, w - 24, 14);
+  } else if (st.msgT > 0) {c.font = `700 12px ${FONT}`; wrap(c, st.msg, cx, h * 0.5, w - 24, 15);}
+  c.font = `700 ${Math.round(Math.max(12, w * 0.048))}px ${FONT}`;
+  outlined(c, still ? "⏸ paused (reduced motion)" : CAPTIONS[st.cap], cx, Math.max(hz * 0.75, Math.min(112, hz)), ink.ink); // below the HUD stack
   const ft = still ? "Reduced motion: the clip holds still. Retention unaffected." : driving()
     ? "←/→ lanes · ↑ jump · ↓ roll · Esc closes. Click elsewhere and it drives itself."
     : "Autoplay. Click to drive. Approved by the CAB for use during bridge calls.";
@@ -245,6 +302,22 @@ function wrap(c, t, x, y, maxW, lh) {
   for (const wd of words) {const n = cur ? `${cur} ${wd}` : wd; if (c.measureText(n).width > maxW && cur) {lines.push(cur); cur = wd;} else cur = n;}
   lines.push(cur); lines.forEach((l, i) => outlined(c, l, x, y + i * lh, ink.ink));
 }
+// a label sized to fit its width
+function fitLabel(c, t, x, y, maxW, size, col) {
+  c.font = `800 ${Math.round(size)}px ${FONT}`; const m = c.measureText(t).width;
+  if (m > maxW) c.font = `800 ${Math.max(6, Math.floor(size * maxW / m))}px ${FONT}`;
+  outlined(c, t, x, y, col, DARK);
+}
+// a donut that turns about its upright axis (face-on and still under reduced motion), its hole see-through
+function donut(c, x, y, r, spin, alpha, still) {
+  const sx = Math.max(0.12, spin);
+  c.save(); c.globalAlpha = alpha; c.translate(x, y); c.scale(sx, 1);
+  c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.arc(0, 0, r * 0.38, 0, Math.PI * 2, true); c.fillStyle = ink.dough; c.fill();
+  c.beginPath(); c.arc(0, -r * 0.04, r * 0.84, 0, Math.PI * 2); c.arc(0, -r * 0.04, r * 0.46, 0, Math.PI * 2, true); c.fillStyle = ink.frost; c.fill();
+  if (r > 5) {const cols = ["#ffffff", "#7cc4ff", "#ffe066", "#7ee08a"]; // sprinkles at fixed angles
+    for (let i = 0; i < 8; i++) {const a = i * 0.785 + 0.3, rr = r * 0.65; c.fillStyle = cols[i % 4]; c.fillRect(Math.cos(a) * rr - r * 0.06, Math.sin(a) * rr - r * 0.04, r * 0.13, r * 0.07);}}
+  c.restore();
+}
 function drawObj(c, o, x, y, u, still) {
   const k = KINDS[o.kind], bw = u * k.w, bh = u * k.h;
   c.fillStyle = ink.shadow; c.beginPath(); c.ellipse(x, y, bw * 0.55, u * 0.08, 0, 0, Math.PI * 2); c.fill();
@@ -257,36 +330,53 @@ function drawObj(c, o, x, y, u, still) {
     c.fillStyle = ink.vp; c.fillRect(x - bw / 2, y - bh * 0.78 + bob, bw, bh * 0.78);
     c.fillStyle = ink.skin; c.beginPath(); c.arc(x, y - bh * 0.88 + bob, bw * 0.26, 0, Math.PI * 2); c.fill();
     c.fillStyle = "#ffffff"; c.fillRect(x - bw * 0.06, y - bh * 0.78 + bob, bw * 0.12, bh * 0.3);
-    if (u > 14) {c.font = `700 ${Math.round(u * 0.2)}px Inter, Segoe UI, system-ui, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; outlined(c, "VP", x, y - bh * 1.15 + bob, "#ffffff", DARK);}
-  } else if (o.kind === "belt") {
-    c.fillStyle = ink.belt; c.fillRect(x - bw / 2, y - bh, bw, bh);
-    const n = 5; for (let i = 0; i < n; i++) {c.fillStyle = i % 2 ? ink.jam : ink.belt; c.fillRect(x - bw / 2 + bw * i / n, y - bh, bw / n, bh * 0.35);}
-    if (u > 18) {c.font = `700 ${Math.round(u * 0.14)}px Inter, Segoe UI, system-ui, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; outlined(c, "JAMMED", x, y - bh * 0.4, "#ffffff", DARK);}
-  } else if (o.kind === "tape") {
-    const ty = y - bh, th = u * 0.18;
+    if (u > 14) {c.font = `700 ${Math.round(u * 0.2)}px ${FONT}`; c.textAlign = "center"; c.textBaseline = "middle"; outlined(c, "VP", x, y - bh * 1.15 + bob, "#ffffff", DARK);}
+  } else if (o.kind === "blocker") { // a low road barrier: two legs and a red and white plank
+    const legW = u * 0.05, pt = y - bh, ph = bh * 0.55;
+    c.fillStyle = ink.rackedge; c.fillRect(x - bw * 0.4, pt, legW, bh); c.fillRect(x + bw * 0.4 - legW, pt, legW, bh);
+    c.save(); c.beginPath(); c.rect(x - bw / 2, pt, bw, ph); c.clip(); c.fillStyle = "#ffffff"; c.fillRect(x - bw / 2, pt, bw, ph);
+    c.fillStyle = ink.jam; for (let i = -2; i < 10; i++) {const sx = x - bw / 2 + i * ph * 1.6; c.beginPath(); c.moveTo(sx, pt + ph); c.lineTo(sx + ph * 0.8, pt + ph); c.lineTo(sx + ph * 1.6, pt); c.lineTo(sx + ph * 0.8, pt); c.fill();}
+    c.restore();
+    if (u > 16) {c.textAlign = "center"; c.textBaseline = "middle"; const lw = bw * 0.52, lh = ph * 0.9;
+      c.fillStyle = ink.jam; c.fillRect(x - lw / 2, pt + (ph - lh) / 2, lw, lh); fitLabel(c, "BLOCKER", x, pt + ph / 2 + 0.5, lw * 0.9, lh * 0.8, "#ffffff");}
+  } else if (o.kind === "gate") { // a boom gate at head height, its sign on top saying which process you're ducking
+    const ty = y - bh, th = u * 0.16;
     c.fillStyle = ink.rackedge; c.fillRect(x - bw / 2, ty, u * 0.05, bh); c.fillRect(x + bw / 2 - u * 0.05, ty, u * 0.05, bh);
     c.save(); c.beginPath(); c.rect(x - bw / 2, ty, bw, th); c.clip(); c.fillStyle = ink.tape; c.fillRect(x - bw / 2, ty, bw, th);
     c.fillStyle = "#111111"; for (let i = -2; i < 12; i++) {c.beginPath(); const sx = x - bw / 2 + i * th; c.moveTo(sx, ty + th); c.lineTo(sx + th * 0.5, ty + th); c.lineTo(sx + th, ty); c.lineTo(sx + th * 0.5, ty); c.fill();}
     c.restore();
-    if (u > 18) {c.font = `700 ${Math.round(u * 0.11)}px Inter, Segoe UI, system-ui, sans-serif`; c.textAlign = "center"; c.textBaseline = "bottom"; outlined(c, "CHANGE FREEZE", x, ty - 2, ink.tape, DARK);}
-  } else { // pickups float and turn (still under reduced motion)
-    const yy = y - u * (0.35 + (o.y || 0)) - (still ? 0 : Math.sin(st.t * 5 + o.z) * u * 0.05), r = bw / 2, spin = still ? 1 : Math.abs(Math.cos(st.t * 4 + o.z));
-    if (o.kind === "sp") {
-      c.fillStyle = ink.sp; c.beginPath(); c.ellipse(x, yy, Math.max(1, r * spin), r, 0, 0, Math.PI * 2); c.fill();
-      if (u > 16 && spin > 0.5) {c.font = `800 ${Math.round(r * 0.95)}px Inter, Segoe UI, system-ui, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = ink.bg; c.fillText("SP", x, yy + 1);}
-    } else {c.font = `${Math.round(r * 2)}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("☕", x, yy);}
+    if (u > 14) {const sh = Math.max(8, u * 0.2), sw = bw * 0.94; c.fillStyle = "#1d2430"; c.fillRect(x - sw / 2, ty - sh - 1, sw, sh);
+      c.textAlign = "center"; c.textBaseline = "middle"; fitLabel(c, o.label, x, ty - sh / 2 - 0.5, sw * 0.92, sh * 0.7, ink.tape);}
+  } else { // pickups and swag float and turn (still under reduced motion)
+    const lift = o.kind === "swag" ? 0.05 : 0.35 + (o.y || 0);
+    const yy = y - u * lift - (still || o.kind === "swag" ? 0 : Math.sin(st.t * 5 + o.z) * u * 0.05), r = bw / 2;
+    if (o.kind === "donut") donut(c, x, yy, r, still ? 1 : Math.abs(Math.cos(st.t * 3 + o.z)), 1, still);
+    else if (o.kind === "coffee") emoji(c, "☕", x, yy, r * 2);
+    else {emoji(c, o.icon, x, yy - r * 0.6, r * 1.9);
+      if (u > 22) {c.textAlign = "center"; c.textBaseline = "middle"; c.font = `800 ${Math.round(u * 0.09)}px ${FONT}`; outlined(c, "SWAG", x, yy - r * 1.9, ink.vendor, DARK);}}
   }
 }
 function drawPlayer(c, X, Y, U) {
   const x = X(st.x, 0), y = Y(0), u = U(0), hgt = height() * u, rolling = st.rollT > 0;
   c.fillStyle = ink.shadow; c.beginPath(); c.ellipse(x, y, u * 0.3 * (1 - height() / (JUMP_H * 2)), u * 0.07, 0, 0, Math.PI * 2); c.fill();
   const r = u * (rolling ? 0.2 : 0.26), cy = y - hgt - (rolling ? r : u * 0.52);
-  // body: a lanyard and a laptop bag; the face is your avatar (local only)
+  // body: a lanyard; the face is your avatar (local only)
   if (!rolling) {c.fillStyle = ink.acc; c.beginPath(); c.roundRect ? c.roundRect(x - u * 0.17, cy + r * 0.6, u * 0.34, u * 0.42, u * 0.06) : c.rect(x - u * 0.17, cy + r * 0.6, u * 0.34, u * 0.42); c.fill();
     c.strokeStyle = "#ffffff"; c.lineWidth = Math.max(1, u * 0.02); c.beginPath(); c.moveTo(x - u * 0.08, cy + r * 0.7); c.lineTo(x, cy + r * 0.7 + u * 0.2); c.lineTo(x + u * 0.08, cy + r * 0.7); c.stroke();}
-  c.fillStyle = ink.bg; c.beginPath(); c.arc(x, cy, r, 0, Math.PI * 2); c.fill(); c.strokeStyle = ink.acc; c.lineWidth = Math.max(1.5, u * 0.025); c.stroke();
-  c.font = `${Math.round(r * 1.35)}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
-  c.save(); if (rolling) {c.translate(x, cy); c.rotate(st.rollT * 14); c.translate(-x, -cy);} c.fillStyle = ink.ink; c.fillText(G.avatar || "🧑‍💻", x, cy + r * 0.08); c.restore();
+  c.fillStyle = ink.bg; c.beginPath(); c.arc(x, cy, r, 0, Math.PI * 2); c.fill(); c.strokeStyle = st.slowT > 0 ? ink.jam : ink.acc; c.lineWidth = Math.max(1.5, u * 0.025); c.stroke();
+  c.save(); if (rolling) {c.translate(x, cy); c.rotate(st.rollT * 14); c.translate(-x, -cy);} emoji(c, G.avatar || "🧑‍💻", x, cy + r * 0.08, r * 1.35); c.restore();
+}
+// Tanner, the vendor rep: cap and vest in his startup's colour, rising into view from the bottom as he closes in
+function drawVendor(c, x, h, u, peek, still) {
+  const feet = h + u * 0.25 + (1 - peek) * u * 1.1, bob = still ? 0 : Math.sin(st.t * 14) * u * 0.03, s = u * 1.15;
+  const top = feet - s + bob;
+  c.fillStyle = "#e8eef5"; c.fillRect(x - s * 0.2, top + s * 0.3, s * 0.4, s * 0.62);                 // shirt
+  c.fillStyle = ink.vendor; c.fillRect(x - s * 0.22, top + s * 0.3, s * 0.12, s * 0.62); c.fillRect(x + s * 0.1, top + s * 0.3, s * 0.12, s * 0.62); // vest
+  c.fillStyle = ink.skin; c.beginPath(); c.arc(x, top + s * 0.17, s * 0.15, 0, Math.PI * 2); c.fill(); // head
+  c.fillStyle = ink.vendor; c.beginPath(); c.arc(x, top + s * 0.12, s * 0.155, Math.PI, 0); c.fill(); c.fillRect(x - s * 0.02, top + s * 0.1, s * 0.22, s * 0.04); // cap and brim
+  c.fillStyle = "#1d2430"; c.fillRect(x - s * 0.06, top + s * 0.2, s * 0.03, s * 0.03); c.fillRect(x + s * 0.03, top + s * 0.2, s * 0.03, s * 0.03); // eyes
+  c.font = `800 ${Math.round(Math.max(9, u * 0.12))}px ${FONT}`; c.textAlign = "center"; c.textBaseline = "bottom";
+  outlined(c, peek > 0.6 ? "TANNER · \"got 15 min?\"" : "TANNER", x, top - 2, ink.vendor, DARK);
 }
 
 /* ==== Loop: only while open, fixed steps, one still frame under reduced motion ==== */
@@ -346,7 +436,7 @@ function open() {el.hidden = false; start();}
 function close() {el.hidden = true; stop();}
 reset();
 
-return {open, close, isOpen: () => !el.hidden, running: () => !!raf, driving, step, reset, act, state: () => st, KINDS, CRASH_T,
-  paint: () => {readInk(); draw(!!G.RM);}};
+return {open, close, isOpen: () => !el.hidden, running: () => !!raf, driving, step, reset, act, state: () => st, KINDS, GATES, CRASH_T,
+  GAP0, SWAG_HIT, DONUT_MAX, paint: () => {readInk(); draw(!!G.RM);}};
 };
 })();
