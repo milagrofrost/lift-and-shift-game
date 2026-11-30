@@ -45,10 +45,10 @@ const mmss = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0"
 /* ==== The window ==== */
 const css = `
 #gitamp{position:fixed;z-index:40;top:64px;right:12px;width:min(300px,calc(100vw - 32px));font:12px/1.2 var(--f-mono,ui-monospace,monospace);color:#c9d1d9;
-  background:linear-gradient(#3b4048,#262a30);border:1px solid #11141a;border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12);user-select:none;-webkit-user-select:none;touch-action:none}
+  background:linear-gradient(#3b4048,#262a30);border:1px solid var(--win-line,#3a4452);border-radius:var(--win-r,8px);box-shadow:var(--win-shadow,0 12px 36px rgba(0,0,0,.55));user-select:none;-webkit-user-select:none;touch-action:none}
 #gitamp[hidden]{display:none}
 #gitamp .ga-bar{display:flex;align-items:center;gap:6px;padding:4px 6px;cursor:move;border-bottom:1px solid #11141a;
-  background:repeating-linear-gradient(0deg,#4a505a 0 1px,#30353d 1px 3px);border-radius:6px 6px 0 0}
+  background:repeating-linear-gradient(0deg,#4a505a 0 1px,#30353d 1px 3px);border-radius:calc(var(--win-r,8px) - 1px) calc(var(--win-r,8px) - 1px) 0 0}
 #gitamp .ga-bar b{background:#262a30;padding:0 6px;letter-spacing:.25em;font-size:11px;color:#f0b429}
 #gitamp .ga-bar i{flex:1}
 #gitamp button{font:inherit;color:#c9d1d9;background:linear-gradient(#4a505a,#2f343b);border:1px solid #11141a;border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.15);cursor:pointer;min-width:26px;min-height:24px;padding:2px 6px}
@@ -75,11 +75,28 @@ const css = `
 #gitamp .ga-list span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #gitamp .ga-list small{color:#2fae2f}
 #gitamp .ga-tip{margin-top:5px;color:#8b949e;font-size:10.5px;text-align:center}
+/* light mode: a brushed-silver skin with a grey-green LCD, like a pocket calculator's */
+:root[data-theme="light"] #gitamp{color:#24292e;background:linear-gradient(#f4f5f7,#d5d9df)}
+:root[data-theme="light"] #gitamp button{color:#24292e;background:linear-gradient(#ffffff,#dde1e6);border-color:#9aa1ab;box-shadow:inset 0 1px 0 #fff}
+:root[data-theme="light"] #gitamp button:active{background:linear-gradient(#d3d8de,#eef0f3)}
+:root[data-theme="light"] #gitamp button:focus-visible{outline-color:#a35a00}
+:root[data-theme="light"] #gitamp button[aria-pressed="true"]{color:#fff;background:linear-gradient(#3fb950,#238636)}
+:root[data-theme="light"] #gitamp button.ga-alert[aria-pressed="true"]{background:linear-gradient(#f05a5f,#c62828)}
+:root[data-theme="light"] #gitamp button.ga-hot[aria-pressed="true"]{background:linear-gradient(#f0883e,#c05a12)}
+:root[data-theme="light"] #gitamp .ga-lcd,:root[data-theme="light"] #gitamp .ga-list{background:#c9d6bf;border-color:#8a9a80;box-shadow:inset 0 1px 4px rgba(0,0,0,.18)}
+:root[data-theme="light"] #gitamp .ga-lcd,:root[data-theme="light"] #gitamp .ga-title,:root[data-theme="light"] #gitamp .ga-list button{color:#1c3612}
+:root[data-theme="light"] #gitamp .ga-time{text-shadow:none}
+:root[data-theme="light"] #gitamp .ga-meta,:root[data-theme="light"] #gitamp .ga-list small{color:#3d5a2f}
+:root[data-theme="light"] #gitamp .ga-list button:hover{background:#b5c6a8}
+:root[data-theme="light"] #gitamp .ga-list button:focus-visible{outline-color:#a35a00}
+:root[data-theme="light"] #gitamp .ga-list button[aria-current="true"]{background:#3d6b2a;color:#fff}
+:root[data-theme="light"] #gitamp .ga-list button[aria-current="true"] small{color:#dfeccf}
+:root[data-theme="light"] #gitamp .ga-tip{color:#5d646d}
 @media (max-height:520px){#gitamp{top:6px}#gitamp .ga-list{max-height:max(60px,calc(100vh - 215px))}#gitamp .ga-tip{display:none}}`;
 const style = document.createElement("style"); style.textContent = css; document.head.appendChild(style);
 const el = document.createElement("section");
 el.id = "gitamp"; el.hidden = true; el.setAttribute("aria-label","Gitamp music player");
-el.innerHTML = `<div class="ga-bar"><b>GITAMP</b><i></i><button class="ga-x" data-ga="vis" aria-label="Open PacketDrop, the visualizer" title="PacketDrop visualizer">VIS</button><button class="ga-x" data-ga="close" aria-label="Close Gitamp" title="Close (the game gets its music back)">×</button></div>
+el.innerHTML = `<div class="ga-bar winbar"><b>Gitamp</b><i></i><button class="ga-x" data-ga="vis" aria-label="Open PacketDrop, the visualizer" title="PacketDrop visualizer">VIS</button><button class="ga-x" data-ga="close" aria-label="Close Gitamp" title="Close (the game gets its music back)">×</button></div>
 <div class="ga-body">
   <div class="ga-lcd"><span class="ga-time" aria-hidden="true">0:00</span><canvas width="160" height="28" aria-hidden="true"></canvas>
     <div class="ga-title" aria-live="polite"></div><div class="ga-meta"><span class="ga-mood"></span><span class="ga-state"></span></div></div>
@@ -119,11 +136,11 @@ function meter() {
   raf = st.open ? requestAnimationFrame(meter) : 0;
   const W = cv.width, H = cv.height; g2.clearRect(0,0,W,H);
   if (!an && MUS.bus && AU.ctx) {an = AU.ctx.createAnalyser(); an.fftSize = 64; an.smoothingTimeConstant = 0.7; MUS.bus.connect(an); bins = new Uint8Array(an.frequencyBinCount);}
-  const n = 16, bw = W / n;
+  const n = 16, bw = W / n, lt = isLight();
   if (an) an.getByteFrequencyData(bins);
   for (let i = 0; i < n; i++) {
     const v = an && st.state === "play" ? bins[1 + i] / 255 : 0, h = Math.max(1, Math.round(v * H));
-    for (let y = 0; y < h; y += 3) {g2.fillStyle = y > H * 0.7 ? "#e5484d" : y > H * 0.45 ? "#f0b429" : "#3fef3f"; g2.fillRect(i * bw + 1, H - y - 2, bw - 2, 2);}
+    for (let y = 0; y < h; y += 3) {g2.fillStyle = y > H * 0.7 ? (lt ? "#c62828" : "#e5484d") : y > H * 0.45 ? (lt ? "#a35a00" : "#f0b429") : (lt ? "#1c3612" : "#3fef3f"); g2.fillRect(i * bw + 1, H - y - 2, bw - 2, 2);}
   }
 }
 
@@ -205,11 +222,11 @@ const PD_STILL = ["🎫", "🧠", "🖥️", "📦", "🔥", "$", "📎", "🤖"
 const pdCanFull = () => !!document.documentElement.requestFullscreen;
 const pd = document.createElement("section");
 pd.id = "packetdrop"; pd.hidden = true; pd.setAttribute("role","dialog"); pd.setAttribute("aria-label","PacketDrop visualizer");
-pd.innerHTML = `<div class="pd-bar"><b>PACKETDROP 2.0</b><span>now with 40% more loss</span><i></i>${pdCanFull() ? `<button data-pd="full" aria-label="Full screen" title="Full screen">⛶</button>` : ""}<button data-pd="close" aria-label="Close PacketDrop" title="Close (Esc)">×</button></div>
+pd.innerHTML = `<div class="pd-bar winbar"><b>PacketDrop 2.0</b><span>now with 40% more loss</span><i></i>${pdCanFull() ? `<button data-pd="full" aria-label="Full screen" title="Full screen">⛶</button>` : ""}<button data-pd="close" aria-label="Close PacketDrop" title="Close (Esc)">×</button></div>
 <canvas aria-hidden="true"></canvas><div class="pd-foot"><span class="pd-now"></span><span class="pd-drop"></span></div>`;
 style.textContent += `
 #packetdrop{position:fixed;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,calc(100vw - 32px));height:min(520px,calc(100vh - 32px));display:flex;flex-direction:column;
-  background:#000;border:1px solid #11141a;border-radius:6px;box-shadow:0 14px 40px rgba(0,0,0,.7);font:12px/1.2 var(--f-mono,ui-monospace,monospace);color:#c9d1d9;overflow:hidden}
+  background:#000;border:1px solid var(--win-line,#3a4452);border-radius:var(--win-r,8px);box-shadow:var(--win-shadow,0 12px 36px rgba(0,0,0,.55));font:12px/1.2 var(--f-mono,ui-monospace,monospace);color:#c9d1d9;overflow:hidden}
 #packetdrop[hidden]{display:none}
 #packetdrop:focus{outline:none}
 #packetdrop:fullscreen{width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;transform:none!important;left:0!important;top:0!important;border-radius:0}
@@ -221,12 +238,19 @@ style.textContent += `
 #packetdrop button:focus-visible{outline:2px solid #f0b429;outline-offset:1px}
 #packetdrop canvas{flex:1;min-height:0;width:100%;display:block}
 #packetdrop .pd-foot{display:flex;justify-content:space-between;gap:8px;padding:3px 8px;background:#050805;color:#3fef3f;font-size:11px;border-top:1px solid #11141a}
-#packetdrop .pd-foot span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`;
+#packetdrop .pd-foot span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* light mode: the same silver chrome as Gitamp, and the visualizer on white */
+:root[data-theme="light"] #packetdrop{background:#fff;color:#24292e}
+:root[data-theme="light"] #packetdrop button{color:#24292e;background:linear-gradient(#ffffff,#dde1e6);border-color:#9aa1ab}
+:root[data-theme="light"] #packetdrop button:focus-visible{outline-color:#a35a00}
+:root[data-theme="light"] #packetdrop .pd-foot{background:#c9d6bf;color:#1c3612;border-top-color:#9aa1ab}`;
 document.body.appendChild(pd);
 if (G.resizable) G.resizable(pd, {minW: 280, minH: 200}); // the canvas follows its box
 const pcv = pd.querySelector("canvas"), pc = pcv.getContext("2d");
+const isLight = () => document.documentElement.dataset.theme === "light"; // draw only: the visualizer and meter follow light mode
 const pdS = {raf: 0, an: null, f: null, t: null, last: 0, hue: 200, pk: [], drops: 0, ct: 0, trickle: 0, still: false};
 const PD_MAX = 60, PD_KICK = 0.14;
+new MutationObserver(() => {pdS.still = false;}).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]}); // the still frame redraws in the new colours
 // Text is the expensive part (emoji most of all, ~120 a frame at 4K), so each glyph or label is drawn once into a small
 // canvas and stamped from then on. Keyed by text, size, font and colour; label hues are rounded to 12° so they reuse.
 const pdSpr = new Map();
@@ -271,16 +295,16 @@ function pdFrame(now) {
   if (pdS.an) {pdS.an.getByteFrequencyData(F); pdS.an.getByteTimeDomainData(T);}
   const avg = (a,b) => {let n = 0; for (let i = a; i < b; i++) n += F[i]; return n / (b - a) / 255;};
   const bass = avg(1,6), mid = avg(8,40), high = avg(40,120);
-  const w = pcv.width, h = pcv.height, cx = w/2, cy = h/2, R = Math.min(w,h)/2, c = pc;
+  const w = pcv.width, h = pcv.height, cx = w/2, cy = h/2, R = Math.min(w,h)/2, c = pc, lt = isLight(), ink = lt ? "#1c2128" : "#fff";
   // the kick drum, from the music's own schedule (MUS.kicks, audio time): a burst of packets as it lands, and while it
   // rings (PD_KICK) the cloud is too busy to take any
   const ct = AU.ctx ? AU.ctx.currentTime : 0, kicks = MUS.kicks || [];
   const beat = kicks.some(k => k > pdS.ct && k <= ct), busy = kicks.some(k => ct >= k && ct - k < PD_KICK); pdS.ct = ct;
-  if (RM) {c.fillStyle = "#000"; c.fillRect(0,0,w,h);}
+  if (RM) {c.fillStyle = lt ? "#fff" : "#000"; c.fillRect(0,0,w,h);}
   else { // the swirl: the last frame, zoomed in and turned a touch, slowly fading
     c.save(); c.globalAlpha = 0.93; c.translate(cx,cy); c.rotate(0.004 + mid * 0.025 + (beat ? 0.03 : 0)); const z = 1.012 + bass * 0.035;
     c.scale(z,z); c.drawImage(pcv,-cx,-cy); c.restore();
-    c.fillStyle = "rgba(0,0,0,0.075)"; c.fillRect(0,0,w,h);
+    c.fillStyle = lt ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.075)"; c.fillRect(0,0,w,h);
   }
   pdS.hue = (pdS.hue + dt * (18 + mid * 90)) % 360;
   const hue = pdS.hue;
@@ -288,11 +312,11 @@ function pdFrame(now) {
   c.lineWidth = Math.max(1, R * 0.012);
   for (let i = 0; i < 48; i++) {
     const v = F[2 + i * 2] / 255, a = i / 48 * Math.PI * 2 + hue / 90, r0 = R * 0.42, r1 = r0 + v * R * 0.5;
-    c.strokeStyle = `hsla(${(hue + i * 7) % 360},100%,${45 + v * 25}%,${0.35 + v * 0.6})`;
+    c.strokeStyle = `hsla(${(hue + i * 7) % 360},100%,${(lt ? 32 : 45) + v * (lt ? 14 : 25)}%,${0.35 + v * 0.6})`;
     c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); c.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); c.stroke();
   }
   // the waveform as a ring
-  c.lineWidth = Math.max(1.5, R * 0.01); c.strokeStyle = `hsl(${(hue + 180) % 360},100%,65%)`; c.beginPath();
+  c.lineWidth = Math.max(1.5, R * 0.01); c.strokeStyle = `hsl(${(hue + 180) % 360},100%,${lt ? 38 : 65}%)`; c.beginPath();
   for (let i = 0; i <= 128; i++) {
     const v = (T[(i * 4) % 512] - 128) / 128, a = i / 128 * Math.PI * 2, r = R * (0.3 + bass * 0.1) + v * R * 0.2;
     const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; if (i) c.lineTo(x,y); else c.moveTo(x,y);
@@ -300,11 +324,11 @@ function pdFrame(now) {
   c.closePath(); c.stroke();
   // the cloud the packets are heading for
   const core = R * (0.16 + bass * 0.08);
-  const g = c.createRadialGradient(cx,cy,0,cx,cy,core * 1.6); g.addColorStop(0,busy ? "rgba(255,70,70,.95)" : `hsla(${hue},100%,80%,.9)`); g.addColorStop(1,"rgba(0,0,0,0)");
+  const g = c.createRadialGradient(cx,cy,0,cx,cy,core * 1.6); g.addColorStop(0,busy ? "rgba(255,70,70,.95)" : `hsla(${hue},100%,${lt ? 62 : 80}%,.9)`); g.addColorStop(1,lt ? "rgba(255,255,255,0)" : "rgba(0,0,0,0)");
   c.fillStyle = g; c.beginPath(); c.arc(cx,cy,core * 1.6,0,Math.PI * 2); c.fill();
   const cloudPx = Math.max(8, Math.round(R * 0.264)); // the cloud at its biggest (bass 1), scaled down to the beat
   pdStamp(c, "☁️", cloudPx, PD_EMOJI, "#fff", cx, cy, core * 1.1 / cloudPx);
-  pdStamp(c, busy ? "503 BUSY" : "us-east-1", Math.max(9, Math.round(R * 0.045)), PD_MONO, busy ? "#ff5a5f" : "#fff", cx, cy + core * 0.95);
+  pdStamp(c, busy ? "503 BUSY" : "us-east-1", Math.max(9, Math.round(R * 0.045)), PD_MONO, busy ? (lt ? "#c62828" : "#ff5a5f") : ink, cx, cy + core * 0.95);
   // packets: a trickle, and a burst on every beat
   if (!RM) {
     pdS.trickle -= dt;
@@ -332,7 +356,7 @@ function pdFrame(now) {
     const a = i / 8 * Math.PI * 2 - Math.PI / 2, r = R * 0.72, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r, drop = i === 3;
     const k = PD_STILL[i]; pdStamp(c, k.g, fs, k.gf || PD_EMOJI, k.gc || "#fff", x, drop ? y + fs : y, k.gs);
   }
-  if (high > 0.3 && !RM) {c.fillStyle = `hsla(${hue},100%,90%,${(high - 0.3) * 0.25})`; c.fillRect(0,0,w,h);} // cymbal shimmer
+  if (high > 0.3 && !RM) {c.fillStyle = `hsla(${hue},100%,${lt ? 50 : 90}%,${(high - 0.3) * 0.25})`; c.fillRect(0,0,w,h);} // cymbal shimmer
   if (RM) pdS.still = true;
 }
 pd.addEventListener("click", e => {

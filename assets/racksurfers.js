@@ -272,11 +272,11 @@ const css = `
   --rs-jam:#ef4444;--rs-tape:#f5c518;--rs-vp:#2f7bff;--rs-skin:#f1c27d;--rs-vendor:#ff6b9a;--rs-dough:#d9984f;--rs-frost:#ff8fc2;
   --rs-shadow:rgba(0,0,0,.45);--rs-halo:rgba(0,0,0,.7);
   position:fixed;z-index:38;right:16px;top:64px;width:min(340px,calc(100vw - 24px));height:min(480px,calc(100vh - 80px));display:flex;flex-direction:column;
-  background:var(--rs-bg);color:var(--rs-ink);border:1px solid var(--rs-line);border-radius:8px;box-shadow:0 12px 36px rgba(0,0,0,.55);font:12px/1.35 Inter,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+  background:var(--rs-bg);color:var(--rs-ink);border:1px solid var(--win-line,#3a4452);border-radius:var(--win-r,8px);box-shadow:var(--win-shadow,0 12px 36px rgba(0,0,0,.55));font:12px/1.35 Inter,"Segoe UI",system-ui,sans-serif;overflow:hidden}
 :root[data-theme="light"] #racksurfers{--rs-bg:#eef1f5;--rs-bar:#e2e6ec;--rs-line:#c9d0da;--rs-ink:#1d2430;--rs-muted:#5d6878;--rs-btn:#ffffff;--rs-acc:#b86e00;
   --rs-ceil:#d9dee6;--rs-floor:#c3cad5;--rs-tile:#a9b3c1;--rs-wall:#cfd5de;--rs-rack:#4a5567;--rs-rackedge:#6b788c;--rs-led:#17a34a;
   --rs-jam:#d42020;--rs-tape:#e0b000;--rs-vp:#1d5fd6;--rs-vendor:#e0417a;--rs-dough:#c27f38;--rs-frost:#f06aa8;
-  --rs-shadow:rgba(0,0,0,.22);--rs-halo:rgba(255,255,255,.85);box-shadow:0 12px 36px rgba(0,0,0,.22)}
+  --rs-shadow:rgba(0,0,0,.22);--rs-halo:rgba(255,255,255,.85)}
 #racksurfers[hidden]{display:none}
 #racksurfers:focus{outline:none}
 #racksurfers:focus-within{border-color:var(--rs-acc)}
@@ -290,7 +290,7 @@ const style = document.createElement("style"); style.textContent = css; document
 const el = document.createElement("section");
 el.id = "racksurfers"; el.hidden = true; el.tabIndex = -1; el.setAttribute("role", "dialog");
 el.setAttribute("aria-label", "Rack Surfers, an endless runner: a vendor is chasing you. Click it to play: arrow keys or A and D change lanes, up or W or Space jumps, down or S rolls.");
-el.innerHTML = `<div class="rs-bar"><b><span aria-hidden="true">🏃</span> Rack Surfers</b><button data-rs="close" aria-label="Close Rack Surfers" title="Close (Esc)">×</button></div>
+el.innerHTML = `<div class="rs-bar winbar"><b><span aria-hidden="true">🏃</span> Rack Surfers</b><button data-rs="close" aria-label="Close Rack Surfers" title="Close (Esc)">×</button></div>
 <canvas role="img" aria-label="An endless runner down a data-centre aisle, with a vendor chasing you"></canvas>
 <div class="rs-foot"></div>`;
 document.body.appendChild(el);
