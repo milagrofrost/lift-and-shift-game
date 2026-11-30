@@ -68,8 +68,10 @@ const CAPTIONS = ["wait for it…", "way to dodge responsibilities", "part 47", 
   "the ticket queue is full, btw", "the VP left the call 10 minutes ago", "you're still sharing your screen",
   "subscribe to the change calendar", "this counts toward your utilization", "POV: the vendor got your number",
   "standup started 5 minutes ago", "IT has flagged this window", "you have 47 unread messages", "\"quick sync?\" (sent 3 min ago)",
-  "the audit is due today", "your camera is on", "this is your third break today", "the server room is probably on fire",
-  "HR would like a word"];
+  "the audit is due today", "your camera is on", "this is your third break in the last hour", "the server room is probably on fire",
+  "is this quiet quitting?", "wait for it…", "IT is in the middle of blocking this site", "how many story points is this?",
+  "resume updating activities", "part 49", "Waiting on an AI response, I see", "Error 404: No skills found",
+  "This is not gaming, this is a learning module", "HR would like a word"];
 
 /* ==== Its own seeded generator (mulberry32), never Math.random ==== */
 let seed = 0x5106;
