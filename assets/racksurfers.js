@@ -1,5 +1,5 @@
-/* Lift & Shift · Lane Change Management: the attention-retention clip for the single pane of glass. Type `lanechange`
-   (or `brainrot`) in the terminal, or `warroom` / `spog` to get it with every other window.
+/* Lift & Shift · Rack Surfers: the attention-retention clip for the single pane of glass. Type `racksurfers`
+   (or `surf`, or `brainrot`) in the terminal, or `warroom` / `spog` to get it with every other window.
    "Approved by the CAB for use during bridge calls."
 
    Every war room needs a split-screen gameplay clip playing beside the dashboards, so nobody leaves the call. This one is
@@ -22,14 +22,14 @@
    closes it. Clicked in and then wandered off? After three runs in a row that end without a single key or swipe from
    you, it goes back to playing itself (AFK) until you press something. The best score lasts until reload.
 
-   This file loads before the game. The game calls window.LasLanes(G) once and keeps the result as LN. It never touches S
+   This file loads before the game. The game calls window.LasRackSurfers(G) once and keeps the result as RS. It never touches S
    or Math.random: the course comes from its own seeded generator (`rnd`), so the same seed always lays the same aisle.
    It runs only while open (requestAnimationFrame, stopped on close). Under reduced motion it is one still frame. Its few
    sounds play only while you drive, through the game's sound-effect bus (G.tone), with sndRand for any variation.
-   It follows light mode through its own colour tokens (--ln-*). */
+   It follows light mode through its own colour tokens (--rs-*). */
 (() => {
 "use strict";
-window.LasLanes = G => {
+window.LasRackSurfers = G => {
 /* ==== Tuning (world units: a lane is 1 wide; z is metres ahead of the player) ==== */
 const FAR = 60, D = 6;                      // spawn distance; perspective depth (scale = D / (D + z))
 const SPEED0 = 13, SPEED_MAX = 25, ACCEL = 0.12; // m/s at the start, the cap, and m/s gained per second
@@ -267,41 +267,41 @@ function beep(n) {
 
 /* ==== The window ==== */
 const css = `
-#lanechange{--ln-bg:#07090d;--ln-bar:#0d1117;--ln-line:#2a3340;--ln-ink:#e6edf3;--ln-muted:#8b98a8;--ln-btn:#161b22;--ln-acc:#f5b13d;
-  --ln-ceil:#0b0f16;--ln-floor:#1a212c;--ln-tile:#2b3646;--ln-wall:#121923;--ln-rack:#273242;--ln-rackedge:#3d4c61;--ln-led:#3ddc84;
-  --ln-jam:#ef4444;--ln-tape:#f5c518;--ln-vp:#2f7bff;--ln-skin:#f1c27d;--ln-vendor:#ff6b9a;--ln-dough:#d9984f;--ln-frost:#ff8fc2;
-  --ln-shadow:rgba(0,0,0,.45);--ln-halo:rgba(0,0,0,.7);
+#racksurfers{--rs-bg:#07090d;--rs-bar:#0d1117;--rs-line:#2a3340;--rs-ink:#e6edf3;--rs-muted:#8b98a8;--rs-btn:#161b22;--rs-acc:#f5b13d;
+  --rs-ceil:#0b0f16;--rs-floor:#1a212c;--rs-tile:#2b3646;--rs-wall:#121923;--rs-rack:#273242;--rs-rackedge:#3d4c61;--rs-led:#3ddc84;
+  --rs-jam:#ef4444;--rs-tape:#f5c518;--rs-vp:#2f7bff;--rs-skin:#f1c27d;--rs-vendor:#ff6b9a;--rs-dough:#d9984f;--rs-frost:#ff8fc2;
+  --rs-shadow:rgba(0,0,0,.45);--rs-halo:rgba(0,0,0,.7);
   position:fixed;z-index:38;right:16px;top:64px;width:min(340px,calc(100vw - 24px));height:min(480px,calc(100vh - 80px));display:flex;flex-direction:column;
-  background:var(--ln-bg);color:var(--ln-ink);border:1px solid var(--ln-line);border-radius:8px;box-shadow:0 12px 36px rgba(0,0,0,.55);font:12px/1.35 Inter,"Segoe UI",system-ui,sans-serif;overflow:hidden}
-:root[data-theme="light"] #lanechange{--ln-bg:#eef1f5;--ln-bar:#e2e6ec;--ln-line:#c9d0da;--ln-ink:#1d2430;--ln-muted:#5d6878;--ln-btn:#ffffff;--ln-acc:#b86e00;
-  --ln-ceil:#d9dee6;--ln-floor:#c3cad5;--ln-tile:#a9b3c1;--ln-wall:#cfd5de;--ln-rack:#4a5567;--ln-rackedge:#6b788c;--ln-led:#17a34a;
-  --ln-jam:#d42020;--ln-tape:#e0b000;--ln-vp:#1d5fd6;--ln-vendor:#e0417a;--ln-dough:#c27f38;--ln-frost:#f06aa8;
-  --ln-shadow:rgba(0,0,0,.22);--ln-halo:rgba(255,255,255,.85);box-shadow:0 12px 36px rgba(0,0,0,.22)}
-#lanechange[hidden]{display:none}
-#lanechange:focus{outline:none}
-#lanechange:focus-within{border-color:var(--ln-acc)}
-#lanechange .ln-bar{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px;background:var(--ln-bar);border-bottom:1px solid var(--ln-line);cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
-#lanechange .ln-bar b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
-#lanechange button{font:inherit;cursor:pointer;color:var(--ln-ink);background:var(--ln-btn);border:1px solid var(--ln-line);border-radius:3px;min-width:24px;min-height:24px;padding:0 7px}
-#lanechange button:focus-visible{outline:2px solid var(--ln-acc);outline-offset:1px}
-#lanechange canvas{flex:1;min-height:0;width:100%;display:block;touch-action:none;cursor:pointer}
-#lanechange .ln-foot{padding:3px 8px;border-top:1px solid var(--ln-line);background:var(--ln-bar);color:var(--ln-muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`;
+  background:var(--rs-bg);color:var(--rs-ink);border:1px solid var(--rs-line);border-radius:8px;box-shadow:0 12px 36px rgba(0,0,0,.55);font:12px/1.35 Inter,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+:root[data-theme="light"] #racksurfers{--rs-bg:#eef1f5;--rs-bar:#e2e6ec;--rs-line:#c9d0da;--rs-ink:#1d2430;--rs-muted:#5d6878;--rs-btn:#ffffff;--rs-acc:#b86e00;
+  --rs-ceil:#d9dee6;--rs-floor:#c3cad5;--rs-tile:#a9b3c1;--rs-wall:#cfd5de;--rs-rack:#4a5567;--rs-rackedge:#6b788c;--rs-led:#17a34a;
+  --rs-jam:#d42020;--rs-tape:#e0b000;--rs-vp:#1d5fd6;--rs-vendor:#e0417a;--rs-dough:#c27f38;--rs-frost:#f06aa8;
+  --rs-shadow:rgba(0,0,0,.22);--rs-halo:rgba(255,255,255,.85);box-shadow:0 12px 36px rgba(0,0,0,.22)}
+#racksurfers[hidden]{display:none}
+#racksurfers:focus{outline:none}
+#racksurfers:focus-within{border-color:var(--rs-acc)}
+#racksurfers .rs-bar{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px;background:var(--rs-bar);border-bottom:1px solid var(--rs-line);cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+#racksurfers .rs-bar b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+#racksurfers button{font:inherit;cursor:pointer;color:var(--rs-ink);background:var(--rs-btn);border:1px solid var(--rs-line);border-radius:3px;min-width:24px;min-height:24px;padding:0 7px}
+#racksurfers button:focus-visible{outline:2px solid var(--rs-acc);outline-offset:1px}
+#racksurfers canvas{flex:1;min-height:0;width:100%;display:block;touch-action:none;cursor:pointer}
+#racksurfers .rs-foot{padding:3px 8px;border-top:1px solid var(--rs-line);background:var(--rs-bar);color:var(--rs-muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`;
 const style = document.createElement("style"); style.textContent = css; document.head.appendChild(style);
 const el = document.createElement("section");
-el.id = "lanechange"; el.hidden = true; el.tabIndex = -1; el.setAttribute("role", "dialog");
-el.setAttribute("aria-label", "Lane Change Management, an endless runner: a vendor is chasing you. Click it to play: arrow keys or A and D change lanes, up or W or Space jumps, down or S rolls.");
-el.innerHTML = `<div class="ln-bar"><b><span aria-hidden="true">🏃</span> Lane Change Management</b><button data-ln="close" aria-label="Close Lane Change Management" title="Close (Esc)">×</button></div>
+el.id = "racksurfers"; el.hidden = true; el.tabIndex = -1; el.setAttribute("role", "dialog");
+el.setAttribute("aria-label", "Rack Surfers, an endless runner: a vendor is chasing you. Click it to play: arrow keys or A and D change lanes, up or W or Space jumps, down or S rolls.");
+el.innerHTML = `<div class="rs-bar"><b><span aria-hidden="true">🏃</span> Rack Surfers</b><button data-rs="close" aria-label="Close Rack Surfers" title="Close (Esc)">×</button></div>
 <canvas role="img" aria-label="An endless runner down a data-centre aisle, with a vendor chasing you"></canvas>
-<div class="ln-foot"></div>`;
+<div class="rs-foot"></div>`;
 document.body.appendChild(el);
 if (G.resizable) G.resizable(el, {minW: 250, minH: 200});
-const cv = el.querySelector("canvas"), foot = el.querySelector(".ln-foot");
+const cv = el.querySelector("canvas"), foot = el.querySelector(".rs-foot");
 const driving = () => !el.hidden && el.contains(document.activeElement);
 
 /* ==== Drawing ==== */
 const FONT = "Inter, Segoe UI, system-ui, sans-serif", EMOJI = `"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
 let ink = {};
-function readInk() {const cs = getComputedStyle(el); for (const k of ["ceil", "floor", "tile", "wall", "rack", "rackedge", "led", "jam", "tape", "vp", "skin", "vendor", "dough", "frost", "ink", "muted", "acc", "shadow", "bg", "halo"]) ink[k] = cs.getPropertyValue(`--ln-${k}`).trim();}
+function readInk() {const cs = getComputedStyle(el); for (const k of ["ceil", "floor", "tile", "wall", "rack", "rackedge", "led", "jam", "tape", "vp", "skin", "vendor", "dough", "frost", "ink", "muted", "acc", "shadow", "bg", "halo"]) ink[k] = cs.getPropertyValue(`--rs-${k}`).trim();}
 // colour emoji take the fill's alpha in some browsers (a see-through coffee): always draw them on an opaque fill
 function emoji(c, t, x, y, size, alpha = 1) {c.font = `${Math.round(size)}px ${EMOJI}`; c.textAlign = "center"; c.textBaseline = "middle"; c.globalAlpha = alpha; c.fillStyle = "#000000"; c.fillText(t, x, y);}
 function draw(still) {
@@ -528,7 +528,7 @@ if (window.ResizeObserver) new ResizeObserver(() => {if (!el.hidden && G.RM) dra
 
 /* ==== Input ==== */
 const KEYS = {ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "jump", KeyW: "jump", Space: "jump", ArrowDown: "roll", KeyS: "roll"};
-el.addEventListener("click", e => {const b = e.target.closest("button"); if (b && b.dataset.ln === "close") close();});
+el.addEventListener("click", e => {const b = e.target.closest("button"); if (b && b.dataset.rs === "close") close();});
 el.addEventListener("keydown", e => {
   e.stopPropagation(); // its keys are its own while it has focus
   if (e.key === "Escape") {e.preventDefault(); close(); return;}
@@ -549,7 +549,7 @@ cv.addEventListener("pointerup", e => {
 cv.addEventListener("pointercancel", () => {sw = null;});
 
 /* drag it by the title bar, kept wholly on screen */
-let drag = null; const bar = el.querySelector(".ln-bar");
+let drag = null; const bar = el.querySelector(".rs-bar");
 bar.addEventListener("pointerdown", e => {
   if (e.target.closest("button")) return;
   const r = el.getBoundingClientRect(); drag = {dx: e.clientX - r.left, dy: e.clientY - r.top}; bar.setPointerCapture(e.pointerId);

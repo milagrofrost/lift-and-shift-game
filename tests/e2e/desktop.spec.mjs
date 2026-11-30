@@ -128,7 +128,7 @@ test('the floating windows resize from their corner grip and stay on screen', as
   await openHooked(page);
   await S(page, G => { G.newRun(); G.startSprint(1); G.play(); });
   const vp = page.viewportSize();
-  const opens = {'#wiresnark': G => G.devRun('wiresnark'), '#grifana': G => G.devRun('grafana'), '#statuspage': G => G.devRun('curl status'), '#devterm': G => G.devShow(), '#packetdrop': G => G.GA.vis.open(), '#lanechange': G => G.devRun('lanechange')};
+  const opens = {'#wiresnark': G => G.devRun('wiresnark'), '#grifana': G => G.devRun('grafana'), '#statuspage': G => G.devRun('curl status'), '#devterm': G => G.devShow(), '#packetdrop': G => G.GA.vis.open(), '#racksurfers': G => G.devRun('racksurfers')};
   for (const [win, open] of Object.entries(opens)) {
     await S(page, open);
     const grip = page.locator(`${win} > .wgrip`), b0 = await page.locator(win).boundingBox();
@@ -162,7 +162,7 @@ test('warroom rings the game on a wide screen and cascades on a smaller one', as
   await page.setViewportSize({width: 1920, height: 1080});
   await openHooked(page);
   await S(page, G => { G.newRun(); G.startSprint(1); G.play(); });
-  const IDS = ['devterm', 'grifana', 'wiresnark', 'gitamp', 'statuspage', 'packetdrop', 'lanechange'];
+  const IDS = ['devterm', 'grifana', 'wiresnark', 'gitamp', 'statuspage', 'packetdrop', 'racksurfers'];
   const boxes = () => page.evaluate(ids => ({stage: document.querySelector('.stage').getBoundingClientRect().toJSON(), vw: innerWidth, vh: innerHeight,
     focus: document.activeElement && document.activeElement.id,
     wins: ids.map(id => { const e = document.getElementById(id); return {id, open: !e.hidden, ...e.getBoundingClientRect().toJSON()}; })}), IDS);

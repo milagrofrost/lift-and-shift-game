@@ -74,8 +74,8 @@ export const SCENES = [
   {name: '23-status', build: `G.GA.close(); const S = fresh(); const a = S.racks[known(S)]; a.down = true; G.devRun('curl status'); G.SP.track(); S.time += 50; G.SP.track(); G.SP.render();`, mode: 'play'},
   {name: '24-wiresnark', build: `G.SP.close(); const S = fresh(); S.racks[known(S)].down = true; G.devRun('wiresnark'); G.WS.tick(); for (let k = 0; k < 30; k++) { S.time += 0.1; G.WS.tick(); }`, mode: 'play'},
   {name: '25-grifana', build: `G.WS.close(); const S = fresh(); S.racks[known(S)].fire = 30; G.devRun('grafana'); for (let k = 0; k < 40; k++) { S.time += 1; S.energy = 50 + 30 * Math.sin(k / 6); G.GF.tick(); } G.GF.paint();`, mode: 'play'},
-  {name: '27-lanechange', build: `G.GF.close(); fresh(); G.devRun('lanechange'); G.LN.reset(7); for (let k = 0; k < 60 * 8; k++) G.LN.step(1 / 60, true); G.LN.paint();`, mode: 'play'},
-  {name: '26-certificate', build: `G.LN.close(); G.setLogLv(1); G.newRun(); G.tutDone(); const n = document.getElementById('certname'); n.value = 'Ada Lovelace'; n.dispatchEvent(new Event('input', {bubbles: true}));`, mode: 'title'},
+  {name: '27-racksurfers', build: `G.GF.close(); fresh(); G.devRun('racksurfers'); G.RS.reset(7); for (let k = 0; k < 60 * 8; k++) G.RS.step(1 / 60, true); G.RS.paint();`, mode: 'play'},
+  {name: '26-certificate', build: `G.RS.close(); G.setLogLv(1); G.newRun(); G.tutDone(); const n = document.getElementById('certname'); n.value = 'Ada Lovelace'; n.dispatchEvent(new Event('input', {bubbles: true}));`, mode: 'title'},
   {name: '22-terminal', build: `G.GA.close(); const S = fresh(); G.devShow(); G.devLog('$ whoami'); G.devRun('whoami');`, mode: 'play'},
 ];
 
@@ -94,7 +94,7 @@ export async function buildScene(page, scene) {
       overlayOpen: !ov.hidden, overlayScroll: ov.hidden ? 0 : ov.scrollTop + (ov.firstElementChild ? ov.firstElementChild.scrollTop : 0),
       scrollW: document.documentElement.scrollWidth, innerW: innerWidth, innerH: innerHeight,
       card: ov.hidden || !ov.firstElementChild ? null : (r => ({top: r.top, bottom: innerHeight - r.bottom, left: r.left, right: innerWidth - r.right}))(ov.firstElementChild.getBoundingClientRect()),
-      wins: ['devterm', 'gitamp', 'packetdrop', 'statuspage', 'wiresnark', 'grifana', 'lanechange', 'nag'].map(id => document.getElementById(id)).filter(e => e && !e.hidden && !(document.fullscreenElement === e))
+      wins: ['devterm', 'gitamp', 'packetdrop', 'statuspage', 'wiresnark', 'grifana', 'racksurfers', 'nag'].map(id => document.getElementById(id)).filter(e => e && !e.hidden && !(document.fullscreenElement === e))
         .map(e => { const r = e.getBoundingClientRect(); return {id: e.id, left: r.left, right: innerWidth - r.right, top: r.top, bottom: innerHeight - r.bottom}; })};
   })()`);
 }
