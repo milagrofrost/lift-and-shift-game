@@ -193,7 +193,7 @@ function tick() {
 /* ==== The window ==== */
 const css = `
 #wiresnark{position:fixed;z-index:38;right:16px;bottom:16px;width:min(760px,calc(100vw - 24px));height:min(520px,calc(100vh - 24px));display:flex;flex-direction:column;
-  background:#f3f3f3;color:#111;border:1px solid #8a8a8a;border-radius:6px;box-shadow:0 12px 36px rgba(0,0,0,.55);font:12px/1.3 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+  background:#f3f3f3;color:#111;border:1px solid var(--win-line,#3a4452);border-radius:var(--win-r,8px);box-shadow:var(--win-shadow,0 12px 36px rgba(0,0,0,.55));font:12px/1.3 "Segoe UI",system-ui,sans-serif;overflow:hidden}
 #wiresnark[hidden]{display:none}
 #wiresnark:focus{outline:none}
 #wiresnark .ws-bar{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 10px;background:linear-gradient(#e9e9e9,#d6d6d6);border-bottom:1px solid #b5b5b5;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -225,7 +225,7 @@ const css = `
 const style = document.createElement("style"); style.textContent = css; document.head.appendChild(style);
 const el = document.createElement("section");
 el.id = "wiresnark"; el.hidden = true; el.tabIndex = -1; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "WireSnark packet capture");
-el.innerHTML = `<div class="ws-bar"><b>Capturing from eth0 (the floor) — WireSnark</b><button data-ws="close" aria-label="Close WireSnark" title="Close (Esc)">×</button></div>
+el.innerHTML = `<div class="ws-bar winbar"><b>Capturing from eth0 (the floor) — WireSnark</b><button data-ws="close" aria-label="Close WireSnark" title="Close (Esc)">×</button></div>
 <div class="ws-tools"><button class="fin" data-ws="start" title="Start capturing packets" aria-label="Start capture">◢</button><button class="stop" data-ws="stop" title="Stop capturing packets" aria-label="Stop capture">■</button><button class="re" data-ws="restart" title="Restart the capture" aria-label="Restart capture">↻</button>
 <input type="text" spellcheck="false" autocomplete="off" aria-label="Display filter" placeholder="Apply a display filter … <Ctrl-/>"></div>
 <div class="ws-list"><table><colgroup><col style="width:6ch"><col style="width:10ch"><col style="width:16ch"><col style="width:16ch"><col style="width:9.5ch"><col style="width:7.5ch"><col></colgroup>

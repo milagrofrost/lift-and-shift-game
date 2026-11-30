@@ -3512,6 +3512,10 @@ async function run() {
   if (G) { G.setDifficulty("normal", false); G.setLogLv(2); }
   // checks never depend on today's date: December's client stays off unless a check turns it on
   if (G && G.XMAS) G.XMAS.force = false;
+  // the checks start with no saved career and end by putting back whatever was saved here before (a real career on this
+  // origin survives, and a second run in the same browser doesn't find one the first run left behind)
+  let careerWas = null; const CK = G && G.CAREER_KEY;
+  if (CK) { try { careerWas = W.localStorage.getItem(CK); W.localStorage.removeItem(CK); } catch (e) {} }
   if (!G) record("the game starts inside the test frame", false, "it did not start; see the console");
   else {
     const realRandom = W.Math.random;
@@ -3519,6 +3523,7 @@ async function run() {
   }
   // silence the test frame once the checks are done: stop its music loop and close its audio, without
   // touching the saved music setting the real game shares with this origin
+  if (CK) { try { if (careerWas === null) W.localStorage.removeItem(CK); else W.localStorage.setItem(CK, careerWas); } catch (e) {} }
   if (W) { W.clearInterval(W.__liftShiftMusicTimer); if (W.__liftShiftAudio) W.__liftShiftAudio.close().catch(() => {}); }
   const failed = results.filter(r => !r.ok).length;
   sum.textContent = failed ? `${failed} of ${results.length} failed` : `All ${results.length} passed`;

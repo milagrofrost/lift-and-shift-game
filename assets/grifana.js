@@ -101,8 +101,8 @@ const val = (r, k) => typeof k === "function" ? k(r) : r[k];
 const css = `
 #grifana{--gf-bg:#111217;--gf-panel:#181b1f;--gf-line:#2c3235;--gf-ink:#ccccdc;--gf-muted:#8e8e9e;--gf-grid:rgba(204,204,220,.09);--gf-bar:#0b0c0e;--gf-btn:#22252b;--gf-acc:#3d71d9;
   position:fixed;z-index:38;right:16px;top:16px;width:min(820px,calc(100vw - 24px));height:min(560px,calc(100vh - 24px));display:flex;flex-direction:column;
-  background:var(--gf-bg);color:var(--gf-ink);border:1px solid var(--gf-line);border-radius:6px;box-shadow:0 12px 36px rgba(0,0,0,.55);font:12px/1.35 Inter,"Segoe UI",system-ui,sans-serif;overflow:hidden}
-:root[data-theme="light"] #grifana{--gf-bg:#f4f5f5;--gf-panel:#ffffff;--gf-line:#dcdee1;--gf-ink:#24292e;--gf-muted:#6e7176;--gf-grid:rgba(36,41,46,.09);--gf-bar:#e9eaec;--gf-btn:#ffffff;--gf-acc:#1f62e0;box-shadow:0 12px 36px rgba(0,0,0,.22)}
+  background:var(--gf-bg);color:var(--gf-ink);border:1px solid var(--win-line,#3a4452);border-radius:var(--win-r,8px);box-shadow:var(--win-shadow,0 12px 36px rgba(0,0,0,.55));font:12px/1.35 Inter,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+:root[data-theme="light"] #grifana{--gf-bg:#f4f5f5;--gf-panel:#ffffff;--gf-line:#dcdee1;--gf-ink:#24292e;--gf-muted:#6e7176;--gf-grid:rgba(36,41,46,.09);--gf-bar:#e9eaec;--gf-btn:#ffffff;--gf-acc:#1f62e0}
 #grifana[hidden]{display:none}
 #grifana:focus{outline:none}
 #grifana .gf-bar{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px;background:var(--gf-bar);border-bottom:1px solid var(--gf-line);cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -134,7 +134,7 @@ const css = `
 const style = document.createElement("style"); style.textContent = css; document.head.appendChild(style);
 const el = document.createElement("section");
 el.id = "grifana"; el.hidden = true; el.tabIndex = -1; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Grifana dashboard");
-el.innerHTML = `<div class="gf-bar"><b><span class="gf-logo" aria-hidden="true">◉</span> Grifana · Floor overview</b><button data-gf="close" aria-label="Close Grifana" title="Close (Esc)">×</button></div>
+el.innerHTML = `<div class="gf-bar winbar"><b><span class="gf-logo" aria-hidden="true">◉</span> Grifana · Floor overview</b><button data-gf="close" aria-label="Close Grifana" title="Close (Esc)">×</button></div>
 <div class="gf-tools"><span class="gf-crumb">Dashboards / Ops / <b>Floor overview (everything is fine)</b> ☆</span>
 <span role="group" aria-label="Time range">🕒 ${RANGES.map(([, l], i) => `<button data-gf="range" data-i="${i}" aria-pressed="${i === 0}" title="Last ${l} of game time">Last ${l}</button>`).join("")}</span>
 <span class="gf-refresh" title="Refreshes twice a second, sampled every game second">⟳ 1s</span></div>

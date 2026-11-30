@@ -68,7 +68,7 @@ setInterval(() => {track(); if (!el.hidden) render();}, 500);
 /* ==== The window ==== */
 const css = `
 #statuspage{position:fixed;z-index:39;left:16px;top:64px;width:min(440px,calc(100vw - 24px));max-height:min(calc(100vh - 24px),600px);display:flex;flex-direction:column;
-  background:#fff;color:#1f2933;border:1px solid #9aa5b1;border-radius:8px;box-shadow:0 12px 36px rgba(0,0,0,.55);font:13px/1.4 "IBM Plex Sans","Segoe UI",system-ui,sans-serif;overflow:hidden}
+  background:#fff;color:#1f2933;border:1px solid var(--win-line,#3a4452);border-radius:var(--win-r,8px);box-shadow:var(--win-shadow,0 12px 36px rgba(0,0,0,.55));font:13px/1.4 "IBM Plex Sans","Segoe UI",system-ui,sans-serif;overflow:hidden}
 #statuspage[hidden]{display:none}
 #statuspage:focus{outline:none}
 #statuspage .sp-bar{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px;background:#e4e7eb;border-bottom:1px solid #cbd2d9;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -101,7 +101,7 @@ const css = `
 const style = document.createElement("style"); style.textContent = css; document.head.appendChild(style);
 const el = document.createElement("section");
 el.id = "statuspage"; el.hidden = true; el.tabIndex = -1; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Status page");
-el.innerHTML = `<div class="sp-bar"><span class="sp-url"></span><button class="sp-x" data-sp="close" aria-label="Close the status page" title="Close (Esc)">×</button></div><div class="sp-body" aria-live="polite"></div>`;
+el.innerHTML = `<div class="sp-bar winbar"><span class="sp-url"></span><button class="sp-x" data-sp="close" aria-label="Close the status page" title="Close (Esc)">×</button></div><div class="sp-body" aria-live="polite"></div>`;
 document.body.appendChild(el);
 if (G.resizable) G.resizable(el, {minW: 260, minH: 160});
 const q = s => el.querySelector(s), esc = t => String(t).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);

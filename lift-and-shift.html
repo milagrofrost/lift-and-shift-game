@@ -34,6 +34,9 @@
    Dark by default: a server room after hours. Light mode (pause menu, saved) turns the lights on: lighter floors and
    panels, deeper accents so labels stay readable. Racks, offline and hidden servers stay dark: they're the hardware. */
 :root{
+  /* the floating windows' shared frame (terminal, Gitamp, PacketDrop, Grifana, WireSnark, status page, Rack Surfers, DEBUG): one border, one corner, one shadow */
+  --win-line:#3a4452; --win-r:8px; --win-shadow:0 12px 36px rgba(0,0,0,.55);
+  --win-bar-1:#2c343e; --win-bar-2:#20262e; --win-bar-ink:#dbe2ea; --win-bar-muted:#97a3b0; --win-btn-1:#343d48; --win-btn-2:#282f38;
   --bg:#0e1a23; --panel:#152634; --panel-2:#1c3243; --line:#2a4558;
   --ink:#e7eef3; --muted:#8ea5b4;
   --amber:#ffb547; --danger:#ff5d4d; --ok:#5fd38d; --leak:#45aefc; --ai:#b896ff;
@@ -45,6 +48,8 @@
   color-scheme:dark;
 }
 :root[data-theme="light"]{
+  --win-line:#9aa3ae; --win-shadow:0 12px 36px rgba(0,0,0,.22);
+  --win-bar-1:#f6f7f9; --win-bar-2:#e2e6eb; --win-bar-ink:#24292e; --win-bar-muted:#5d6670; --win-btn-1:#ffffff; --win-btn-2:#eceff2;
   --bg:#e8edf1; --panel:#ffffff; --panel-2:#dbe3e9; --line:#b7c6d1;
   --ink:#15232d; --muted:#5c7080;
   --amber:#c27400; --danger:#d63828; --ok:#1d9351; --leak:#1b7cc4; --ai:#7a52d8;
@@ -334,15 +339,19 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:960/560;touch-action:no
 @keyframes toast{0%{opacity:0;transform:translateY(6px)}7%{opacity:1;transform:none}82%{opacity:1}100%{opacity:0}}
 .help{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 16px}
 kbd{font-family:var(--f-mono);font-size:11.5px;background:var(--panel-2);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--ink)}
-#devbtn{position:fixed;left:2px;top:2px;z-index:30;width:24px;height:20px;padding:0;background:none;border:0;color:var(--muted);opacity:.28;font:11px var(--f-mono);cursor:pointer}
-#devbtn:hover,#devbtn:focus-visible{opacity:.8}
-:root[data-theme="light"] #devbtn{opacity:.5} /* a faint grey on a light page all but vanishes: a smidge darker, still unobtrusive */
-:root[data-theme="light"] #devbtn:hover,:root[data-theme="light"] #devbtn:focus-visible{opacity:.9}
-#devterm{position:fixed;z-index:35;left:50%;top:12px;transform:translateX(-50%);width:min(680px,calc(100vw - 24px));max-height:min(calc(100vh - 24px),560px);display:flex;flex-direction:column;box-shadow:0 12px 36px rgba(0,0,0,.6);border-radius:6px}
-#devterm .devbar{display:flex;align-items:center;gap:8px;padding:3px 6px 3px 10px;background:#0d2017;border:1px solid #2f6b47;border-bottom:0;border-radius:6px 6px 0 0;color:#7dffa8;font:12px var(--f-mono);cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+/* the terminal button: a small bordered chip, the prompt in amber, so it reads as a button without shouting */
+#devbtn{position:fixed;left:4px;top:3px;z-index:30;display:flex;align-items:center;justify-content:center;width:30px;height:20px;padding:0 0 1px;box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:5px;color:var(--muted);opacity:.7;font:700 11px/1 var(--f-mono);letter-spacing:-.04em;cursor:pointer;transition:opacity .15s,border-color .15s}
+#devbtn b{color:var(--amber);font-weight:700}
+#devbtn:hover,#devbtn:focus-visible{opacity:1;border-color:var(--amber)}
+/* phones: a bigger target, kept inside the safe area and clear of a rounded screen corner (radius ~40px: 18px in at 8px down clears it) */
+@media (pointer:coarse){
+  #devbtn{left:max(18px,env(safe-area-inset-left,0px));top:max(8px,env(safe-area-inset-top,0px));width:38px;height:28px;font-size:13px;opacity:.8;border-radius:7px}
+}
+#devterm{position:fixed;z-index:35;left:50%;top:12px;transform:translateX(-50%);width:min(680px,calc(100vw - 24px));max-height:min(calc(100vh - 24px),560px);display:flex;flex-direction:column;border:1px solid var(--win-line,#3a4452);border-radius:var(--win-r,8px);box-shadow:var(--win-shadow,0 12px 36px rgba(0,0,0,.55));overflow:hidden}
+#devterm .devbar{display:flex;align-items:center;gap:8px;padding:3px 6px 3px 10px;background:#0d2017;border:0;border-bottom:1px solid #2f6b47;border-radius:0;color:#7dffa8;font:12px var(--f-mono);cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
 #devterm .devbar i{flex:1}
 #devterm .devbar button{min-width:24px;padding:0 6px;background:#05090c;border:1px solid #2f6b47;color:#b8ffd0;border-radius:4px;font:12px var(--f-mono);cursor:pointer}
-#devterm .devbox{width:100%;max-height:none;flex:1;min-height:0;border-radius:0 0 6px 6px;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
+#devterm .devbox{width:100%;max-height:none;flex:1;min-height:0;border:0;border-radius:0;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
 /* the log scrolls on its own so the input line never scrolls away; the journal and cheat menu scroll on their own too */
 #devterm #devlog{flex:1 1 auto;min-height:2.9em;overflow:auto}
 #devterm .devline{flex:none}
@@ -350,12 +359,27 @@ kbd{font-family:var(--f-mono);font-size:11.5px;background:var(--panel-2);border:
 #devterm .devmenu{flex:none;max-height:min(34vh,220px);overflow:auto}
 #devterm .devmenu:empty{display:none}
 #devterm[hidden]{display:none}
+/* the shared title bar (class winbar) on every floating window: a smooth gradient, one height, font and button style.
+   Doubled class and the id list so it wins over each app's own bar and button rules; the app's skin starts below it */
+:is(#devterm,#gitamp,#packetdrop,#grifana,#wiresnark,#statuspage,#racksurfers) .winbar.winbar{display:flex;align-items:center;gap:8px;min-height:30px;box-sizing:border-box;padding:0 6px 0 10px;margin:0;
+  background:linear-gradient(var(--win-bar-1),var(--win-bar-2));border:0;border-bottom:1px solid var(--win-line);border-radius:calc(var(--win-r) - 1px) calc(var(--win-r) - 1px) 0 0;
+  color:var(--win-bar-ink);font:600 12px/1.2 "IBM Plex Sans","Segoe UI",system-ui,sans-serif;letter-spacing:normal;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+:is(#devterm,#gitamp,#packetdrop,#grifana,#wiresnark,#statuspage,#racksurfers) .winbar.winbar > :is(b,span){background:none;padding:0;border:0;border-radius:0;color:inherit;font:inherit;letter-spacing:normal;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+:is(#devterm,#gitamp,#packetdrop,#grifana,#wiresnark,#statuspage,#racksurfers) .winbar.winbar > :is(b,span):first-child{flex:0 1 auto}
+:is(#devterm,#gitamp,#packetdrop,#grifana,#wiresnark,#statuspage,#racksurfers) .winbar.winbar > span:not(:first-child){color:var(--win-bar-muted);font-weight:400;font-size:11px}
+:is(#devterm,#gitamp,#packetdrop,#grifana,#wiresnark,#statuspage,#racksurfers) .winbar.winbar > i{flex:1}
+:is(#devterm,#gitamp,#packetdrop,#grifana,#wiresnark,#statuspage,#racksurfers) .winbar.winbar > button:first-of-type{margin-left:auto}
+:is(#devterm,#gitamp,#packetdrop,#grifana,#wiresnark,#statuspage,#racksurfers) .winbar button{min-width:24px;min-height:22px;padding:0 6px;margin:0;background:linear-gradient(var(--win-btn-1),var(--win-btn-2));border:1px solid var(--win-line);border-radius:4px;box-shadow:none;
+  color:var(--win-bar-ink);font:600 12px/1 "IBM Plex Sans","Segoe UI",system-ui,sans-serif;letter-spacing:normal;cursor:pointer}
+:is(#devterm,#gitamp,#packetdrop,#grifana,#wiresnark,#statuspage,#racksurfers) .winbar button:hover{border-color:var(--amber)}
+:is(#devterm,#gitamp,#packetdrop,#grifana,#wiresnark,#statuspage,#racksurfers) .winbar button:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
 /* the resize grip in a floating window's bottom-right corner (makeResizable) */
 .wgrip{position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;touch-action:none;z-index:3;border-bottom-right-radius:6px;background:linear-gradient(135deg,transparent 0 50%,rgba(140,150,160,.85) 50% 56%,transparent 56% 66%,rgba(140,150,160,.85) 66% 72%,transparent 72% 82%,rgba(140,150,160,.85) 82% 88%,transparent 88%)}
 @media (pointer:coarse){.wgrip{width:26px;height:26px}}
 /* a DEBUG panel dragged out of the game into the page's empty space (DBGWIN); sized like it was on the floor */
-.dbgwin{position:fixed;z-index:34;margin:0;padding:4px 6px;background:rgba(4,10,6,.9);border:1px solid #2f6b47;border-radius:4px;font-family:var(--f-mono);font-weight:500;white-space:pre;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.dbgwin{position:fixed;z-index:34;margin:0;padding:4px 6px;background:rgba(4,10,6,.9);border:1px solid var(--win-line);border-radius:var(--win-r);font-family:var(--f-mono);font-weight:500;white-space:pre;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:var(--win-shadow)}
 .dbgwin[hidden]{display:none}
+:root[data-theme="light"] .dbgwin{background:rgba(248,251,246,.94)}
 #credits{position:fixed;inset:0;z-index:60;background:#000;opacity:0;transition:opacity 1.2s ease;overflow:hidden;cursor:pointer}
 #credits.on{opacity:1}
 #credits .roll,#credits .boot{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;padding:0 16px;opacity:0;transition:opacity 1.2s ease}
@@ -436,6 +460,17 @@ kbd{font-family:var(--f-mono);font-size:11.5px;background:var(--panel-2);border:
 .devbox button{background:#0d2017;border:1px solid #2f6b47;color:#b8ffd0;border-radius:4px;font:12px var(--f-mono);padding:3px 8px;cursor:pointer}
 .devrow{display:flex;align-items:center;gap:6px;padding:1px 0}
 .devrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* light mode: the terminal goes to dark green ink on paper (the same layout; only colours change) */
+:root[data-theme="light"] .devbox button{background:#fff;border-color:#9cc9ad;color:#0b4a26}
+:root[data-theme="light"] .devbox{background:#f7fbf8;border-color:#9cc9ad;color:#17663a}
+:root[data-theme="light"] .devbox button:hover:not(:disabled),:root[data-theme="light"] .bklist button:hover:not(:disabled),:root[data-theme="light"] .bklist button:focus-visible{background:#d6eadc}
+:root[data-theme="light"] .bkhead,:root[data-theme="light"] .devmenu h4{color:#0b4a26}
+:root[data-theme="light"] .bklist button{background:#ecf5ef;border-color:#9cc9ad}
+:root[data-theme="light"] .bklist .bkrow{background:none}
+:root[data-theme="light"] .bklist button.bkrow{color:#0b3d20;background:#ecf5ef}
+:root[data-theme="light"] .bkrow small{color:#17663a}
+:root[data-theme="light"] .bkscroll{border-top-color:#c4ddcc}
+:root[data-theme="light"] .bkconfirm{border-color:#b86e00;color:#8a5200}
 .devrow b{min-width:3ch;text-align:center;font-weight:600}
 .devrow button{min-width:30px}
 /* Touch controls: a see-through layer over the game. Left half is a drag-anywhere joystick, right half is big action buttons. */
@@ -496,8 +531,29 @@ kbd{font-family:var(--f-mono);font-size:11.5px;background:var(--panel-2);border:
   #t-pause{top:calc(env(safe-area-inset-top,0px) + 72px)}
   .stage{width:min(100%,calc((100dvh - 70px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))*960/560))}
 }
+/* touch screens: the terminal button sits inside the safe area, so keep the page clear of it. Tablets drop the page below it;
+   phones in landscape (no brand row) start the HUD row to its right. After the standalone rules so it wins there too. */
+@media (pointer:coarse){
+  .wrap{padding-top:calc(max(8px,env(safe-area-inset-top,0px)) + 32px)}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+  .wrap{padding-top:max(2px,env(safe-area-inset-top,0px))}
+  .top{padding-left:52px}
+  /* level with the HUD chips beside it: same top and height */
+  #devbtn{top:calc(max(2px,env(safe-area-inset-top,0px)) + 8px);height:24.8px;font-size:12px;border-radius:7px}
+}
+/* small phones in landscape (iPhone SE, 568px): with the button's room taken, the four HUD chips only fit a little tighter */
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px) and (max-width:640px){
+  .hud{gap:3px}
+  .chip{padding:1px 5px}
+  .chip .bar{width:36px}
+}
 /* overlay screens */
 .overlay.ovmin{display:none}
+/* a press on the report card brings it in front of the floating windows (terminal, war room); a press beside it puts them back on top (ovFront) */
+body.ovfront .overlay{z-index:42;background:rgba(5,11,16,.55)}
+body.ovfront #nag,body.ovfront #devbtn{z-index:43}
+body.ovfront #rotate{z-index:45}
 .apbar{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:21;display:flex;gap:12px;align-items:center;max-width:min(720px,calc(100vw - 32px));box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px 8px 14px;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
 .apbar[hidden]{display:none}
 .apbar span{flex:1}
@@ -662,8 +718,8 @@ blockquote cite{display:block;font-style:normal;color:var(--muted);font-size:12p
 <div id="glare" aria-hidden="true"></div>
 <div class="tip" id="tip" role="tooltip" hidden></div>
 <div id="nag" role="dialog" aria-modal="false" aria-labelledby="nag-t" aria-live="polite" hidden></div>
-<button id="devbtn" type="button" aria-label="Console">&gt;_</button>
-<div id="devterm" hidden role="dialog" aria-label="Terminal"><div class="devbar"><span>tty0 · drag me</span><i></i><button type="button" data-close aria-label="Close the terminal" title="Close (Esc)">×</button></div><div class="devbox"><pre id="devlog"></pre><div class="devline"><span>$</span><input id="devinput" aria-label="Command" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div><div class="bklist" id="bklist"></div><div class="devmenu" id="devmenu"></div></div></div>
+<button id="devbtn" type="button" aria-label="Terminal" title="Terminal"><b>&gt;</b>_</button>
+<div id="devterm" hidden role="dialog" aria-label="Terminal"><div class="devbar winbar"><span>tty0 · drag me</span><i></i><button type="button" data-close aria-label="Close the terminal" title="Close (Esc)">×</button></div><div class="devbox"><pre id="devlog"></pre><div class="devline"><span>$</span><input id="devinput" aria-label="Command" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div><div class="bklist" id="bklist"></div><div class="devmenu" id="devmenu"></div></div></div>
 
 <script>
 (()=>{
@@ -4538,6 +4594,10 @@ function drawDebug(){
   drawDebugMetrics();drawDebugTail();
 }
 // a Prometheus-style scrape of the floor: everything here is already on screen or in the HUD somewhere, just less politely
+// DEBUG panel colours: terminal green on near-black, or dark ink on paper in light mode (draw only)
+const DBG_DARK={bg:"rgba(4,10,6,.82)",ink:"#9fe870",dim:"#6b8f5a",lv:["#ff8f84","#ffc46b","#9fe870","#8fd3ff"]},
+  DBG_LIGHT={bg:"rgba(248,251,246,.9)",ink:"#2f6e14",dim:"#6a7f5e",lv:["#c62828","#a35a00","#2f6e14","#1c63a8"]};
+const dbgC=()=>THEME==="light"?DBG_LIGHT:DBG_DARK;
 function drawDebugMetrics(){
   const vis=S.racks.filter(a=>a&&!a.hidden),inFlight=(S.carry?1:0)+S.pipe.length+S.bots.filter(b=>b.carry).length;
   const full=S.tk.length>=ticketLimit();
@@ -4558,15 +4618,15 @@ function drawDebugMetrics(){
     `las_humans_in_hallway ${S.users.length}`,
     `las_engineer_energy_ratio ${(S.energy/100).toFixed(2)}`];
   // it gets out of the way of a leak (so you can catch it before it breaches), a breach or a failed cutover underneath it
-  drawPanel("metrics","tr",rows.map((line,k)=>({line,col:k?"#9fe870":"#6b8f5a"})),
+  drawPanel("metrics","tr",rows.map((line,k)=>({line,col:k?dbgC().ink:dbgC().dim})),
     {blocked:r=>S.cloud.some((a,i)=>a&&(a.leakOn||a.breach||a.down)&&inRect(SLOTS[i],r,30))});
 }
 // the log tail: the real events of this run at their own level, with a joke TRACE line every 2.5 s for texture.
 // Long lines (toasts, mostly) wrap rather than lose their ending, since DEBUG shows toasts only here.
 function drawDebugTail(){
-  const COL=["#ff8f84","#ffc46b","#9fe870","#8fd3ff"],rows=[],WRAP=72;
+  const COL=dbgC().lv,rows=[],WRAP=72;
   for(const e of DBG_LOG)if(e.s===S&&e.t<=S.t)rows.push({t:e.t,lvl:LOG_LEVELS[e.lvl],text:e.text,col:COL[e.lvl]});
-  for(let k=Math.floor(S.t/2.5);k>=Math.max(0,Math.floor(S.t/2.5)-7);k--)rows.push({t:k*2.5,lvl:"TRACE",text:DEBUG_LINES[(k*7)%DEBUG_LINES.length].replace(/^(TRACE|DEBUG) /,""),col:"#6b8f5a"});
+  for(let k=Math.floor(S.t/2.5);k>=Math.max(0,Math.floor(S.t/2.5)-7);k--)rows.push({t:k*2.5,lvl:"TRACE",text:DEBUG_LINES[(k*7)%DEBUG_LINES.length].replace(/^(TRACE|DEBUG) /,""),col:dbgC().dim});
   rows.sort((p,q)=>p.t-q.t);const lines=[];
   for(const r of rows.slice(-9)){const t=r.text.replace(/\s+/g," "),parts=[];
     for(let i=0;i<t.length&&parts.length<3;i+=WRAP)parts.push(t.slice(i,i+WRAP));
@@ -4601,12 +4661,12 @@ function drawPanel(key,corner,rows,{blocked=()=>false,up=()=>false}={}){
   const label=`${st.min?"▸":"▾"} ${key}${key==="logs"?` (${rows.length})`:""}`,tw=ctx.measureText(label).width+12,th=15;
   const cw=tw+(w-tw)*st.m,ch=th+(h-th)*st.m,cx=corner==="tr"?W-6-cw:6,cy=corner==="tr"?34:(H-6-ch)+(34-(H-6-ch))*st.u;
   st.rect={x:cx,y:cy,w:cw,h:ch};
-  ctx.fillStyle="rgba(4,10,6,.82)";ctx.fillRect(cx,cy,cw,ch);
+  ctx.fillStyle=dbgC().bg;ctx.fillRect(cx,cy,cw,ch);
   if(st.m>0.5){ctx.save();ctx.beginPath();ctx.rect(cx,cy,cw,ch);ctx.clip();ctx.globalAlpha=(st.m-0.5)*2;
     // the log keeps its newest lines in view as it shrinks; the metrics keep their top
     const y0=corner==="bl"?cy+ch-h:cy;
     rows.forEach((r,k)=>tx(r.line,cx+6,y0+9+k*11,8.5,r.col,{align:"left",weight:500}));ctx.restore();}
-  else{ctx.globalAlpha=1-st.m*2;tx(label,cx+6,cy+th/2,8.5,"#9fe870",{align:"left",weight:500});ctx.globalAlpha=1;}
+  else{ctx.globalAlpha=1-st.m*2;tx(label,cx+6,cy+th/2,8.5,dbgC().ink,{align:"left",weight:500});ctx.globalAlpha=1;}
 }
 /* Drag a DEBUG panel off the floor: it lifts into its own little window (same size and colours) that follows the pointer.
    Dropped wholly outside the game, in the page's empty space, it stays there and keeps updating; dropped anywhere still
@@ -4954,8 +5014,12 @@ ov.addEventListener("pointerup",e=>{if(e.pointerType==="mouse")return;const t=e.
 ov.addEventListener("focusin",e=>{const t=e.target.closest("[data-tip]");if(t){const b=t.getBoundingClientRect();showTip(t,b.left,b.bottom-8);}});
 ov.addEventListener("focusout",e=>{if(e.target.closest("[data-tip]"))hideTip();});
 ov.addEventListener("scroll",hideTip,true);
+// stacking: the floating windows sit over the overlay; pressing the card raises it over them, pressing beside it lowers it again
+const floatsUp=()=>WAR_WINS.some(([id])=>{const e=$(id);return e&&!e.hidden&&e.getClientRects().length>0;})||!!document.querySelector(".dbgwin:not([hidden])");
+function ovBack(){document.body.classList.remove("ovfront");}
+ov.addEventListener("pointerdown",e=>{if(e.target===ov)ovBack();else if(e.target.closest(".card")&&floatsUp())document.body.classList.add("ovfront");});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&tipFor)hideTip();},true);
-function hide(){hideTip();nagHide();AP.min=false;ov.classList.remove("ovmin");{const b=$("apbar");if(b)b.hidden=true;}ov.hidden=true;ov.innerHTML="";if(document.activeElement)document.activeElement.blur();}
+function hide(){ovBack();hideTip();nagHide();AP.min=false;ov.classList.remove("ovmin");{const b=$("apbar");if(b)b.hidden=true;}ov.hidden=true;ov.innerHTML="";if(document.activeElement)document.activeElement.blur();}
 function play(){for(const k in keys)keys[k]=false;grabPressed=false;hide();mode="play";if(S){fridayTip();if(S.time===0)careerSave("client");}} // a client starting saves the career
 /* ---------- main menu, tutorial, how to play, design notes ---------- */
 let DIFF="normal";try{const d=localStorage.getItem("liftshift-diff");if(d&&DIFFS[d])DIFF=d;}catch(e){}
@@ -6772,6 +6836,7 @@ function devRun(raw){
    bar. While its input (or anything in it) has focus it has the keys; click the game to get them back. */
 function devShow(){
   if(mode==="restoring"||mode==="restored")return;
+  ovBack(); // the terminal comes back on top of the report
   const was=!$("devterm").hidden;
   $("devterm").hidden=false;devMenu();bkRender();$("devinput").focus({preventScroll:true});
   if(was)return;
@@ -6821,7 +6886,9 @@ $("devinput").addEventListener("input",e=>{ // ? answers at once and keeps the l
   e.target.value=v.slice(0,-1);devLog(`$ ${v}`);cliHelp(cliNorm(v));
 });
 $("devterm").addEventListener("click",e=>{
-  const b=e.target.closest("button");if(!b)return;
+  const b=e.target.closest("button");
+  // a click anywhere else in the window puts the cursor on the command line, unless you were selecting text to copy
+  if(!b){if(!e.target.closest("input,textarea,select,a")&&!String(getSelection()||""))$("devinput").focus({preventScroll:true});return;}
   if(b.hasAttribute("data-close"))return devClose();
   if(b.dataset.bk)return bkClick(b);
   if(b.dataset.up)devSet(b.dataset.up,+b.dataset.to);else if(b.dataset.do)DEV_ACTIONS[b.dataset.do]();else return;
