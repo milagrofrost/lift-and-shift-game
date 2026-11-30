@@ -60,7 +60,7 @@ const CRASH_LINES = {vendor: "Tanner caught you. A 4.2 s demo of a platform you'
 const BUMP_LINES = {vp: "A VP: \"Quick question…\"", esc: "🚨 Took an escalation to the face. It's your problem now.",
   replyall: "📧 Buried in a Reply-All storm. \"Please remove me from this list.\"", rack: "Shouldered a rack. It was in the aisle for a reason (nobody knows the reason).",
   blocker: "Tripped over a BLOCKER. It's been in the backlog since Q2.", gate: "Held up at {gate}. There's a form for that.", swag: "{icon} Tripped on swag."};
-// captions over the clip, cycled on a counter: the clip's own hype, interleaved with your conscience
+// captions over the clip: the clip's own hype and your conscience, dealt in a random order (nextCap)
 const CAPTIONS = ["wait for it…", "way to dodge responsibilities", "part 47", "aren't you supposed to be working?",
   "the incident is fine, keep watching", "your screen is being monitored", "POV: you're on mute", "reply to the email",
   "this is the most productive part of the call", "the VP is typing…", "follow for part 48", "is this billable?",
@@ -69,7 +69,7 @@ const CAPTIONS = ["wait for it…", "way to dodge responsibilities", "part 47", 
   "subscribe to the change calendar", "this counts toward your utilization", "POV: the vendor got your number",
   "standup started 5 minutes ago", "IT has flagged this window", "you have 47 unread messages", "\"quick sync?\" (sent 3 min ago)",
   "the audit is due today", "your camera is on", "this is your third break in the last hour", "the server room is probably on fire",
-  "is this quiet quitting?", "wait for it…", "IT is in the middle of blocking this site", "how many story points is this?",
+  "is this quiet quitting?", "IT is in the middle of blocking this site", "how many story points is this?",
   "resume updating activities", "part 49", "Waiting on an AI response, I see", "Error 404: No skills found",
   "This is not gaming, this is a learning module", "HR would like a word"];
 
@@ -78,12 +78,27 @@ let seed = 0x5106;
 const rnd = () => {seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296;};
 const pick = a => a[Math.floor(rnd() * a.length)];
 
+/* captions are dealt like a deck: each once, in a random order, before any repeats, and never the same one twice in a
+   row. Their own generator, seeded from the clock: the order differs every page load, and the course's rnd (and so the
+   aisle a seed lays) never moves. */
+let capSeed = (Date.now() ^ 0x9e3779b9) >>> 0;
+const capRand = () => {capSeed = (Math.imul(capSeed, 1664525) + 1013904223) >>> 0; return capSeed / 4294967296;};
+let capBag = [];
+function nextCap(prev) {
+  if (!capBag.length) {
+    capBag = CAPTIONS.map((_, i) => i);
+    for (let i = capBag.length - 1; i > 0; i--) {const j = Math.floor(capRand() * (i + 1)); [capBag[i], capBag[j]] = [capBag[j], capBag[i]];}
+    if (capBag[capBag.length - 1] === prev) [capBag[0], capBag[capBag.length - 1]] = [capBag[capBag.length - 1], capBag[0]];
+  }
+  return capBag.pop();
+}
+
 /* ==== Run state (outside S) ==== */
 const st = {best: 0, runs: 0, frames: 0};
 function reset(s) {
   if (s != null) seed = s >>> 0;
   Object.assign(st, {t: 0, dist: 0, speed: SPEED0, score: 0, lane: 0, x: 0, vx: 0, jumpT: 0, rollT: 0, wiredT: 0, slowT: 0, donutT: 0, crashT: 0, crash: null,
-    gap: GAP0, msg: "", msgT: 0, objs: [], nextZ: 26, cap: st.runs % CAPTIONS.length, capT: 0, decided: null, gateN: 0, swagN: 0});
+    gap: GAP0, msg: "", msgT: 0, objs: [], nextZ: 26, cap: nextCap(st.cap), capT: 0, decided: null, gateN: 0, swagN: 0});
   st.runs++;
 }
 const busy = () => st.crashT > 0;
@@ -155,7 +170,7 @@ function autopilot() {
 function step(dt, auto) {
   st.frames++;
   if (st.crashT > 0) {st.crashT -= dt; if (st.crashT <= 0) reset(); return;}
-  st.t += dt; st.capT += dt; if (st.capT > 4) {st.capT = 0; st.cap = (st.cap + 1) % CAPTIONS.length;}
+  st.t += dt; st.capT += dt; if (st.capT > 4) {st.capT = 0; st.cap = nextCap(st.cap);}
   if (st.msgT > 0) st.msgT = Math.max(0, st.msgT - dt);
   st.speed = Math.min(SPEED_MAX, st.speed + ACCEL * dt);
   const move = st.speed * dt * (st.slowT > 0 ? SLOW : 1) * (st.wiredT > 0 ? WIRED_SPEED : 1); st.dist += move;
