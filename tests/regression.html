@@ -2401,6 +2401,15 @@ test("Lane Change Management: lanechange opens it; it plays itself, lays the sam
       const patch = s => Object.assign(s.objs[0], {kind: "patch", lane: null, z: 10, phase: ph, age: 0, lx: 0});
       check(stumbled(solo("patch", null, patch)), "Patch Bot crossing your lane didn't trip you");
       check(clear(solo("patch", {at: 2.6, do: "jump"}, patch)), "jumping Patch Bot still tripped you"); }
+    // hands off: three runs in a row ending with no input while it has focus hand it back to the autopilot; a key takes it back
+    LN.input("left"); check(!LN.afk(), "input left it on autopilot");
+    for (let i = 0; i < LN.AFK_RUNS - 1; i++) { LN.reset(); LN.noteEnd(true); }
+    check(!LN.afk(), `went back to autopilot after ${LN.AFK_RUNS - 1} hands-off runs`);
+    LN.reset(); LN.noteEnd(false); check(!LN.afk(), "a run that ended while it didn't have focus counted against you");
+    LN.reset(); LN.noteEnd(true); check(LN.afk(), `${LN.AFK_RUNS} hands-off runs in a row didn't hand it back to the autopilot`);
+    LN.input("right"); check(!LN.afk(), "a key press didn't take it back from the autopilot");
+    LN.reset(); LN.noteEnd(true); LN.reset(); LN.input("jump"); LN.noteEnd(true); LN.reset(); LN.noteEnd(true); LN.reset(); LN.noteEnd(true);
+    check(!LN.afk(), "a run you played didn't reset the hands-off count");
     const drift = solo("vp", null, s => { Object.assign(s.objs[0], {z: 13, lx: 0, to: 1, turnAt: 99}); s.lane = 1; s.x = 1; });
     check(stumbled(drift), "a VP drifting into your lane didn't catch up with you");
     check(clear(solo("vp", null, s => { s.objs[0].z = 13; s.lane = 1; s.x = 1; })), "a VP that keeps its lane still hit you in the next one");

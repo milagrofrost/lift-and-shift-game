@@ -19,7 +19,8 @@
 
    Without focus it plays itself (autopilot, which glances at its phone now and then and crashes). Click it, or tab into
    it, and you're driving: ←/→ or A/D change lanes, ↑/W/Space jump, ↓/S roll. On touch, swipe; a tap jumps. Esc or ×
-   closes it. The best score lasts until reload.
+   closes it. Clicked in and then wandered off? After three runs in a row that end without a single key or swipe from
+   you, it goes back to playing itself (AFK) until you press something. The best score lasts until reload.
 
    This file loads before the game. The game calls window.LasLanes(G) once and keeps the result as LN. It never touches S
    or Math.random: the course comes from its own seeded generator (`rnd`), so the same seed always lays the same aisle.
@@ -43,6 +44,7 @@ const WIRED_T = 4, WIRED_PULL = 0.09, WIRED_SPEED = 1.15; // coffee: seconds, ga
 const DONUT_T = 1;                          // a donut's mouthful: seconds of passing VPs and not being tagged
 const VP_DRIFT = 0.6, VP_SIDE = 0.7;        // share of VPs that drift a lane over as they come; how fast (lanes per second)
 const SEE_VENDOR = 0.45;                    // under this gap he's on screen behind you
+const AFK_RUNS = 3;                         // runs ended in a row with no input from you before it drives itself again
 // the bots cross the aisle sideways: positions are lanes (-1..1), the walls' racks at ±1.5
 const WALL = 1.8, MOVER_V = 1.5;            // Mover Bot comes out of the wall here and crosses at this many lanes a second
 const PATCH_A = 1.35, PATCH_V = 1.1, PATCH_P = 4 * PATCH_A / PATCH_V; // Patch Bot shuttles rack to rack: reach, speed, period (s)
@@ -115,8 +117,17 @@ const st = {best: 0, runs: 0, frames: 0};
 function reset(s) {
   if (s != null) seed = s >>> 0;
   Object.assign(st, {t: 0, dist: 0, speed: SPEED0, score: 0, lane: 0, x: 0, vx: 0, jumpT: 0, rollT: 0, wiredT: 0, slowT: 0, donutT: 0, crashT: 0, crash: null,
-    gap: GAP0, msg: "", msgT: 0, objs: [], nextZ: 26, cap: nextCap(st.cap), capT: 0, decided: null, gateN: 0, swagN: 0});
+    gap: GAP0, msg: "", msgT: 0, objs: [], nextZ: 26, cap: nextCap(st.cap), capT: 0, decided: null, gateN: 0, swagN: 0, touched: false});
   st.runs++;
+}
+// you vs the autopilot: three runs in a row that end with no input from you (while it has focus) hand it back to the
+// autopilot until you press something
+let afk = false, idleRuns = 0;
+function input(a) {st.touched = true; idleRuns = 0; afk = false; act[a]();}
+function noteEnd(wasDriving) {
+  if (!wasDriving || afk) return;
+  if (st.touched) idleRuns = 0;
+  else if (++idleRuns >= AFK_RUNS) afk = true;
 }
 const busy = () => st.crashT > 0;
 const height = () => st.jumpT > 0 ? JUMP_H * Math.sin(Math.PI * (1 - st.jumpT / JUMP_T)) : 0;
@@ -240,7 +251,7 @@ function step(dt, auto) {
   }
   st.objs = st.objs.filter(o => o.z > -3 && !o.got);
 }
-function crash(kind) {st.crash = kind; st.crashT = CRASH_T; st.best = Math.max(st.best, Math.floor(st.score)); beep("crash");}
+function crash(kind) {noteEnd(driving()); st.crash = kind; st.crashT = CRASH_T; st.best = Math.max(st.best, Math.floor(st.score)); beep("crash");}
 const crashLine = () => CRASH_LINES[st.crash];
 
 /* ==== Sound: only while you drive, through the game's sound-effect bus ==== */
@@ -339,7 +350,8 @@ function draw(still) {
   c.fillStyle = ink.shadow; c.fillRect(10, by + 13, bw, 5);
   c.fillStyle = st.gap < 0.25 ? ink.jam : st.gap < 0.5 ? ink.tape : ink.led; c.fillRect(10, by + 13, bw * Math.max(0, st.gap), 5);
   c.font = `600 11px ${FONT}`; c.textAlign = "right";
-  outlined(c, still ? "⏸ STILL" : driving() ? "● YOU'RE DRIVING" : "▶ AUTOPLAY", w - 10, 10, driving() && !still ? ink.acc : ink.muted);
+  const you = driving() && !afk && !still;
+  outlined(c, still ? "⏸ STILL" : you ? "● YOU'RE DRIVING" : driving() ? "▶ AUTOPLAY · AFK" : "▶ AUTOPLAY", w - 10, 10, you ? ink.acc : ink.muted);
   if (st.wiredT > 0) outlined(c, `☕ WIRED ${Math.ceil(st.wiredT)}s`, w - 10, 26, ink.acc);
   // the clip's caption, a line about what just happened, and the crash card
   c.textAlign = "center"; c.textBaseline = "middle";
@@ -352,7 +364,9 @@ function draw(still) {
   c.font = `700 ${cs}px ${FONT}`; const cw = c.measureText(cap).width; // long captions shrink to fit a narrow window
   if (cw > w - 20) c.font = `700 ${Math.max(9, Math.floor(cs * (w - 20) / cw))}px ${FONT}`;
   outlined(c, cap, cx, Math.max(hz * 0.75, Math.min(112, hz)), ink.ink); // below the HUD stack
-  const ft = still ? "Reduced motion: the clip holds still. Retention unaffected." : driving()
+  const ft = still ? "Reduced motion: the clip holds still. Retention unaffected." : driving() && afk
+    ? "You wandered off, so it's driving itself again. Press an arrow key to take over."
+    : driving()
     ? "←/→ lanes · ↑ jump · ↓ roll · Esc closes. Click elsewhere and it drives itself."
     : "Autoplay. Click to drive. Approved by the CAB for use during bridge calls.";
   if (foot.textContent !== ft) foot.textContent = ft;
@@ -365,12 +379,18 @@ function wrap(c, t, x, y, maxW, lh) {
   for (const wd of words) {const n = cur ? `${cur} ${wd}` : wd; if (c.measureText(n).width > maxW && cur) {lines.push(cur); cur = wd;} else cur = n;}
   lines.push(cur); lines.forEach((l, i) => outlined(c, l, x, y + i * lh, ink.ink));
 }
-// a label sized to fit its width
-function fitLabel(c, t, x, y, maxW, size, col) {
-  c.font = `800 ${Math.round(size)}px ${FONT}`; const m = c.measureText(t).width;
-  if (m > maxW) c.font = `800 ${Math.max(6, Math.floor(size * maxW / m))}px ${FONT}`;
-  outlined(c, t, x, y, col, DARK);
+// a label on something in the aisle: sized with its distance like the thing itself (px), shrunk to fit maxW, hidden
+// while it's too small to read and fading in as it comes closer, its halo scaled with it
+const TAG_MIN = 6.5, TAG_FULL = 10;
+function tag(c, t, x, y, px, col, {base = "middle", maxW = 0} = {}) {
+  c.font = `800 ${px}px ${FONT}`;
+  if (maxW) {const m = c.measureText(t).width; if (m > maxW) {px *= maxW / m; c.font = `800 ${px}px ${FONT}`;}}
+  if (px < TAG_MIN) return;
+  c.save(); c.globalAlpha = Math.min(1, (px - TAG_MIN) / (TAG_FULL - TAG_MIN)); c.textAlign = "center"; c.textBaseline = base;
+  c.lineJoin = "round"; c.lineWidth = Math.min(3, Math.max(1.5, px * 0.26)); c.strokeStyle = DARK; c.strokeText(t, x, y);
+  c.fillStyle = col; c.fillText(t, x, y); c.restore();
 }
+const rrect = (c, x, y, w, h, r) => {c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h);};
 // a donut that turns about its upright axis (face-on and still under reduced motion), its hole see-through
 function donut(c, x, y, r, spin, alpha, still) {
   const sx = Math.max(0.12, spin);
@@ -394,23 +414,33 @@ function drawObj(c, o, x, y, u, still) {
     c.fillStyle = ink.vp; c.fillRect(x - bw / 2, y - bh * 0.78 + bob, bw, bh * 0.78);
     c.fillStyle = ink.skin; c.beginPath(); c.arc(x, y - bh * 0.88 + bob, bw * 0.26, 0, Math.PI * 2); c.fill();
     c.fillStyle = "#ffffff"; c.fillRect(x - bw * 0.06, y - bh * 0.78 + bob, bw * 0.12, bh * 0.3);
-    if (u > 14) {c.font = `700 ${Math.round(u * 0.2)}px ${FONT}`; c.textAlign = "center"; c.textBaseline = "middle"; outlined(c, "VP", x, y - bh * 1.15 + bob, "#ffffff", DARK);}
+    tag(c, "VP", x, y - bh * 1.15 + bob, u * 0.2, "#ffffff");
   } else if (o.kind === "blocker") { // a low road barrier: two legs and a red and white plank
     const legW = u * 0.05, pt = y - bh, ph = bh * 0.55;
     c.fillStyle = ink.rackedge; c.fillRect(x - bw * 0.4, pt, legW, bh); c.fillRect(x + bw * 0.4 - legW, pt, legW, bh);
     c.save(); c.beginPath(); c.rect(x - bw / 2, pt, bw, ph); c.clip(); c.fillStyle = "#ffffff"; c.fillRect(x - bw / 2, pt, bw, ph);
     c.fillStyle = ink.jam; for (let i = -2; i < 10; i++) {const sx = x - bw / 2 + i * ph * 1.6; c.beginPath(); c.moveTo(sx, pt + ph); c.lineTo(sx + ph * 0.8, pt + ph); c.lineTo(sx + ph * 1.6, pt); c.lineTo(sx + ph * 0.8, pt); c.fill();}
     c.restore();
-    if (u > 16) {c.textAlign = "center"; c.textBaseline = "middle"; const lw = bw * 0.52, lh = ph * 0.9;
-      c.fillStyle = ink.jam; c.fillRect(x - lw / 2, pt + (ph - lh) / 2, lw, lh); fitLabel(c, "BLOCKER", x, pt + ph / 2 + 0.5, lw * 0.9, lh * 0.8, "#ffffff");}
+    // its sign: a red badge with a white rim across the middle of the plank, like a ticket's blocker priority
+    const lw = bw * 0.62, lh = ph * 1.3, ly = pt + ph / 2 - lh / 2;
+    rrect(c, x - lw / 2, ly, lw, lh, lh * 0.28); c.fillStyle = ink.jam; c.fill();
+    c.lineWidth = Math.max(1, u * 0.012); c.strokeStyle = "#ffffff"; c.stroke();
+    tag(c, "BLOCKER", x, ly + lh * 0.54, lh * 0.66, "#ffffff", {maxW: lw * 0.84});
   } else if (o.kind === "gate") { // a boom gate at head height, its sign on top saying which process you're ducking
     const ty = y - bh, th = u * 0.16;
     c.fillStyle = ink.rackedge; c.fillRect(x - bw / 2, ty, u * 0.05, bh); c.fillRect(x + bw / 2 - u * 0.05, ty, u * 0.05, bh);
     c.save(); c.beginPath(); c.rect(x - bw / 2, ty, bw, th); c.clip(); c.fillStyle = ink.tape; c.fillRect(x - bw / 2, ty, bw, th);
     c.fillStyle = "#111111"; for (let i = -2; i < 12; i++) {c.beginPath(); const sx = x - bw / 2 + i * th; c.moveTo(sx, ty + th); c.lineTo(sx + th * 0.5, ty + th); c.lineTo(sx + th, ty); c.lineTo(sx + th * 0.5, ty); c.fill();}
     c.restore();
-    if (u > 14) {const sh = Math.max(8, u * 0.2), sw = bw * 0.94; c.fillStyle = "#1d2430"; c.fillRect(x - sw / 2, ty - sh - 1, sw, sh);
-      c.textAlign = "center"; c.textBaseline = "middle"; fitLabel(c, o.label, x, ty - sh / 2 - 0.5, sw * 0.92, sh * 0.7, ink.tape);}
+    // the sign: a long label goes onto two lines, broken at the space nearest its middle, so it's readable from further off
+    const sw = bw * 1.12, room = sw * 0.88; c.font = `800 100px ${FONT}`;
+    let lines = [o.label];
+    if (c.measureText(o.label).width / 100 * u * 0.15 > room && o.label.includes(" ")) {
+      const sp = [...o.label].map((ch, i) => ch === " " ? i : -1).filter(i => i > 0), mid = o.label.length / 2;
+      const at = sp.reduce((a, b) => Math.abs(b - mid) < Math.abs(a - mid) ? b : a); lines = [o.label.slice(0, at), o.label.slice(at + 1)];}
+    const px = Math.min(u * 0.15, room / (Math.max(...lines.map(l => c.measureText(l).width)) / 100)), lh = px * 1.12, sh = lines.length * lh + u * 0.05;
+    rrect(c, x - sw / 2, ty - sh - u * 0.01, sw, sh, Math.min(sh, sw) * 0.14); c.fillStyle = "#1d2430"; c.fill();
+    lines.forEach((l, i) => tag(c, l, x, ty - sh - u * 0.01 + u * 0.025 + lh * (i + 0.55), px, ink.tape));
   } else if (k.side) { // the floor's bots: a green ring with 🤖 / 🦾, and Mover Bot's server held up when it has one
     const r = bw * 0.5, cy = y - r * 1.05;
     c.fillStyle = "rgba(61,220,132,.25)"; c.beginPath(); c.arc(x, cy, r * 1.12, 0, Math.PI * 2); c.fill();
@@ -419,27 +449,26 @@ function drawObj(c, o, x, y, u, still) {
     if (o.kind === "mover") {const tw = bw * 1.3, th = bw * 0.62, ty = cy - r * 1.15 - th; // a little rack tile: tier stripe and 🖥️
       c.fillStyle = ink.rack; c.fillRect(x - tw / 2, ty, tw, th); c.fillStyle = ink.tape; c.fillRect(x - tw / 2, ty, tw, th * 0.16);
       c.strokeStyle = ink.rackedge; c.lineWidth = 1; c.strokeRect(x - tw / 2, ty, tw, th); emoji(c, "🖥️", x, ty + th * 0.58, th * 0.62);}
-    if (u > 18) {c.textAlign = "center"; c.textBaseline = "top"; c.font = `800 ${Math.round(Math.max(7, u * 0.09))}px ${FONT}`;
-      outlined(c, o.kind === "patch" ? "PATCH BOT" : "MOVER BOT", x, cy + r * 1.15, ink.led, DARK);}
+    tag(c, o.kind === "patch" ? "PATCH BOT" : "MOVER BOT", x, cy + r * 1.15, u * 0.09, ink.led, {base: "top"});
   } else if (o.kind === "esc") { // the floor's escalation: 🚨 in a pulsing red ring, flying at you
     const yy = y - u * k.y - bh / 2, pr = bw * (0.62 + (still ? 0 : 0.08 * Math.sin(st.t * 14)));
     c.fillStyle = "rgba(255,93,77,.3)"; c.beginPath(); c.arc(x, yy, pr, 0, Math.PI * 2); c.fill();
     emoji(c, "🚨", x, yy, bw * 0.95);
-    if (u > 16) {c.textAlign = "center"; c.textBaseline = "top"; c.font = `800 ${Math.round(Math.max(7, u * 0.1))}px ${FONT}`; outlined(c, "ESCALATION", x, yy + pr + 1, ink.jam, DARK);}
+    tag(c, "ESCALATION", x, yy + pr + 1, u * 0.1, ink.jam, {base: "top"});
   } else if (o.kind === "replyall") { // a drift of envelopes, sliding sideways (still under reduced motion)
     const n = 5, slide = still ? 0 : (st.t * 1.6 + o.lane * 0.37) % 1;
     c.save(); c.beginPath(); c.rect(x - bw / 2, y - bh * 1.3, bw, bh * 1.3); c.clip();
     for (let row = 0; row < 3; row++) for (let i = -1; i <= n; i++) {const ex = x - bw / 2 + ((i + (row % 2 ? -slide : slide) + row * 0.5) * bw / n) + bw / n / 2;
       emoji(c, "📧", ex, y - bh * (0.17 + row * 0.31), Math.max(4, bw / n * 1.05));}
     c.restore();
-    if (o.lane === 0 && u > 16) {c.textAlign = "center"; c.textBaseline = "bottom"; c.font = `800 ${Math.round(Math.max(8, u * 0.13))}px ${FONT}`; outlined(c, "REPLY ALL", x, y - bh * 1.35, ink.acc, DARK);}
+    if (o.lane === 0) tag(c, "REPLY ALL", x, y - bh * 1.35, u * 0.13, ink.acc, {base: "bottom"});
   } else { // pickups and swag float and turn (still under reduced motion)
     const lift = o.kind === "swag" ? 0.05 : 0.35 + (o.y || 0);
     const yy = y - u * lift - (still || o.kind === "swag" ? 0 : Math.sin(st.t * 5 + o.z) * u * 0.05), r = bw / 2;
     if (o.kind === "donut") donut(c, x, yy, r, still ? 1 : Math.abs(Math.cos(st.t * 3 + o.z)), 1, still);
     else if (o.kind === "coffee") emoji(c, "☕", x, yy, r * 2);
     else {emoji(c, o.icon, x, yy - r * 0.6, r * 1.9);
-      if (u > 22) {c.textAlign = "center"; c.textBaseline = "middle"; c.font = `800 ${Math.round(u * 0.09)}px ${FONT}`; outlined(c, "SWAG", x, yy - r * 1.9, ink.vendor, DARK);}}
+      tag(c, "SWAG", x, yy - r * 1.9, u * 0.09, ink.vendor);}
   }
 }
 // the donut's mouthful: a donut beside you eaten away clockwise as the second runs out (the floor's donut clock)
@@ -488,7 +517,7 @@ let raf = 0, last = 0, acc = 0;
 function frame(now) {
   raf = 0; if (el.hidden) return;
   const dt = Math.min(0.1, (now - (last || now)) / 1000); last = now; acc += dt;
-  while (acc >= STEP) {step(STEP, !driving()); acc -= STEP;}
+  while (acc >= STEP) {step(STEP, !driving() || afk); acc -= STEP;}
   draw(false);
   raf = requestAnimationFrame(frame);
 }
@@ -505,7 +534,7 @@ el.addEventListener("keydown", e => {
   if (e.key === "Escape") {e.preventDefault(); close(); return;}
   if (e.target.closest("button") && (e.code === "Space" || e.key === "Enter")) return;
   const a = KEYS[e.code]; if (!a) return;
-  e.preventDefault(); if (!G.RM && !e.repeat) act[a]();
+  e.preventDefault(); if (!G.RM && !e.repeat) input(a);
 });
 el.addEventListener("pointerdown", e => {if (!e.target.closest("button")) el.focus({preventScroll: true});});
 // touch: swipe to change lanes, jump or roll; a tap jumps
@@ -514,8 +543,8 @@ cv.addEventListener("pointerdown", e => {sw = {x: e.clientX, y: e.clientY, id: e
 cv.addEventListener("pointerup", e => {
   if (!sw || sw.id !== e.pointerId || G.RM) {sw = null; return;}
   const dx = e.clientX - sw.x, dy = e.clientY - sw.y; sw = null;
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) act.jump();
-  else if (Math.abs(dx) > Math.abs(dy)) act[dx < 0 ? "left" : "right"](); else act[dy < 0 ? "jump" : "roll"]();
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) input("jump");
+  else if (Math.abs(dx) > Math.abs(dy)) input(dx < 0 ? "left" : "right"); else input(dy < 0 ? "jump" : "roll");
 });
 cv.addEventListener("pointercancel", () => {sw = null;});
 
@@ -541,6 +570,6 @@ function close() {el.hidden = true; stop();}
 reset();
 
 return {open, close, isOpen: () => !el.hidden, running: () => !!raf, driving, step, reset, act, state: () => st, KINDS, GATES, CRASH_T, side, MOVER_V, WALL, PATCH_P,
-  GAP0, BUMP, DONUT_T, paint: () => {readInk(); draw(!!G.RM);}};
+  GAP0, BUMP, DONUT_T, input, noteEnd, afk: () => afk, AFK_RUNS, TAG_MIN, paint: () => {readInk(); draw(!!G.RM);}};
 };
 })();
