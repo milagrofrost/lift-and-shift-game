@@ -542,6 +542,12 @@ kbd{font-family:var(--f-mono);font-size:11.5px;background:var(--panel-2);border:
   /* level with the HUD chips beside it: same top and height */
   #devbtn{top:calc(max(2px,env(safe-area-inset-top,0px)) + 8px);height:24.8px;font-size:12px;border-radius:7px}
 }
+/* small phones in landscape (iPhone SE, 568px): with the button's room taken, the four HUD chips only fit a little tighter */
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px) and (max-width:640px){
+  .hud{gap:3px}
+  .chip{padding:1px 5px}
+  .chip .bar{width:36px}
+}
 /* overlay screens */
 .overlay.ovmin{display:none}
 /* a press on the report card brings it in front of the floating windows (terminal, war room); a press beside it puts them back on top (ovFront) */
