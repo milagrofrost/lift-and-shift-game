@@ -28,6 +28,7 @@
 <script src="./assets/grifana.js"></script>
 <script src="./assets/racksurfers.js"></script>
 <script src="./assets/certificate.js"></script>
+<script src="./assets/screensaver.js"></script>
 <style>
 /* ==== Styles ==== */
 /* Layout: one ops-console column. HUD strip on top, the game floor below, controls under it.
@@ -63,6 +64,10 @@
 @keyframes glare{0%{opacity:.92}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#glare.on{animation:none}}
 [hidden]{display:none!important}
+/* the Flying Swag screensaver (assets/screensaver.js): a canvas behind the page; the game's column keeps its own background */
+#saver{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+html.saver body{background:transparent}
+html.saver .wrap{background:var(--bg);box-shadow:0 0 36px 28px var(--bg)}
 html,body{background:var(--bg);color:var(--ink)}
 body{font-family:var(--f-body)}
 .wrap{max-width:1000px;margin:0 auto;padding-block:14px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:10px}
@@ -575,7 +580,7 @@ body.ovfront #rotate{z-index:45}
 .apmin{align-self:flex-end;margin-bottom:-8px}
 .overlay{position:fixed;inset:0;background:rgba(5,11,16,.8);display:flex;align-items:center;justify-content:center;z-index:20;padding-block:max(var(--ovgap),env(safe-area-inset-top,0px)) max(var(--ovgap),env(safe-area-inset-bottom,0px));--ovgap:clamp(14px,6vh,64px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 /* border-box, so a long card's padding stays inside the overlay's breathing room (6% of the window's height above and below) */
-.card{box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;max-width:730px;width:100%;max-height:100%;overflow:auto;padding:24px;display:flex;flex-direction:column;gap:14px}
+.card{position:relative;box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;max-width:730px;width:100%;max-height:100%;overflow:auto;padding:24px;display:flex;flex-direction:column;gap:14px}
 .card h1,.card h2{font-family:var(--f-display);font-weight:700;margin:0;letter-spacing:.04em;text-wrap:balance}
 .card h1{font-size:40px;text-transform:uppercase;letter-spacing:.08em;line-height:1}
 .card h1 span{color:var(--amber)}
@@ -664,6 +669,8 @@ blockquote cite{display:block;font-style:normal;color:var(--muted);font-size:12p
 .sharestatus{font-size:12.5px;color:var(--muted);margin:0;min-height:1.4em}
 @media (max-width:560px){.share{grid-template-columns:1fr}.share canvas{max-width:220px}}
 @media (max-width:560px){.card h1{font-size:30px}.card{padding:18px}}
+/* the pause menu's light/dark switch sits in the card's top right corner */
+.card .btn.corner{position:absolute;top:14px;right:14px;margin:0}
 /* change freeze: the words drop in with icicles hanging off them, hold, then fall away. About a second. */
 #freeze-banner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;visibility:hidden}
 #freeze-banner b{position:relative;font-family:var(--f-display);font-weight:700;font-size:clamp(34px,7.5vw,76px);letter-spacing:.12em;line-height:1;padding-left:.12em;opacity:0;
@@ -738,7 +745,7 @@ blockquote cite{display:block;font-style:normal;color:var(--muted);font-size:12p
 <div class="tip" id="tip" role="tooltip" hidden></div>
 <div id="nag" role="dialog" aria-modal="false" aria-labelledby="nag-t" aria-live="polite" hidden></div>
 <button id="devbtn" type="button" aria-label="Terminal" title="Terminal"><b>&gt;</b>_</button>
-<div id="devterm" hidden role="dialog" aria-label="Terminal"><div class="devbar winbar"><span>tty0 · drag me</span><i></i><button type="button" data-close aria-label="Close the terminal" title="Close (Esc)">×</button></div><div class="devbox"><pre id="devlog"></pre><div class="devline"><span>$</span><input id="devinput" aria-label="Command" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div><div class="bklist" id="bklist"></div><div class="devmenu" id="devmenu"></div></div></div>
+<div id="devterm" hidden role="dialog" aria-label="Terminal"><div class="devbar winbar"><span>tty0 · drag me</span><i></i><button type="button" data-close aria-label="Close the terminal" title="Close (Esc)">×</button></div><div class="devbox"><pre id="devlog">Type ? to list all available commands.&#10;</pre><div class="devline"><span>$</span><input id="devinput" aria-label="Command" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div><div class="bklist" id="bklist"></div><div class="devmenu" id="devmenu"></div></div></div>
 
 <script>
 (()=>{
@@ -5600,7 +5607,7 @@ function howToPlay(){
     <div><span class="ic">💧</span><span><b>Cloud leak.</b> Hold E to seal it by hand (it costs energy; security upgrades make leaks rarer). Ignore it and it becomes a breach that spreads to the next app every 10 seconds. Unpatched cloud apps drift: the longer since one was last patched (sealed or contained), the more often it leaks, up to twice as often. Cloud Auto-Patching stops the drift.</span></div>
     <div><span class="ic">📧</span><span><b>Email inbox.</b> At the top of the hallway, with a 5-slot bar. ⚖️ legal, 💰 finance and 👔 exec emails fill it; 📣 vendor spam doesn't and disappears by itself. The bar shows every important email waiting: once it is full, new ones bounce. When the bar is full, fines trickle in and a VP comes hunting you, again and again, until you answer some. While you're at the inbox answering, the VP won't interrupt, and once you're under the limit they head back out the way they came. Answering a finance email, yours or your manager's, also pushes back the closest license renewal.</span></div>
     <div><span class="ic">🎫</span><span><b>Ticket queue.</b> At the bottom of the hallway, with a 5-slot bar. Hold E there to close tickets. The bar shows every ticket waiting: once it is full, new ones are turned away, so there is never a hidden backlog. When the bar fills, it flashes red and tickets escalate 🚨 one at a time until you work it down. Each one sets a server on fire and costs half a story point. They're at least 12 seconds apart, half as fast while a server is burning, and 75% slower during an outage or breach. Focus time and change freezes pause them.</span></div>
-    <div><span class="ic">🔍</span><span><b>Zoom mode.</b> Press Z, or use the pause menu's 🔍 Zoom button (saved for next time), to play up close (on a touch screen it starts zoomed in): the camera follows you, and anything going wrong off screen gets a flashing arrow on the edge pointing at it, yellow for trouble coming, orange for trouble, red for doom. The inbox and ticket queue come off their desks and stay pinned top and bottom centre; walk to the desk to work them as usual. Not in the tutorial or Day 2.</span></div>
+    <div><span class="ic">🔍</span><span><b>Zoom mode.</b> Press Z (on a touch screen, the pause menu's 🔍 Zoom button; saved for next time) to play up close (on a touch screen it starts zoomed in): the camera follows you, and anything going wrong off screen gets a flashing arrow on the edge pointing at it, yellow for trouble coming, orange for trouble, red for doom. The inbox and ticket queue come off their desks and stay pinned top and bottom centre; walk to the desk to work them as usual. Not in the tutorial or Day 2.</span></div>
     <div><span class="ic">❄</span><span><b>Change freeze.</b> Users, new tickets and email, escalations, fire growth and breach spread all stop. Downtime and breach damage still count, so a freeze buys time, it doesn't fix anything. Every incident gets a short 4-second freeze (once a minute), CHANGE FREEZE flashes across the floor, and the message says what caused it. A manager makes it 10/14/18 seconds and lets it return sooner (60/50/40s). The Emergency Freeze Window upgrade gives you one 12-second freeze on F or the Freeze button.</span></div>
     <div><span class="ic">⏪</span><span><b>Restore from backup.</b> Open the terminal (the &gt;_ at the top left, or the &#96; key) and type <code>journalctl</code> for this client's event log. Rows marked 💾 are restore points, roughly every 30 seconds. Pick one, or type <code>restore 05:40</code>, to go back to that moment. Easy gets 3 for the whole career, Normal 2, Hard 1, and Hardcore none. They also work from the screen where you get fired. Restore points only cover the current client, and the future can go differently the second time.</span></div>
     <div><span class="ic">📎</span><span><b>Tutorials.</b> The Tutorials button on the main menu opens a quick illustrated tour. Every page of it offers the Hands on Tutorial: one tiny practice client where a senior paperclip points at what to do next, step by step, then walks you through the end-of-client report and your first improvement sprint. Compliance clocks are paused and cutovers always succeed there, but the day clock runs and a fire left alone still burns through. Nothing in it counts toward your career.</span></div>
@@ -6867,13 +6874,14 @@ const CLI={
   pwd:cli("Show where you are"),
   racksurfers:cli("Play the attention-retention clip (CAB approved)"),
   restore:cli("Go back to a restore point",{"<mm:ss>":cli("A 💾 time from journalctl")}),
+  screensaver:cli("Flying swag behind the game (on, off, or toggle)",{on:cli("Start it"),off:cli("Stop it")}),
   rm:cli("Delete files",{"-rf":cli("Without asking",{"/":cli("All of it")})}),
   spog:cli("Same as warroom: a single pane of glass (seven panes)"),
   sudo:cli("Run as administrator",{"<anything>":cli("Go on, then")}),
   surf:cli("Same as racksurfers, for short"),
   terraform:cli("Infrastructure as code",{plan:cli("Preview the changes")}),
   uptime:cli("Show uptime"),
-  warroom:cli("Open every window at once (all hands on the bridge)"),
+  warroom:cli("Open every window at once, screensaver included (all hands on the bridge)"),
   whoami:cli("Show who you are"),
   wiresnark:cli("Capture the floor's packets (with opinions)"),
   tcpdump:cli("Same as wiresnark, for purists"),
@@ -6949,6 +6957,7 @@ function warLayout(vw,vh,gl,gr,gaW,gaH,ids){
 function warroom(){
   devShow();
   if(GA)GA.open();if(GA&&GA.vis)GA.vis.open();if(SP)SP.open();if(WS)WS.open();if(GF)GF.open();if(RS)RS.open();
+  if(SV)SV.set(true); // and the flying swag behind it all: a war room is never off
   const els=WAR_WINS.map(w=>[w[0],$(w[0])]).filter(([,e])=>e&&!e.hidden&&document.fullscreenElement!==e);
   const ids=els.map(([id])=>id),stage=document.querySelector(".stage").getBoundingClientRect(),ga=$("gitamp");
   const L=warLayout(innerWidth,innerHeight,stage.left,stage.right,ga?ga.offsetWidth:0,ga?ga.offsetHeight:0,ids);
@@ -6970,6 +6979,7 @@ function cliRun(cmd,raw=cmd){
   const[h,...a]=cmd.split(" "),rest=a.join(" ");let out=null;
   const rawRest=raw.trim().replace(/^\S+\s*/,"");
   if(h==="warroom"||h==="spog"){const n=warroom();out=h==="spog"?`Single pane of glass, as promised. (Panes: ${n}.)`:`Joining the bridge… ${n} people are presenting. Nobody is driving.`;}
+  else if(h==="screensaver"&&SV){const v=rest==="on"?true:rest==="off"?false:!SV.isOn();SV.set(v);out=v?"Screensaver on. Flying swag behind the game, protecting your monitor from burn-in since 1989. Look beside the floor.":"Screensaver off. Your monitor is on its own now.";}
   else if(h==="gitamp"&&GA){GA.open();out="Opening Gitamp… It really whips the vendor's SaaS.";}
   else if((h==="grafana"||h==="htop")&&GF){GF.open();out=h==="htop"?"htop: 1 task, 1 thread, load average: yes. Opening Grifana instead, because graphs look better in the post-mortem.":"Opening Grifana · Floor overview. Observability for people who will look at it exactly once, during the post-mortem.";}
   else if((h==="racksurfers"||h==="surf"||h==="brainrot")&&RS){RS.open();out=h==="brainrot"?"Opening the attention-retention clip. Nobody leaves the bridge call now.":"Opening Rack Surfers. Approved by the CAB for use during bridge calls. Click it to drive.";}
@@ -7090,7 +7100,8 @@ $("devterm").addEventListener("click",e=>{
 // cycles ERROR → WARN → INFO → DEBUG; the tutorial still shows at least INFO
 const LOG_TIPS=["Only incidents get text on the floor","Short hints and problems only","Every hint, result and odds","Everything. Labels on everything. Sorry."];
 function silentBtn(){return HAS_SESSION?`<button class="btn ghost" data-act="silentplay" aria-pressed="${AU.loud}" title="${AU.loud?"Sound plays even with your phone on silent, and pauses music from other apps":"Your phone's silent switch mutes the game, and other apps' music keeps playing"} (click to change)">Silent mode: ${AU.loud?"play sound":"muted"}</button>`:"";}
-function zoomBtn(){return `<button class="btn ghost" data-act="zoom" aria-pressed="${ZOOM}" title="Zoom mode (Z): the camera follows you up close, arrows on the edges point at trouble off screen, and the inbox and ticket queue are pinned top and bottom">🔍 Zoom: ${ZOOM?"on":"off"}</button>`;}
+// only on a touch screen, which has no Z key; with a keyboard, Z is the way
+function zoomBtn(){return !TOUCH.matches?"":`<button class="btn ghost" data-act="zoom" aria-pressed="${ZOOM}" title="Zoom mode (Z): the camera follows you up close, arrows on the edges point at trouble off screen, and the inbox and ticket queue are pinned top and bottom">🔍 Zoom: ${ZOOM?"on":"off"}</button>`;}
 // once, at the first career start on a touch screen that's zoomed in by default: where the rest of the floor went
 function zoomTip(){
   if(!TOUCH.matches||!ZOOM)return;
@@ -7098,7 +7109,7 @@ function zoomTip(){
   toast("🔍 You're zoomed in. Arrows on the edges point at trouble off screen. Pause → 🔍 Zoom to see the whole floor.");
 }
 function toggleZoom(){setZoom(!ZOOM);sfx("click");toast(ZOOM?K("🔍 Zoomed in. Arrows on the edges point at trouble off screen; the inbox and ticket queue stay pinned top and bottom. Z to zoom out."):K("🔍 Zoomed out. Z to zoom back in."));}
-function themeBtn(){const l=THEME==="light";return `<button class="btn ghost" data-act="theme" aria-label="${l?"Switch to dark mode":"Switch to light mode"}" title="${l?"Light mode. Click for dark mode":"Dark mode. Click for light mode"}">${l?"☀️":"🌙"}</button>`;}
+function themeBtn(){const l=THEME==="light";return `<button class="btn ghost corner" data-act="theme" aria-label="${l?"Switch to dark mode":"Switch to light mode"}" title="${l?"Light mode. Click for dark mode":"Dark mode. Click for light mode"}">${l?"☀️":"🌙"}</button>`;}
 function logLevelBtn(){return `<button class="btn ghost" data-act="loglevel" title="${LOG_TIPS[LOGLV]} (click to change)">Logging level: ${LOG_LEVELS[LOGLV]}</button>`;}
 /* Lift & Shift Premium Plus Pro X: a joke upsell, after the shareware nags that never go away. One pause in five shows
    the offer (premiumAd); clicking it opens a nag (#nag) over the pause card asking you to subscribe, for no benefit at
@@ -7203,12 +7214,12 @@ function togglePause(){
 function pauseScreen(){
   const fb=`<button class="btn ghost" data-act="feedback">📝 Feedback</button>`;
   if(S.d2){mode="paused";show(`<h2>Paused</h2><p>${D2.pauseText()}</p>
-    <div class="row"><button class="btn" data-act="resume">Resume</button>${themeBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="d2retry">Restart this handover</button><button class="btn ghost" data-act="menu">Leave Day 2</button>${fb}</div>${premiumAd()}`);}
+    <div class="row"><button class="btn" data-act="resume">Resume</button>${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="d2retry">Restart this handover</button><button class="btn ghost" data-act="menu">Leave Day 2</button>${fb}</div>${premiumAd()}${themeBtn()}`);}
   else if(S.tut){mode="paused";show(`<h2>Paused</h2><p>The paperclip will wait. It's very patient. It's a paperclip.</p>
-    <div class="row"><button class="btn" data-act="resume">Resume</button>${themeBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="menu">Leave tutorial</button>${fb}</div>${premiumAd()}`);}
+    <div class="row"><button class="btn" data-act="resume">Resume</button>${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="menu">Leave tutorial</button>${fb}</div>${premiumAd()}${themeBtn()}`);}
   else{mode="paused";show(`<h2>Paused</h2><p>The fires are paused too. This is the only time that happens.</p>
-    <div class="row"><button class="btn" data-act="resume">Resume</button>${themeBtn()}${zoomBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="restart">Restart run</button><button class="btn ghost" data-act="quit">Give up</button>${fb}</div>
-    <p style="font-size:12.5px;color:var(--muted)">Restart throws this run away and starts a new one. Giving up means handing in your notice.</p>${premiumAd()}${toolkitHtml()}`);}
+    <div class="row"><button class="btn" data-act="resume">Resume</button>${zoomBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="restart">Restart run</button><button class="btn ghost" data-act="quit">Give up</button>${fb}</div>
+    <p style="font-size:12.5px;color:var(--muted)">Restart throws this run away and starts a new one. Giving up means handing in your notice.</p>${premiumAd()}${toolkitHtml()}${themeBtn()}`);}
 }
 // typing or pasting an emoji takes effect right away; anything else waits for the change event, which puts the old one back
 function markAvatar(){const box=$("avatar");if(box)box.value=AVATAR;ov.querySelectorAll(".avpick").forEach(b=>{const on=b.dataset.avatar===AVATAR;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);});}
@@ -7312,6 +7323,9 @@ const GF=typeof window.LasGrifana==="function"?window.LasGrifana({resizable:make
    opened with `racksurfers`, `surf` or `brainrot` (and by warroom). It never reads or touches S and has its own seeded generator. */
 const RS=typeof window.LasRackSurfers==="function"?window.LasRackSurfers({resizable:makeResizable,tone,sndRand,RM,get soundOn(){return AU.on},get avatar(){return AVATAR}}):null;
 /* The tutorial certificate (assets/certificate.js): draws it and makes the PDF. Null if it didn't load, which hides it. */
+/* The Flying Swag screensaver (assets/screensaver.js): a background behind the page, turned on with `screensaver` in the
+   terminal. It never reads or touches S (only whether a red alert is on, to send the swag to hell) and has its own generator. */
+const SV=typeof window.LasScreensaver==="function"?window.LasScreensaver({RM,get alert(){return !!(S&&S.alert&&mode==="play")}}):null;
 const CERT=typeof window.LasCert==="function"?window.LasCert():null;
 const SP=typeof window.LasStatus==="function"?window.LasStatus({resizable:makeResizable,get S(){return S},get mode(){return mode},CO,client,lvl}):null;
 newRun();titleScreen();requestAnimationFrame(frame);
