@@ -172,7 +172,7 @@ function paint() {
 
 /* ==== Motion ==== */
 function step(dt) {
-  const hot = G.alert && G.alert(), vm = hot ? ALERT_V : 1, fm = hot ? ALERT_FLAP : 1;
+  const hot = !!G.alert, vm = hot ? ALERT_V : 1, fm = hot ? ALERT_FLAP : 1;
   for (let i = 0; i < flock.length; i++) {
     const f = flock[i];
     f.x -= f.v * vm * dt; f.y += f.v * f.slope * vm * dt; f.flap += FLAP * f.beat * fm * dt;

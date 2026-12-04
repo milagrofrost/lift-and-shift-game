@@ -16,7 +16,7 @@
    v20: adds Rack Surfers (assets/racksurfers.js), the war room's runner clip.
    v22: the install icons (icon-192, icon-512, icon-maskable-512, apple-touch-icon) redrawn from the new logo.
    v23: adds the Flying Swag screensaver (assets/screensaver.js). */
-const CACHE = 'lift-shift-shell-v23';
+const CACHE = 'lift-shift-shell-v24';
 const GAME = '/lift-and-shift.html';
 const ASSETS = [GAME, '/pwa.js', '/manifest.webmanifest', '/assets/day2.js', '/assets/gitamp.js', '/assets/statuspage.js', '/assets/wiresnark.js', '/assets/grifana.js', '/assets/certificate.js', '/assets/racksurfers.js', '/assets/screensaver.js',
   '/assets/lift-and-shift-logo.png', '/assets/lift-and-shift-logo-animated.svg', '/assets/lift-and-shift-logo.svg', '/assets/icon-192.png',
