@@ -33,7 +33,7 @@ const NAMES = ("setZoom,zoomWanted,zoomed,camStep,scr,doomList,CAM,ZOOM_K,draw,d
   "K,keyHint,TOUCH,fixWord,grabWord,setSilentPlay,silentBtn,HAS_SESSION,AU,toastsCover,FIX_WORDS,rollbackTarget,tickEscalation,cancelDeadCopies,useFreeze,startFreeze,freezeActive,liveCopy,slotUnder,rackUnder,RACKS,SLOTS,DESK," +
   "SELFTEST,loadIn,LOADIN,moverBot,mkBot,tickChatbots,spawnChatbots,tickTemp,devRun,devSet,DEV,keys,uptimeRegen,uptimeCap,tickManager,musicHeat,tickHazards,stick,stickVector,wantMood,SONG_SETS,MOODS,SONGS,DONUT_SET,NIGHT_SET,setMood,advanceBar,songPos,songStep,moodGain,MOOD_GAIN,curChord,agentOdds,agentFixOdds,agentPick,tickAgent,AGENT_LV,AGENT_FOUNDATIONS,BK,restoresForRun,setDifficulty,RESTORE_TIME,BACKUP_EVERY,backupTick,bkPoints,logEv,beginRestore,tickRestore,devShow,devClose,showEnd,resign,shareFacts,sharePostText,shareLink,shareAct,SHARE,SHARE_NETS,SHARE_URL,shareCode,TITLES,verdict,carnageRows,notMyProblem,tickUsers,tickShouts,RANKS,HUMAN_LINES,financeExtension,finishEngagement,doFix,spawnManager,canBuy,discoverTime,ticketLimit,rollCredits,creditsDone,CREDITS,ALERT_SLOW,slowDepth,doorOpen,doorCross,spawnTemp,SFX,AU,EMAIL,outsourced,skilledShare,OUTSOURCE_FROM,START_GRACE,toolkitHtml,show,ROUTINE,cleanAvatar,setAvatar,titleScreen,LEARN,learnMore,aboutAuthor,AUTHOR_LINKS,hideTip,creditsOld,clipTwin,clipEv,clipReset,tickClip,CLIP_LINES,CLIP_SHOP,clipMood,CLIP_SVG,TUT,tutorial,TUTOR,tutTick,tutAck,tutGrabOK,tutDone,CERT,certDraw,certPdf,buy,review,INBOX,handsOn,hud,fl,buildPrompt,logLv,LOG_LEVELS,logLevelBtn,togglePause,draw,drawDebug,audio,mDrum,MUS,DBG_LOG,CHEATER,devLog,devClose,PANEL,pipeJob,jammed,tickPipeline,sendToPipeline,fixTarget,unjam,jamUnder,laneY,pipeX,PIPE_FIX,PIPE_BREAK_LO,PIPE_BREAK_HI,patchBot,tickJamAlarm,JAM_BUZZ_FIRST,JAM_BUZZ_EVERY," +
   "spawnVendor,tickVendor,tickSwag,tossSwag,venDealCost,venFirst,venNext,venOn,isVendor,VENDORS,VEN_HOLD,VEN_DEMO,VEN_LIFE,SWAG_E,SWAG_STUN,READERS,licCost," +
-  "D2,GA,SP,WS,GF,RS,warroom,warLayout,WAR_WINS,TIPJAR,TJ,tjShow,tjTick,tjHide,hateJar,hjRead,hjIssue,HATE_ITEMS,HATE_FEE,HATE_REPO,FB,feedback,fbRead,fbIssue,fbFacts,fbBack,fbSend,FB_QS,FB_RATE,pauseScreen,NAG,nagShow,nagEvery,premiumAd,setSponsor,NAG_KEY,shakeOff,shakeRate,SHAKE_STICK,SHAKE_PX,stickJerk,SHAKE_MAX,SHAKE_WIN,SHAKE_SLOW,SHAKE_FAST,SHAKE_BONUS,SHAKE_LINES,SHAKE_BYE,vpLeave,hunting,spawnHunter,infected,CLONE_MAX,FORK_COST,spawnAgent,ciOffered,ciLeft,ciLockable,CI_NEW,salary,salaryText,tickSpecials,client,lvl,revealApp,unplugMiner,isMiner,MINER_TIME,MINER_ODDS,downCount,grabTarget,tickMinerCha,AP,afterOn,startAfterparty,tickAfterparty,drawAfterparty,apSummary,ticketLimit,spawnAgent,escTarget,CLOUD_ESC,tickAgent,CLOUD_FIRE,onPremApps,tickCloud,downCount,engagementReady,rollbackTarget,doFix,tickEscalation,discoOn,songSet,review,show,finishEngagement,XMAS,XMAS_CLIENT,XMAS_SET,isDecember,xmasPick,xmasOn,genClient,drawXmas").split(",");
+  "D2,GA,SP,WS,GF,RS,SV,warroom,warLayout,WAR_WINS,TIPJAR,TJ,tjShow,tjTick,tjHide,hateJar,hjRead,hjIssue,HATE_ITEMS,HATE_FEE,HATE_REPO,FB,feedback,fbRead,fbIssue,fbFacts,fbBack,fbSend,FB_QS,FB_RATE,pauseScreen,NAG,nagShow,nagEvery,premiumAd,setSponsor,NAG_KEY,shakeOff,shakeRate,SHAKE_STICK,SHAKE_PX,stickJerk,SHAKE_MAX,SHAKE_WIN,SHAKE_SLOW,SHAKE_FAST,SHAKE_BONUS,SHAKE_LINES,SHAKE_BYE,vpLeave,hunting,spawnHunter,infected,CLONE_MAX,FORK_COST,spawnAgent,ciOffered,ciLeft,ciLockable,CI_NEW,salary,salaryText,tickSpecials,client,lvl,revealApp,unplugMiner,isMiner,MINER_TIME,MINER_ODDS,downCount,grabTarget,tickMinerCha,AP,afterOn,startAfterparty,tickAfterparty,drawAfterparty,apSummary,ticketLimit,spawnAgent,escTarget,CLOUD_ESC,tickAgent,CLOUD_FIRE,onPremApps,tickCloud,downCount,engagementReady,rollbackTarget,doFix,tickEscalation,discoOn,songSet,review,show,finishEngagement,XMAS,XMAS_CLIENT,XMAS_SET,isDecember,xmasPick,xmasOn,genClient,drawXmas").split(",");
 const EXPOSE = 'window.__G={get S(){return S},get mode(){return mode},get LOGLV(){return LOGLV},setLogLv:v=>{LOGLV=v},setMode:m=>{mode=m},' +
   NAMES.map(n => `${n}:(typeof ${n}!=="undefined"?${n}:undefined)`).join(",") + '};newRun();titleScreen();';
 
@@ -2381,6 +2381,28 @@ test("Grifana: grafana opens it, it graphs the floor (and the coffee) in game ti
     G.devRun("htop"); check(!el.hidden, "htop didn't open Grifana");
   } finally { W.Math.random = random; GF.close(); G.setMode("play"); }
 });
+test("Screensaver: screensaver on/off in the terminal toggles it (and the pause menu has no button for it), it's saved, the fliers head down and left, and it never touches S or Math.random", () => {
+  const SV = G.SV; check(SV, "assets/screensaver.js didn't load, so SV is null");
+  const S = fresh(), html = W.document.documentElement; let saved = null; try { saved = W.localStorage.getItem("liftshift-saver"); } catch (e) {}
+  const random = W.Math.random; let calls = 0; W.Math.random = () => { calls++; return random(); };
+  const look = () => JSON.stringify([S.err, S.security, S.energy, S.budget, S.points, S.time, S.tk.length, S.em.length, S.racks.map(a => a && [a.fire, a.down, a.hidden, a.timer]), S.cloud]), snap = look();
+  try {
+    G.devRun("screensaver on"); check(SV.isOn() && html.classList.contains("saver") && W.document.getElementById("saver"), "screensaver on didn't turn it on");
+    check(W.localStorage.getItem("liftshift-saver") === "1", "turning it on wasn't saved");
+    check(SV.state().n >= 8, `too few fliers: ${SV.state().n}`);
+    const kinds = new Set(); for (let k = 0; k < 60 * 120; k++) { SV.step(1 / 60); SV.state().flock.forEach(f => kinds.add(f.kind)); }
+    check(["swag", "fire", "skull", "server", "vp"].every(k => kinds.has(k)), `the flock never had all of swag, fire, skull, server and VP: ${[...kinds]}`);
+    const a = SV.state().flock[0]; SV.step(0.2); const b = SV.state().flock[0];
+    check(b.x < a.x && b.y > a.y, "a flier isn't heading down and left");
+    SV.paint();
+    G.pauseScreen(); check(!W.document.querySelector("#overlay [data-act=saver]"), "the screensaver is terminal-only, but the pause menu has a button for it");
+    G.devRun("screensaver"); check(!SV.isOn() && !html.classList.contains("saver") && W.localStorage.getItem("liftshift-saver") === "0", "screensaver with nothing after it didn't toggle it off");
+    G.devRun("screensaver"); check(SV.isOn(), "screensaver with nothing after it didn't toggle it back on");
+    G.devRun("screensaver off"); check(!SV.isOn(), "screensaver off didn't turn it off");
+    check(calls === 0, `the screensaver used Math.random ${calls} times`);
+    check(look() === snap, "the screensaver changed the run");
+  } finally { W.Math.random = random; SV.set(saved === "1"); try { if (saved === null) W.localStorage.removeItem("liftshift-saver"); else W.localStorage.setItem("liftshift-saver", saved); } catch (e) {} }
+});
 test("Rack Surfers: racksurfers opens it; it plays itself, lays the same aisle from the same seed, stumbles, crashes and dodges by the rules (donuts, swag and the vendor chase included), closes on Esc, and only reads", () => {
   const LN = G.RS; check(LN, "assets/racksurfers.js didn't load, so RS is null");
   const S = fresh(), el = W.document.getElementById("racksurfers");
@@ -2470,12 +2492,16 @@ test("warroom: lays the windows out around the game when there's room, else casc
   check(!G.warLayout(1920, 520, 460, 1460, 300, 390, ids).ring, "520 tall has no room for three windows in a column");
   const S = fresh(), random = W.Math.random; let calls = 0; W.Math.random = () => { calls++; return random(); };
   const look = () => JSON.stringify([S.err, S.security, S.energy, S.budget, S.time, S.tk.length, S.em.length]), snap = look();
+  let saver = null; try { saver = W.localStorage.getItem("liftshift-saver"); } catch (e) {}
   try {
+    if (G.SV) G.SV.set(false);
     G.devRun("warroom");
     for (const id of ids) check(!W.document.getElementById(id).hidden, `warroom didn't open ${id}`);
+    check(!G.SV || G.SV.isOn(), "warroom didn't turn the screensaver on");
     check(look() === snap && G.S === S && G.mode === "play", "warroom changed the run");
     check(calls === 0, `warroom used Math.random ${calls} times`);
-  } finally { W.Math.random = random; G.GF.close(); G.WS.close(); G.SP.close(); G.GA.close(); if (G.RS) G.RS.close(); G.devClose(); }
+  } finally { W.Math.random = random; G.GF.close(); G.WS.close(); G.SP.close(); G.GA.close(); if (G.RS) G.RS.close(); G.devClose();
+    if (G.SV) G.SV.set(saver === "1"); try { if (saver === null) W.localStorage.removeItem("liftshift-saver"); } catch (e) {} }
 });
 test("status page: curl status opens it; it stays green until an incident has run its lag, never names hidden servers, and only reads", () => {
   const SP = G.SP; check(SP, "assets/statuspage.js didn't load, so SP is null");
