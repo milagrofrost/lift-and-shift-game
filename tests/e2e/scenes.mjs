@@ -5,7 +5,7 @@
 export const PRELUDE = `
   const seedS = n => __seed(n);
   const fresh = (o = {}) => {
-    seedS(o.s || 1); G.setLogLv(1);
+    seedS(o.s || 1); G.setLogLv(1); G.setZoom(false); G.CAM.z = 1; // touch screens start zoomed in; the scenes show the whole floor unless they ask
     G.newRun(); G.startSprint(o.sprint || 1); G.play();
     const S = G.S;
     S.users = []; S.cbots = []; S.atk = []; S.tk = []; S.em = []; S.st = []; S.sp = []; S.temp = null;
@@ -53,9 +53,14 @@ export const SCENES = [
     S.pipe = [{a, t: 0, dur: 6, lane: 0, brk: 0.4}]; G.tickPipeline(5); document.getElementById('toasts').innerHTML = '';
     stand(S, {x: 480, y: 240}); tick();`, mode: 'play', touch: {fix: ['UNJAM', true], grab: null},
     hint: {key: 'Hold E: repair pipeline', touch: 'Hold UNJAM: repair pipeline'}},
+  // zoom mode: the camera up close on the player in the cloud, a burning rack and an escalation off screen to the left
+  // (edge arrows), and the inbox and ticket queue pinned top and bottom centre. The next scene turns zoom off again
+  {name: '15a-zoom', build: `const S = fresh(); const i = known(S); S.racks[i].fire = 50; S.tk = [{age: 0}, {age: 0}, {age: 0}];
+    S.atk.push({x: 480, y: 470, a: null}); G.setZoom(true); stand(S, {x: 840, y: 280}); tick();
+    for (let k = 0; k < 60; k++) { G.CAM.last = performance.now() - 100; G.camStep(); }`, mode: 'play'},
   // December's client (Kringle & Co.): elves in the hallway, lights on the walls, snow in the cloud. Forced on, so it
   // doesn't depend on the month the tests run in, then off again for the scenes after it
-  {name: '15b-xmas', build: `G.XMAS.force = true; const S = fresh({sprint: 5}); G.XMAS.force = false;
+  {name: '15b-xmas', build: `G.setZoom(false); G.CAM.z = 1; G.XMAS.force = true; const S = fresh({sprint: 5}); G.XMAS.force = false;
     stand(S, {x: 480, y: 300}); tick();
     S.users = [{x: 430, y: 170, rank: 0, cd: 0}, {x: 520, y: 240, rank: 2, cd: 0}, {x: 450, y: 400, rank: 4, cd: 0}, {x: 540, y: 430, rank: 5, cd: 0}];`, mode: 'play'},
   {name: '16-day2-handover', build: `seedS(5); G.setLogLv(1); G.D2.start(); G.D2.act('d2go'); const S = G.S; S.users = [];

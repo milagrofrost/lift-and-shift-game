@@ -681,6 +681,9 @@ blockquote cite{display:block;font-style:normal;color:var(--muted);font-size:12p
 #toasts{transition:bottom .25s ease,transform .25s ease}
 #toasts.top{bottom:calc(100% - 10px);transform:translate(-50%,100%)}
 #toasts.quiet{opacity:0}
+/* zoom mode: the ticket queue is pinned along the bottom and the inbox along the top, so the toasts stay clear of both */
+#toasts.zoom{bottom:12.5%}
+#toasts.zoom.top{bottom:calc(100% - 12.5%)}
 @media (prefers-reduced-motion:reduce){#toasts{transition:none}}
 </style>
 <!-- ==== Markup: HUD, game canvas, touch controls, overlay, terminal ==== -->
@@ -715,6 +718,7 @@ blockquote cite{display:block;font-style:normal;color:var(--muted);font-size:12p
     <span>hold <kbd>E</kbd> fix: fire, patch, leak, ticket</span>
     <span><kbd>P</kbd> pause</span>
     <span><kbd>M</kbd> mute</span>
+    <span><kbd>Z</kbd> zoom</span>
     <button id="freeze" class="sndbtn" type="button">❄ Freeze (F)</button>
     <button id="mus" class="sndbtn" type="button" aria-pressed="true">🎵 Music on</button>
     <button id="snd" class="sndbtn" type="button" aria-pressed="true" style="margin-left:0">🔊 Sound on</button>
@@ -3071,15 +3075,19 @@ function drawSlowmo(){
   g.addColorStop(0,"rgba(20,0,0,0)");g.addColorStop(1,`rgba(25,0,4,${k*(0.42+0.18*thump)})`);
   ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
 }
-function drawAlert(){
+// red alert, in two layers: the rings on each incident (on the floor) and the wash, frame and banner (on the screen)
+function drawAlertRings(){
   const pulse=0.5+0.5*Math.sin(S.t*9),crit=critList();
-  ctx.fillStyle=`rgba(255,40,30,${0.05+0.07*pulse})`;ctx.fillRect(0,0,W,H);
-  ctx.strokeStyle=`rgba(255,60,45,${0.45+0.4*pulse})`;ctx.lineWidth=14;ctx.strokeRect(7,7,W-14,H-14);
   for(const c of crit){
     const p=c.pos;ctx.strokeStyle=`rgba(255,80,60,${0.6+0.4*pulse})`;ctx.lineWidth=3;
     ctx.beginPath();ctx.arc(p.x,p.y,44+6*pulse,0,7);ctx.stroke();
     ctx.fillStyle="#ff5d4d";ctx.beginPath();ctx.moveTo(p.x,p.y-50);ctx.lineTo(p.x-8,p.y-64);ctx.lineTo(p.x+8,p.y-64);ctx.closePath();ctx.fill();
   }
+}
+function drawAlert(){
+  const pulse=0.5+0.5*Math.sin(S.t*9),crit=critList();
+  ctx.fillStyle=`rgba(255,40,30,${0.05+0.07*pulse})`;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle=`rgba(255,60,45,${0.45+0.4*pulse})`;ctx.lineWidth=14;ctx.strokeRect(7,7,W-14,H-14);
   const msg=`RED ALERT · ${crit.map(c=>c.a.name+(c.kind==="breach"?" breached":" offline")).join(" · ")}`;
   ctx.font=`700 13px ${DISP}`;const w=Math.min(W-40,ctx.measureText(msg).width+28);
   ctx.fillStyle=`rgba(150,20,15,${0.85+0.15*pulse})`;rr(W/2-w/2,104,w,40,6);ctx.fill();
@@ -3175,11 +3183,12 @@ function slotBar(x,y,w,n,limit,full){
   const col=full?(Math.floor(S.t*6)%2?C.danger:"#7a1f17"):f>=0.8?C.danger:f>=0.5?C.amber:C.ok;
   for(let k=0;k<limit;k++){ctx.fillStyle=k<n?col:"#0f1a22";rr(x+k*(sw+gap),y,sw,7,2);ctx.fill();}
 }
-function drawInbox(){
-  const{x,y}=INBOX,w=150,h=46,imp=importantMail(),n=imp.length,lim=inboxLimit(),full=n>=lim;
+function drawInbox(at=INBOX){
+  const{x,y}=at,w=150,h=46,imp=importantMail(),n=imp.length,lim=inboxLimit(),full=n>=lim;
   ctx.save();if(full){ctx.shadowColor=C.danger;ctx.shadowBlur=14+6*Math.sin(S.t*10);}
   ctx.fillStyle=C.panel;rr(x-w/2,y-h/2,w,h,6);ctx.fill();ctx.restore();
   ctx.strokeStyle=full?C.danger:C.line;ctx.lineWidth=full?2:1;rr(x-w/2,y-h/2,w,h,6);ctx.stroke();
+  if(at!==INBOX)pinPlate(x,y-h/2-8,full);
   tx(full?"INBOX FULL · VP INCOMING":"EMAIL INBOX",x,y-h/2-8,9.5,full?C.danger:C.muted,{font:DISP,weight:700});
   if(!S.em.length){tx("Inbox zero",x,y-4,11,C.ok,{weight:600});}
   else{[...imp].sort((a,b)=>b.age-a.age).slice(0,7).forEach((e,k)=>em(EMAIL[e.type].icon,x-w/2+14+k*18,y-6,15));
@@ -3198,11 +3207,12 @@ const capBase=()=>{const u=S.ss.unplanned;return clamp(BASE_CAP-Math.round(u)+(u
 const earlyDays=()=>Math.max(0,S.cdays-dayNum());
 const earlyBack=()=>{const b=capBase();return b>=BASE_CAP?0:Math.min(BASE_CAP-b,Math.min(2,Math.floor(earlyDays()/2)));};
 const capNext=()=>capBase()+earlyBack();
-function drawDesk(){
-  const{x,y}=DESK,w=150,h=46,n=S.tk.length,lim=ticketLimit(),full=n>=lim;
+function drawDesk(at=DESK){
+  const{x,y}=at,w=150,h=46,n=S.tk.length,lim=ticketLimit(),full=n>=lim;
   ctx.save();if(full){ctx.shadowColor=C.danger;ctx.shadowBlur=14+6*Math.sin(S.t*10);}
   ctx.fillStyle=C.panel;rr(x-w/2,y-h/2,w,h,6);ctx.fill();ctx.restore();
   ctx.strokeStyle=full?C.danger:C.line;ctx.lineWidth=full?2:1;rr(x-w/2,y-h/2,w,h,6);ctx.stroke();
+  if(at!==DESK)pinPlate(x,y-h/2-8,full);
   tx(full?"QUEUE FULL · ESCALATING":"TICKET QUEUE",x,y-h/2-8,9.5,full?C.danger:C.muted,{font:DISP,weight:700});
   if(!n)tx("All caught up",x,y-4,11,C.ok,{weight:600});
   else{const shown=Math.min(n,7);for(let k=0;k<shown;k++)em("🎫",x-w/2+14+k*18,y-6,15);}
@@ -3245,6 +3255,7 @@ addEventListener("keydown",e=>{
   if(e.code==="Backquote"&&!e.repeat){e.preventDefault();devShow();return;}
   if(e.code==="KeyF"&&!e.repeat){useFreeze();return;}
   if(e.code==="KeyM"&&!e.repeat){setSound(!AU.on);toast(AU.on?"🔊 Sound on":"🔇 Sound off");return;}
+  if(e.code==="KeyZ"&&!e.repeat&&mode==="play"&&S&&!S.tut&&!S.d2){toggleZoom();return;}
   if(e.code==="KeyP"||e.code==="Escape"){if(mode==="play"||mode==="paused"){e.preventDefault();togglePause();}return;}
   if(e.key==="Enter"&&mode==="play"&&S.tut&&!e.target.closest("button")){e.preventDefault();if(!e.repeat)tutAck();return;} // "Got it" on the paperclip's info steps
   const k=MAP[e.code];if(!k||mode!=="play")return;
@@ -4590,7 +4601,9 @@ const DEBUG_LINES=["TRACE entering doTheNeedful()","DEBUG coffee.level=LOW (expe
   "DEBUG change_request.status=we'll ask forgiveness","TRACE sudo make me a sandwich","DEBUG uptime=yes"];
 function debugTag(text,x,y,col="#9fe870"){ctx.font=`500 8px ${MONO}`;const w=ctx.measureText(text).width+6,bx=clamp(x,w/2+2,W-w/2-2);
   ctx.fillStyle="rgba(4,10,6,.78)";ctx.fillRect(bx-w/2,y-5.5,w,11);tx(text,bx,y,8,col,{weight:500});}
-function drawDebug(){
+// DEBUG: labels on the floor (drawn through the camera in zoom mode) and the two panels (on the screen)
+function drawDebug(){drawDebugTags();drawDebugMetrics();drawDebugTail();}
+function drawDebugTags(){
   const P=S.p,f1=n=>n.toFixed(1);
   S.racks.forEach((a,i)=>{if(!a)return;const p=RACKS[i];
     debugTag(a.hidden?"0x????":`t=${f1(a.timer)}/${f1(a.maxT)}`,p.x,p.y-45);debugTag(a.hidden?"[REDACTED]":`cov=${a.covered?1:0} fire=${f1(a.fire||0)}`,p.x,p.y-34);});
@@ -4606,7 +4619,6 @@ function drawDebug(){
   S.cloud.forEach((a,i)=>{if(!a)return;const p=SLOTS[i];
     debugTag(`$${(cloudRate()*rsMult(a)).toFixed(3)}k/s finops=${a.rs|0}/${RS_MAX}`,p.x,p.y-38,"#8fd3ff");
     if(a.breach||a.down||a.out||a.fire>0||a.leakOn)debugTag(a.breach?"breach=1 (pls contain)":a.down||a.out?"status=503":a.fire>0?`fire=${Math.round(a.fire)} color=#2f8cff`:`leak=${Math.round(a.leak)}%`,p.x,p.y-27,"#ff9a8f");});
-  drawDebugMetrics();drawDebugTail();
 }
 // a Prometheus-style scrape of the floor: everything here is already on screen or in the HUD somewhere, just less politely
 // DEBUG panel colours: terminal green on near-black, or dark ink on paper in light mode (draw only)
@@ -4634,7 +4646,7 @@ function drawDebugMetrics(){
     `las_engineer_energy_ratio ${(S.energy/100).toFixed(2)}`];
   // it gets out of the way of a leak (so you can catch it before it breaches), a breach or a failed cutover underneath it
   drawPanel("metrics","tr",rows.map((line,k)=>({line,col:k?dbgC().ink:dbgC().dim})),
-    {blocked:r=>S.cloud.some((a,i)=>a&&(a.leakOn||a.breach||a.down)&&inRect(SLOTS[i],r,30))});
+    {blocked:r=>S.cloud.some((a,i)=>a&&(a.leakOn||a.breach||a.down)&&inRect(scr(SLOTS[i]),r,30))});
 }
 // the log tail: the real events of this run at their own level, with a joke TRACE line every 2.5 s for texture.
 // Long lines (toasts, mostly) wrap rather than lose their ending, since DEBUG shows toasts only here.
@@ -4650,7 +4662,7 @@ function drawDebugTail(){
   // it moves up to the top left while a (known) bottom server it would cover needs you: offline, burning,
   // or with a license renewal due within 45 s. Except when a server it would cover up there is burning too, and so is
   // one down here: then it stays put, whatever the licenses say, since a bottom fire is the easier one to watch around it
-  const under=(r,f)=>S.racks.some((a,i)=>a&&!a.hidden&&f(a)&&inRect(RACKS[i],r,30)),burning=a=>a.fire>0;
+  const under=(r,f)=>S.racks.some((a,i)=>a&&!a.hidden&&f(a)&&inRect(scr(RACKS[i]),r,30)),burning=a=>a.fire>0;
   drawPanel("logs","bl",lines.slice(-9),{up:(bottom,top)=>!(under(bottom,burning)&&under(top,burning))&&
     under(bottom,a=>a.down||burning(a)||(a.lic>0&&a.lic<=LOG_MOVE_LIC))});
 }
@@ -4669,8 +4681,9 @@ function drawPanel(key,corner,rows,{blocked=()=>false,up=()=>false}={}){
   // (judged at its full 9-line height, so whether it moves doesn't depend on how many lines it has yet)
   const home={x:corner==="tr"?W-w-6:6,y:corner==="tr"?34:H-h-6,w,h},FH=9*11+8;st.up=up({...home,y:H-6-FH,h:FH},{x:6,y:34,w,h:FH});
   const full=st.up?{x:6,y:34,w,h}:home,block=blocked(full);
-  if(!st.min&&(inRect(S.p,full,40)||block))st.min=true;
-  else if(st.min&&!block&&!inRect(S.p,full,70))st.min=false;
+  const me=scr(S.p);
+  if(!st.min&&(inRect(me,full,40)||block))st.min=true;
+  else if(st.min&&!block&&!inRect(me,full,70))st.min=false;
   const ease=(v,g)=>{v=RM?g:v+(g-v)*0.2;return Math.abs(g-v)<0.01?g:v;};
   st.m=ease(st.m,st.min?0:1);st.u=ease(st.u,st.up?1:0);
   const label=`${st.min?"▸":"▾"} ${key}${key==="logs"?` (${rows.length})`:""}`,tw=ctx.measureText(label).width+12,th=15;
@@ -4815,6 +4828,86 @@ function drawLoadin(){
   const n=Math.floor((t-LI_FLOOR[0]-LI_FLOOR[1])/LI_STEP)+1;
   loadinPieces().slice(0,Math.max(0,n)).forEach(p=>p());
 }
+/* Zoom mode (pause menu or Z, saved on this device): the camera moves in close and follows you (ZOOM_K), easing after
+   you in real time. What's off screen and going wrong shows as a flashing arrow on the edge pointing at it: yellow for
+   trouble coming, orange for trouble, red for doom (`doomList`: only what the floor itself shows, so a hidden rack's fire
+   gets an arrow but never its tier). The inbox and the ticket queue come off their desks and stay pinned top centre and
+   bottom centre of the screen; the desks themselves stay where they are as stations (`drawStation`) you hold E at.
+   Career play only (not the tutorial, Day 2, the celebration or the afterparty). Draw-only and outside S: it never uses
+   randomness and changes nothing about the game. Under reduced motion the camera follows without easing and the arrows
+   hold still. */
+// the default until you choose: zoomed in on a touch screen (the whole floor is tiny on a phone), zoomed out with a keyboard
+let ZOOM=TOUCH.matches;try{const z=localStorage.getItem("liftshift-zoom");if(z!==null)ZOOM=z==="1";}catch(e){}
+const ZOOM_K=1.6,ZOOM_PAD=40,CAM={x:0,y:0,z:1,last:0}; // ZOOM_PAD: how far past the top and bottom walls the camera may go, so the pinned panels sit over empty space, not over you
+function setZoom(on){ZOOM=!!on;try{localStorage.setItem("liftshift-zoom",ZOOM?"1":"0");}catch(e){}return ZOOM;}
+const zoomWanted=()=>ZOOM&&!!S&&!S.tut&&!S.d2&&["play","paused","console","restored","restoring"].includes(mode)&&!afterOn()&&!LOADIN.on;
+// is the floor drawn zoomed right now (eased in at least part of the way)?
+const zoomed=()=>CAM.z>1.001;
+function camStep(){
+  const now=performance.now(),dt=Math.min(0.1,Math.max(0,(now-(CAM.last||now))/1000));CAM.last=now;
+  const gz=zoomWanted()?ZOOM_K:1,k=RM?1:1-Math.exp(-dt*7);
+  CAM.z+=(gz-CAM.z)*k;if(Math.abs(gz-CAM.z)<0.002)CAM.z=gz;
+  const vw=W/CAM.z,vh=H/CAM.z,P=S.p,pad=ZOOM_PAD*(CAM.z-1)/(ZOOM_K-1),gx=clamp(P.x-vw/2,0,W-vw),gy=clamp(P.y-vh/2,-pad,H-vh+pad);
+  const far=Math.hypot(gx-CAM.x,gy-CAM.y)>W*0.4; // a new client or a restore moved you: cut, don't pan across the room
+  CAM.x=RM||far?gx:CAM.x+(gx-CAM.x)*Math.min(1,k*1.4);CAM.y=RM||far?gy:CAM.y+(gy-CAM.y)*Math.min(1,k*1.4);
+  CAM.x=clamp(CAM.x,0,W-vw);CAM.y=clamp(CAM.y,-pad,H-vh+pad);
+}
+// a floor position on the screen (the identity when not zoomed)
+const scr=p=>zoomed()?{x:(p.x-CAM.x)*CAM.z,y:(p.y-CAM.y)*CAM.z}:{x:p.x,y:p.y};
+// what's going wrong, where, and how bad: 1 trouble coming (yellow), 2 trouble (orange), 3 doom (red)
+function doomList(){
+  const l=[],add=(p,lv,icon)=>l.push({x:p.x,y:p.y,lv,icon});
+  S.racks.forEach((a,i)=>{if(!a)return;const p=RACKS[i];
+    if(a.hidden){if(a.fire>0)add(p,2,"🔥");return;} // the floor shows a fire on an unknown rack, never what it is
+    const gold=a.tier==="gold";
+    if(a.down)add(p,gold?3:2,"💀");
+    else if(a.fire>0)add(p,gold||a.fire>66?3:2,"🔥");
+    else if(!a.miner&&!a.covered&&a.maxT&&a.timer/a.maxT<=0.5)add(p,a.timer/a.maxT<=0.25?2:1,"⏱️");
+    else if(a.botErr)add(p,1,"⚠️");
+    else if(S.upgrades.observe&&atRisk(a))add(p,1,"📈");});
+  S.cloud.forEach((a,i)=>{if(!a)return;const p=SLOTS[i],gold=a.tier==="gold";
+    if(a.breach)add(p,3,"💀");
+    else if(a.out||a.down)add(p,gold?3:2,"💀");
+    else if(a.fire>0)add(p,gold||a.fire>66?3:2,"🔥");
+    else if(a.leakOn)add(p,a.leak>=80?3:a.leak>=50?2:1,"💧");
+    else if(a.staged)add(p,1,"📦");
+    else if(S.upgrades.observe&&leakRisk(a))add(p,1,"📈");});
+  for(const j of S.pipe)if(jammed(j))add({x:pipeX(j),y:laneY(j.lane)},2,"⚠️");
+  for(const e of S.atk)add(e,2,"🚨");
+  for(const u of S.users)if(hunting(u))add(u,2,"👔");
+  return l;
+}
+const DOOM_COL=[null,"#ffd23f","#ff8a1f","#ff3b30"];
+function drawDoomArrows(){
+  const M=28,cx=W/2,cy=H/2,placed=[];
+  const list=doomList().map(d=>({...d,s:scr(d)})).filter(d=>d.s.x<8||d.s.x>W-8||d.s.y<8||d.s.y>H-8).sort((a,b)=>b.lv-a.lv);
+  for(const d of list){
+    const dx=d.s.x-cx,dy=d.s.y-cy,t=Math.min(Math.abs((W/2-M)/(dx||1e-6)),Math.abs((H/2-M)/(dy||1e-6)));
+    const x=cx+dx*t,y=cy+dy*t;
+    if(placed.some(p=>Math.hypot(p.x-x,p.y-y)<34))continue; // a worse one already points that way
+    placed.push({x,y});
+    const ang=Math.atan2(dy,dx),col=DOOM_COL[d.lv],sz=d.lv===3?21:d.lv===2?18:15,bx=-Math.cos(ang)*19,by=-Math.sin(ang)*19;
+    const fl=RM?1:0.45+0.55*Math.abs(Math.sin(S.t*(2+d.lv*2.5)));
+    ctx.save();ctx.translate(x,y);ctx.globalAlpha=fl;
+    ctx.globalAlpha=1;ctx.fillStyle="rgba(10,14,18,.8)";ctx.beginPath();ctx.arc(bx,by,13,0,7);ctx.fill();
+    ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.stroke();em(d.icon,bx,by,15);ctx.globalAlpha=fl;
+    ctx.rotate(ang);ctx.shadowColor=col;ctx.shadowBlur=RM?6:10*fl;ctx.fillStyle=col;
+    ctx.beginPath();ctx.moveTo(sz,0);ctx.lineTo(-sz*0.5,-sz*0.8);ctx.lineTo(-sz*0.15,0);ctx.lineTo(-sz*0.5,sz*0.8);ctx.closePath();ctx.fill();
+    ctx.shadowBlur=0;ctx.strokeStyle="rgba(0,0,0,.6)";ctx.lineWidth=1.2;ctx.stroke();
+    ctx.restore();
+  }
+}
+// where the pinned inbox and ticket queue sit on the screen, and the desks left behind on the floor
+const PIN_INBOX={x:W/2,y:40},PIN_DESK={x:W/2,y:H-30};
+function pinPlate(x,y,full){ctx.fillStyle=C.panel;rr(x-(full?78:46),y-7,full?156:92,14,4);ctx.fill();}
+function pinAlpha(at){const s=scr(S.p);return Math.abs(s.x-at.x)<95&&Math.abs(s.y-at.y)<50?0.45:1;} // see-through while you're under it
+function drawStation(at,icon,label,full){
+  const w=150,h=46,x=at.x-w/2,y=at.y-h/2;
+  ctx.fillStyle="rgba(14,26,35,.35)";rr(x,y,w,h,6);ctx.fill();
+  ctx.setLineDash([5,4]);ctx.strokeStyle=full?C.danger:C.line;ctx.lineWidth=full?2:1.2;rr(x,y,w,h,6);ctx.stroke();ctx.setLineDash([]);
+  em(icon,at.x-44,at.y,18);tx(label,at.x+12,at.y-6,9.5,full?C.danger:C.muted,{font:DISP,weight:700});tx(K("hold E here"),at.x+12,at.y+9,8.5,C.muted,{weight:600});
+}
+
 function draw(){
   dbgWinSweep();
   ctx.clearRect(0,0,W,H);if(!S)return;
@@ -4822,12 +4915,13 @@ function draw(){
   ctx.save();
   if(afterOn()){drawAfterparty();ctx.restore();return;} // the review's afterparty draws its own floor
   if(S.shake>0&&!RM){const m=S.shake*14;ctx.translate((Math.random()-.5)*m,(Math.random()-.5)*m);}
+  camStep();const zm=zoomed();
+  // the floor: everything that has a place in the room (zoom mode draws it through the camera)
+  if(zm){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);} // past the walls: the page's own background
+  ctx.save();if(zm){ctx.scale(CAM.z,CAM.z);ctx.translate(-CAM.x,-CAM.y);}
   drawFloor();drawReaders();
   if(xmasOn())drawXmas();
-  if(freezeActive()){
-    ctx.fillStyle="rgba(150,220,255,.09)";ctx.fillRect(0,0,W,H);
-    ctx.strokeStyle="#a6e5ff";ctx.lineWidth=6;ctx.strokeRect(3,3,W-6,H-6);
-  }
+  if(freezeActive()){ctx.fillStyle="rgba(150,220,255,.09)";ctx.fillRect(0,0,W,H);}
   drawPipeline();
   S.racks.forEach((a,i)=>drawRack(i,a));
   S.cloud.forEach((a,i)=>drawSlot(i,a));
@@ -4835,10 +4929,10 @@ function draw(){
   drawFx();
   drawFinops();
   if(S.upgrades.observe)drawWarnings();
-  if(!S.d2)drawInbox(); // Day 2: the wiki hangs where the inbox was
+  if(!S.d2){if(zm)drawStation(INBOX,"📧","EMAIL DESK",importantMail().length>=inboxLimit());else drawInbox();} // Day 2: the wiki hangs where the inbox was
   for(const s of S.st)drawPickup(s);
   drawSwag();
-  drawDesk();
+  if(zm)drawStation(DESK,"🎫","TICKET DESK",S.tk.length>=ticketLimit());else drawDesk();
   if(S.d2)D2.drawUnder();
   for(const e of S.atk){ctx.fillStyle="rgba(255,93,77,.3)";ctx.beginPath();ctx.arc(e.x,e.y,18+3*Math.sin(decoT()*14),0,7);ctx.fill();em("🚨",e.x,e.y,22);tx(e.waiting?"WAITING":"ESCALATION",e.x,e.y+20,8.5,C.danger,{weight:600});}
   for(const u of S.users){drawUser(u);if(freezeActive()){ctx.fillStyle="rgba(180,230,255,.3)";rr(u.x-17,u.y-24,34,47,8);ctx.fill();}}
@@ -4857,11 +4951,21 @@ function draw(){
   drawTempBubble();
   if(S.d2)D2.drawOver();
   drawShouts();
+  if(S.alert)drawAlertRings();
+  if(logLv()>=3)drawDebugTags();
+  for(const f of S.fl){ctx.globalAlpha=1-f.t/f.life;tx(f.text,f.x,f.y-f.t*26,11,f.color,{weight:600});ctx.globalAlpha=1;}
+  ctx.restore();
+  // the screen: frames, banners and panels that stay put whatever the camera does
+  if(freezeActive()){ctx.strokeStyle="#a6e5ff";ctx.lineWidth=6;ctx.strokeRect(3,3,W-6,H-6);}
   if(S.alert)drawAlert();
   drawSlowmo();
-  if(logLv()>=3)drawDebug();
-  if(freezeActive()){ctx.fillStyle="#163947";rr(W/2-170,30,340,28,6);ctx.fill();tx(`❄ CHANGE FREEZE · ${Math.ceil(S.freezeT)}s${S.freezeT<=3?" · THAWING":""}`,W/2,44,14,"#bcecff",{weight:700});}
-  for(const f of S.fl){ctx.globalAlpha=1-f.t/f.life;tx(f.text,f.x,f.y-f.t*26,11,f.color,{weight:600});ctx.globalAlpha=1;}
+  if(logLv()>=3){drawDebugMetrics();drawDebugTail();}
+  if(zm){ // zoom mode: the inbox and the ticket queue pinned top and bottom centre, and arrows to trouble off screen
+    if(!S.d2){ctx.globalAlpha=pinAlpha(PIN_INBOX);drawInbox(PIN_INBOX);}
+    ctx.globalAlpha=pinAlpha(PIN_DESK);drawDesk(PIN_DESK);ctx.globalAlpha=1;
+    if(mode==="play"||mode==="paused")drawDoomArrows();
+  }
+  if(freezeActive()){const fy=zm?72:30;ctx.fillStyle="#163947";rr(W/2-170,fy,340,28,6);ctx.fill();tx(`❄ CHANGE FREEZE · ${Math.ceil(S.freezeT)}s${S.freezeT<=3?" · THAWING":""}`,W/2,fy+14,14,"#bcecff",{weight:700});}
   if(S.tut&&(mode==="play"||mode==="paused"))drawTutor();
   if(mode==="celebrate")drawCelebration();
   ctx.restore();
@@ -4933,7 +5037,8 @@ function toastsCover(tb,up){
   const s=tb.parentNode.clientWidth/W;if(!s)return false;
   let w=0,h=0;for(const t of tb.children){w=Math.max(w,t.offsetWidth);h+=t.offsetHeight+4;}
   const m=up?40:16;
-  return Math.abs(S.p.x-W/2)<w/2/s+m&&S.p.y>H-(h+10)/s-m;
+  const me=scr(S.p),lift=zoomed()?H*0.12:0;
+  return Math.abs(me.x-W/2)<w/2/s+m&&me.y>H-lift-(h+10)/s-m&&me.y<H-lift+m;
 }
 function hud(){
   // the touch layer only exists during play, so it never blocks a menu; a phone turned upright pauses the game
@@ -4946,8 +5051,8 @@ function hud(){
   $("freeze").textContent=S.upgrades.freezecharge?"❄ Freeze (F) · 1 charge":"❄ Freeze · buy between clients";
   if(!S)return;
   // toasts: quiet in DEBUG while its log is on screen, and up top while you're working the ticket queue (hysteresis: 115 in, 150 out)
-  {const tb=$("toasts"),onFloor=["play","paused","console"].includes(mode),up=tb.classList.contains("top"),near=mode==="play"&&(dist(S.p,DESK)<(up?150:115)||toastsCover(tb,up));
-    tb.classList.toggle("quiet",onFloor&&logLv()>=3);if(mode==="play")tb.classList.toggle("top",near);}
+  {const tb=$("toasts"),onFloor=["play","paused","console"].includes(mode),up=tb.classList.contains("top"),near=mode==="play"&&(!zoomed()&&dist(S.p,DESK)<(up?150:115)||toastsCover(tb,up));
+    tb.classList.toggle("quiet",onFloor&&logLv()>=3);tb.classList.toggle("zoom",onFloor&&zoomed());if(mode==="play")tb.classList.toggle("top",near);}
   {const on=!!S.tut&&["play","paused","celebrate"].includes(mode);if($("clip").hidden===on){$("clip").hidden=!on;if(on)tutFitClip();else tutHighlight(null);}}
   const c=client(),late=overdue();
   $("h-sprint").textContent=`#${S.sprint}`;
@@ -5495,6 +5600,7 @@ function howToPlay(){
     <div><span class="ic">💧</span><span><b>Cloud leak.</b> Hold E to seal it by hand (it costs energy; security upgrades make leaks rarer). Ignore it and it becomes a breach that spreads to the next app every 10 seconds. Unpatched cloud apps drift: the longer since one was last patched (sealed or contained), the more often it leaks, up to twice as often. Cloud Auto-Patching stops the drift.</span></div>
     <div><span class="ic">📧</span><span><b>Email inbox.</b> At the top of the hallway, with a 5-slot bar. ⚖️ legal, 💰 finance and 👔 exec emails fill it; 📣 vendor spam doesn't and disappears by itself. The bar shows every important email waiting: once it is full, new ones bounce. When the bar is full, fines trickle in and a VP comes hunting you, again and again, until you answer some. While you're at the inbox answering, the VP won't interrupt, and once you're under the limit they head back out the way they came. Answering a finance email, yours or your manager's, also pushes back the closest license renewal.</span></div>
     <div><span class="ic">🎫</span><span><b>Ticket queue.</b> At the bottom of the hallway, with a 5-slot bar. Hold E there to close tickets. The bar shows every ticket waiting: once it is full, new ones are turned away, so there is never a hidden backlog. When the bar fills, it flashes red and tickets escalate 🚨 one at a time until you work it down. Each one sets a server on fire and costs half a story point. They're at least 12 seconds apart, half as fast while a server is burning, and 75% slower during an outage or breach. Focus time and change freezes pause them.</span></div>
+    <div><span class="ic">🔍</span><span><b>Zoom mode.</b> Press Z, or use the pause menu's 🔍 Zoom button (saved for next time), to play up close (on a touch screen it starts zoomed in): the camera follows you, and anything going wrong off screen gets a flashing arrow on the edge pointing at it, yellow for trouble coming, orange for trouble, red for doom. The inbox and ticket queue come off their desks and stay pinned top and bottom centre; walk to the desk to work them as usual. Not in the tutorial or Day 2.</span></div>
     <div><span class="ic">❄</span><span><b>Change freeze.</b> Users, new tickets and email, escalations, fire growth and breach spread all stop. Downtime and breach damage still count, so a freeze buys time, it doesn't fix anything. Every incident gets a short 4-second freeze (once a minute), CHANGE FREEZE flashes across the floor, and the message says what caused it. A manager makes it 10/14/18 seconds and lets it return sooner (60/50/40s). The Emergency Freeze Window upgrade gives you one 12-second freeze on F or the Freeze button.</span></div>
     <div><span class="ic">⏪</span><span><b>Restore from backup.</b> Open the terminal (the &gt;_ at the top left, or the &#96; key) and type <code>journalctl</code> for this client's event log. Rows marked 💾 are restore points, roughly every 30 seconds. Pick one, or type <code>restore 05:40</code>, to go back to that moment. Easy gets 3 for the whole career, Normal 2, Hard 1, and Hardcore none. They also work from the screen where you get fired. Restore points only cover the current client, and the future can go differently the second time.</span></div>
     <div><span class="ic">📎</span><span><b>Tutorials.</b> The Tutorials button on the main menu opens a quick illustrated tour. Every page of it offers the Hands on Tutorial: one tiny practice client where a senior paperclip points at what to do next, step by step, then walks you through the end-of-client report and your first improvement sprint. Compliance clocks are paused and cutovers always succeed there, but the day clock runs and a fire left alone still burns through. Nothing in it counts toward your career.</span></div>
@@ -6984,6 +7090,14 @@ $("devterm").addEventListener("click",e=>{
 // cycles ERROR → WARN → INFO → DEBUG; the tutorial still shows at least INFO
 const LOG_TIPS=["Only incidents get text on the floor","Short hints and problems only","Every hint, result and odds","Everything. Labels on everything. Sorry."];
 function silentBtn(){return HAS_SESSION?`<button class="btn ghost" data-act="silentplay" aria-pressed="${AU.loud}" title="${AU.loud?"Sound plays even with your phone on silent, and pauses music from other apps":"Your phone's silent switch mutes the game, and other apps' music keeps playing"} (click to change)">Silent mode: ${AU.loud?"play sound":"muted"}</button>`:"";}
+function zoomBtn(){return `<button class="btn ghost" data-act="zoom" aria-pressed="${ZOOM}" title="Zoom mode (Z): the camera follows you up close, arrows on the edges point at trouble off screen, and the inbox and ticket queue are pinned top and bottom">🔍 Zoom: ${ZOOM?"on":"off"}</button>`;}
+// once, at the first career start on a touch screen that's zoomed in by default: where the rest of the floor went
+function zoomTip(){
+  if(!TOUCH.matches||!ZOOM)return;
+  try{if(localStorage.getItem("liftshift-zoomtip")||localStorage.getItem("liftshift-zoom")!==null)return;localStorage.setItem("liftshift-zoomtip","1");}catch(e){return;}
+  toast("🔍 You're zoomed in. Arrows on the edges point at trouble off screen. Pause → 🔍 Zoom to see the whole floor.");
+}
+function toggleZoom(){setZoom(!ZOOM);sfx("click");toast(ZOOM?K("🔍 Zoomed in. Arrows on the edges point at trouble off screen; the inbox and ticket queue stay pinned top and bottom. Z to zoom out."):K("🔍 Zoomed out. Z to zoom back in."));}
 function themeBtn(){const l=THEME==="light";return `<button class="btn ghost" data-act="theme" aria-label="${l?"Switch to dark mode":"Switch to light mode"}" title="${l?"Light mode. Click for dark mode":"Dark mode. Click for light mode"}">${l?"☀️":"🌙"}</button>`;}
 function logLevelBtn(){return `<button class="btn ghost" data-act="loglevel" title="${LOG_TIPS[LOGLV]} (click to change)">Logging level: ${LOG_LEVELS[LOGLV]}</button>`;}
 /* Lift & Shift Premium Plus Pro X: a joke upsell, after the shareware nags that never go away. One pause in five shows
@@ -7093,7 +7207,7 @@ function pauseScreen(){
   else if(S.tut){mode="paused";show(`<h2>Paused</h2><p>The paperclip will wait. It's very patient. It's a paperclip.</p>
     <div class="row"><button class="btn" data-act="resume">Resume</button>${themeBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="menu">Leave tutorial</button>${fb}</div>${premiumAd()}`);}
   else{mode="paused";show(`<h2>Paused</h2><p>The fires are paused too. This is the only time that happens.</p>
-    <div class="row"><button class="btn" data-act="resume">Resume</button>${themeBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="restart">Restart run</button><button class="btn ghost" data-act="quit">Give up</button>${fb}</div>
+    <div class="row"><button class="btn" data-act="resume">Resume</button>${themeBtn()}${zoomBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="restart">Restart run</button><button class="btn ghost" data-act="quit">Give up</button>${fb}</div>
     <p style="font-size:12.5px;color:var(--muted)">Restart throws this run away and starts a new one. Giving up means handing in your notice.</p>${premiumAd()}${toolkitHtml()}`);}
 }
 // typing or pasting an emoji takes effect right away; anything else waits for the change event, which puts the old one back
@@ -7124,7 +7238,7 @@ ov.addEventListener("click",e=>{
   else if(a==="start"){if(careerSaved())careerAskNew();else{newRun();welcomeMail();}}
   else if(a==="startfresh"){careerDrop();newRun();welcomeMail();}
   else if(a==="resumecareer")careerResume();
-  else if(a==="hired"){toast(`${diffLabel()} career. First client: ${client().name}${endDot(client().name)} Grab an app and carry it right.`);silentTip();play();}
+  else if(a==="hired"){toast(`${diffLabel()} career. First client: ${client().name}${endDot(client().name)} Grab an app and carry it right.`);silentTip();zoomTip();play();}
   else if(a==="next")goNext();
   else if(a==="onward"){toast(`New client: ${client().name}${endDot(client().name)} Your tools came with you.`);play();}
   else if(a==="resume")play();
@@ -7132,6 +7246,7 @@ ov.addEventListener("click",e=>{
   else if(a==="silentplay"){setSilentPlay(!AU.loud);audio();b.outerHTML=silentBtn();ov.querySelector('[data-act=silentplay]').focus();}
   else if(a==="theme"){const l=setTheme(THEME==="light"?"dark":"light")==="light";if(l){sfx("glare");const g=$("glare");if(g){g.classList.remove("on");void g.offsetWidth;g.classList.add("on");}}else sfx("click");
     b.outerHTML=themeBtn();ov.querySelector('[data-act=theme]').focus();}
+  else if(a==="zoom"){setZoom(!ZOOM);sfx("click");b.outerHTML=zoomBtn();ov.querySelector('[data-act=zoom]').focus();}
   else if(a==="loglevel"){setLogLevel(LOGLV+1);b.outerHTML=logLevelBtn();ov.querySelector('[data-act=loglevel]').focus();}
   else if(a==="retire")showEnd(null);
   else if(a==="obsolete")showEnd("obsolete");
