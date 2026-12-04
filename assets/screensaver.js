@@ -4,8 +4,9 @@
    Instead of the usual flying kitchen appliances, the office's own things drift across the page from the top right to the
    bottom left, most of them flapping a pair of feathered wings: free swag, fires, skulls, servers, the VP, escalations,
    reply-all email, tickets, the cloud bill, a pig ("ON TIME, ON BUDGET"), an untested backup, donuts, pizza, coffee,
-   Mr Paperclip, and money that already brought its own wings. During a red alert everything flaps twice as hard and
-   flies faster.
+   Mr Paperclip, and money that already brought its own wings. During a red alert they go to hell: they stop flying,
+   tumble and plummet, flapping frantically, toward a glow of hellfire rising from the bottom of the page, and new ones
+   drop in from the top. When the alert ends they level out and fly on.
 
    It sits behind the page (a fixed canvas under everything) and the game's column keeps its own background, so it shows
    in the empty space beside the game, which on a phone is none. It never reads or touches S and never uses Math.random:
@@ -20,7 +21,9 @@ window.LasScreensaver = G => {
 const KEY = G.KEY || "liftshift-saver";
 const DENSITY = 42000, MIN_N = 8, MAX_N = 36; // one flier per this many square px of window, within these
 const V_MIN = 38, V_MAX = 95;                 // px per second at scale 1 (bigger ones are nearer, so faster)
-const FLAP = 7.5, ALERT_FLAP = 2.2, ALERT_V = 1.6; // wing beat (radians per second); red alert multipliers
+const FLAP = 7.5, ALERT_FLAP = 2.4;          // wing beat (radians per second); frantic flapping in a red alert
+const GRAVITY = 700, TERMINAL = 760;          // a red alert's fall: px per second squared, and top speed, at scale 1
+const DRIFT_HOT = 0.25;                       // how much of their sideways flight they keep while falling
 const SIZE = 40;                              // a flier's body at scale 1, in px
 
 // its own generator (mulberry32), seeded from the clock: the game's rolls never move
@@ -58,7 +61,7 @@ function pickKind() {let r = rnd() * KIND_W; for (const k of KIND_LIST) if ((r -
 const cv = document.createElement("canvas");
 cv.id = "saver"; cv.setAttribute("aria-hidden", "true");
 const cx = cv.getContext("2d");
-let W = 0, H = 0, dpr = 1, on = false, raf = 0, last = 0, flock = [], theme = "";
+let W = 0, H = 0, dpr = 1, on = false, raf = 0, last = 0, flock = [], theme = "", heat = 0, clock = 0;
 function mount() {if (!cv.parentNode) document.body.append(cv);}
 function size() {
   dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
@@ -74,12 +77,13 @@ function spawn(anywhere) {
   const pad = SIZE * 2 * s, along = rnd() * (W + H);
   const f = {kind, s, wings: rnd() < k.wings, flap: rnd() * 6.28, beat: 0.8 + rnd() * 0.45,
     v: (V_MIN + rnd() * (V_MAX - V_MIN)) * (0.6 + 0.4 * s), slope: 0.55 + rnd() * 0.35,
-    x: 0, y: 0, variant: 0, label: ""};
+    x: 0, y: 0, variant: 0, label: "", vy: 0, rot: 0, spin: (rnd() < 0.5 ? -1 : 1) * (1.5 + rnd() * 4)};
   if (k.emoji && Array.isArray(k.emoji)) f.variant = Math.floor(rnd() * k.emoji.length);
   if (kind === "server") {f.variant = Math.floor(rnd() * TIERS.length); f.label = pick(SERVERS);}
   else if (kind === "vp") f.label = pick(["VP", "VP", "VP OF SYNERGY", "QUICK QUESTION"]);
   else if (k.labels) f.label = pick(k.labels);
   if (anywhere) {f.x = rnd() * (W + pad) ; f.y = rnd() * (H + pad) - pad;}
+  else if (G.alert) {f.x = rnd() * (W + pad); f.y = -pad; f.vy = TERMINAL * 0.3 * s;} // falling in from above
   else if (along < W) {f.x = along + pad; f.y = -pad;}   // the top edge (shifted right, since they fly left)
   else {f.x = W + pad; f.y = along - W - pad;}           // the right edge
   return f;
@@ -154,7 +158,7 @@ function wing(c, s, flap) {
 }
 function drawFlier(f) {
   const s = f.s, flap = Math.sin(f.flap) * 0.55;
-  cx.save(); cx.translate(f.x, f.y);
+  cx.save(); cx.translate(f.x, f.y); if (f.rot) cx.rotate(f.rot);
   if (f.wings) {
     const rx = 10 * s, ry = -6 * s;
     cx.save(); cx.translate(rx, ry); wing(cx, s, flap); cx.restore();
@@ -167,15 +171,39 @@ function drawFlier(f) {
 function paint() {
   const t = isLight() ? "light" : "dark"; if (t !== theme) {theme = t; cache.clear();}
   cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
+  if (heat > 0.01) hellfire();
   flock.slice().sort((a, b) => a.s - b.s).forEach(drawFlier); // far (small) ones first
+}
+// a red alert's destination: a glow from the bottom edge with a row of flickering flames (sines on the clock, no rolls)
+function hellfire() {
+  const top = H * 0.55, g = cx.createLinearGradient(0, H, 0, top);
+  g.addColorStop(0, `rgba(255,70,20,${0.55 * heat})`); g.addColorStop(0.35, `rgba(200,30,10,${0.25 * heat})`); g.addColorStop(1, "rgba(120,0,0,0)");
+  cx.fillStyle = g; cx.fillRect(0, top, W, H - top);
+  for (const [col, hgt, sp] of [["rgba(190,30,10,", 90, 2.1], ["rgba(255,110,20,", 60, 3.3], ["rgba(255,210,80,", 28, 4.7]]) {
+    // tongues: a curve through peaks and troughs, each peak licking up and down on its own beat
+    cx.beginPath(); cx.moveTo(0, H); let px = 0, py = H;
+    for (let x = 0, k = 0; x <= W + 36; x += 18, k++) {
+      const lick = k % 2 ? 0.15 : 0.55 + 0.45 * Math.sin(x * 0.031 + clock * sp) * Math.sin(x * 0.017 - clock * sp * 0.6);
+      const y = H - hgt * heat * (0.3 + lick);
+      cx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2); px = x; py = y;
+    }
+    cx.lineTo(W + 36, H); cx.closePath(); cx.fillStyle = col + (0.75 * heat) + ")"; cx.fill();
+  }
 }
 
 /* ==== Motion ==== */
 function step(dt) {
-  const hot = !!G.alert, vm = hot ? ALERT_V : 1, fm = hot ? ALERT_FLAP : 1;
+  const hot = !!G.alert; clock += dt;
+  heat += ((hot ? 1 : 0) - heat) * Math.min(1, dt * (hot ? 2.5 : 1.2));
+  const drift = 1 - (1 - DRIFT_HOT) * heat, fm = 1 + (ALERT_FLAP - 1) * heat;
   for (let i = 0; i < flock.length; i++) {
     const f = flock[i];
-    f.x -= f.v * vm * dt; f.y += f.v * f.slope * vm * dt; f.flap += FLAP * f.beat * fm * dt;
+    if (hot) {f.vy = Math.min(TERMINAL * f.s, f.vy + GRAVITY * f.s * dt); f.rot += f.spin * dt;}
+    else if (f.vy || f.rot) { // the alert's over: level out and fly on
+      f.vy *= Math.exp(-dt * 2.5); if (f.vy < 1) f.vy = 0;
+      f.rot = Math.atan2(Math.sin(f.rot), Math.cos(f.rot)) * Math.exp(-dt * 3); if (Math.abs(f.rot) < 0.01) f.rot = 0;
+    }
+    f.x -= f.v * drift * dt; f.y += (f.v * f.slope * drift + f.vy) * dt; f.flap += FLAP * f.beat * fm * dt;
     const pad = SIZE * 2 * f.s;
     if (f.x < -pad * 1.5 || f.y > H + pad) flock[i] = spawn(false);
   }
