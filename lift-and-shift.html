@@ -29,6 +29,7 @@
 <script src="./assets/racksurfers.js"></script>
 <script src="./assets/certificate.js"></script>
 <script src="./assets/screensaver.js"></script>
+<script src="./assets/homelights.js"></script>
 <style>
 /* ==== Styles ==== */
 /* Layout: one ops-console column. HUD strip on top, the game floor below, controls under it.
@@ -4884,6 +4885,16 @@ function doomList(){
   for(const u of S.users)if(hunting(u))add(u,2,"👔");
   return l;
 }
+/* Home lights' level (HL): what the floor shows, worst first. An outage, a burned-out or failed cloud app, or a breach
+   is "alert"; otherwise the worst doomList colour. Paused holds (null). Reads only; known things only. */
+function lightLevel(){
+  if(!S||mode==="title"||mode==="credits")return"idle";
+  if(mode==="celebrate"||mode==="review")return"win";
+  if(mode==="end")return BK.fired?"fired":"win";
+  if(mode!=="play")return null; // paused, restoring: hold
+  if(S.racks.some(a=>a&&!a.hidden&&a.down)||S.cloud.some(a=>a&&(a.breach||a.out||a.down)))return"alert";
+  return["ok","warn","trouble","doom"][Math.max(0,...doomList().map(d=>d.lv))];
+}
 const DOOM_COL=[null,"#ffd23f","#ff8a1f","#ff3b30"];
 function drawDoomArrows(){
   const M=28,cx=W/2,cy=H/2,placed=[];
@@ -6867,7 +6878,9 @@ const CLI={
   history:cli("Show earlier commands"),
   htop:cli("Same as grafana, for people who miss top"),
   journalctl:cli("Show this client's event log"),
+  ha:cli("Same as lights"),
   kubectl:cli("Container orchestration",{get:cli("List resources",{pods:cli("List pods")})}),
+  lights:cli("The floor's mood on your lights, through Home Assistant",{url:cli("Home Assistant's address",{"<address>":cli("https://… for the live site")}),hook:cli("The automation's webhook ID",{"<id>":cli("Kept on this device")}),on:cli("Follow the game"),off:cli("Stop following it"),test:cli("Play every level in turn"),forget:cli("Clear the settings"),help:cli("How to set it up")}),
   ls:cli("List files"),
   man:cli("Read the manual",{restore:cli("Recovery point and recovery time objectives")}),
   ping:cli("Check whether a host responds",{linda:cli("Linda"),"<host>":cli("Any other host")}),
@@ -6980,6 +6993,7 @@ function cliRun(cmd,raw=cmd){
   const rawRest=raw.trim().replace(/^\S+\s*/,"");
   if(h==="warroom"||h==="spog"){const n=warroom();out=h==="spog"?`Single pane of glass, as promised. (Panes: ${n}.)`:`Joining the bridge… ${n} people are presenting. Nobody is driving.`;}
   else if(h==="screensaver"&&SV){const v=rest==="on"?true:rest==="off"?false:!SV.isOn();SV.set(v);out=v?"Screensaver on. Flying swag behind the game, protecting your monitor from burn-in since 1989. Look beside the floor.":"Screensaver off. Your monitor is on its own now.";}
+  else if((h==="lights"||h==="ha")&&HL)out=HL.cmd(rawRest)??"";
   else if(h==="gitamp"&&GA){GA.open();out="Opening Gitamp… It really whips the vendor's SaaS.";}
   else if((h==="grafana"||h==="htop")&&GF){GF.open();out=h==="htop"?"htop: 1 task, 1 thread, load average: yes. Opening Grifana instead, because graphs look better in the post-mortem.":"Opening Grifana · Floor overview. Observability for people who will look at it exactly once, during the post-mortem.";}
   else if((h==="racksurfers"||h==="surf"||h==="brainrot")&&RS){RS.open();out=h==="brainrot"?"Opening the attention-retention clip. Nobody leaves the bridge call now.":"Opening Rack Surfers. Approved by the CAB for use during bridge calls. Click it to drive.";}
@@ -7030,7 +7044,7 @@ function devRun(raw){
   const cmd=raw.trim().toLowerCase().replace(/\s+/g," ");if(!cmd)return;
   if(devHash(cmd)===CHEAT_HASH){DEV.unlocked=true;devLog("Access granted. Please don't tell Compliance.");dbgLog(0,CHEATER);devMenu();return;}
   if(cmd.endsWith("?")){cliHelp(cliNorm(raw.trim()));return;}
-  TTY_HIST.push(raw.trim()); // the cheat returned above, so it never lands here
+  TTY_HIST.push(HL?HL.redact(raw.trim()):raw.trim()); // the cheat returned above, so it never lands here
   if(backupCmd(cmd)||cliRun(cmd,raw))return;
   if(cmd==="exit"||cmd==="logout"){devClose();return;}
   const R={help:"Type ? to list commands, or a command and ? for its options, like: ping ?",whoami:S?careerTitle().toLowerCase():"nobody",uptime:"Define uptime.",date:isFriday()?"Q4, always. Also Friday: read-only Friday! Put the keyboard down.":"Q4, always."};
@@ -7083,11 +7097,11 @@ function makeResizable(el,{minW=260,minH=140}={}){
   w.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape"&&e.target.id!=="devinput"){e.preventDefault();devClose();}});}
 $("devbtn").addEventListener("click",()=>{if($("devterm").hidden)devShow();else devClose();});
 $("devinput").addEventListener("keydown",e=>{e.stopPropagation();
-  if(e.key==="Enter"){const v=e.target.value;e.target.value="";devLog(`$ ${v}`);devRun(v);}
+  if(e.key==="Enter"){const v=e.target.value;e.target.value="";devLog(`$ ${HL?HL.redact(v):v}`);devRun(v);}
   else if(e.key==="Escape")devClose();});
 $("devinput").addEventListener("input",e=>{ // ? answers at once and keeps the line, like a Cisco console
   const v=e.target.value;if(!v.endsWith("?"))return;
-  e.target.value=v.slice(0,-1);devLog(`$ ${v}`);cliHelp(cliNorm(v));
+  e.target.value=v.slice(0,-1);devLog(`$ ${HL?HL.redact(v):v}`);cliHelp(cliNorm(v));
 });
 $("devterm").addEventListener("click",e=>{
   const b=e.target.closest("button");
@@ -7326,6 +7340,9 @@ const RS=typeof window.LasRackSurfers==="function"?window.LasRackSurfers({resiza
 /* The Flying Swag screensaver (assets/screensaver.js): a background behind the page, turned on with `screensaver` in the
    terminal. It never reads or touches S (only whether a red alert is on, to send the swag to hell) and has its own generator. */
 const SV=typeof window.LasScreensaver==="function"?window.LasScreensaver({RM,get alert(){return !!(S&&S.alert&&mode==="play")}}):null;
+/* Home lights (assets/homelights.js): the floor's mood as a level, sent to a Home Assistant webhook when it changes, set up
+   with `lights` in the terminal. It only reads what the floor shows (doomList: known things only) and never touches S. */
+const HL=typeof window.LasHomeLights==="function"?window.LasHomeLights({level:lightLevel,print:t=>devLog(t),log:(lv,t)=>dbgLog(lv,t)}):null;
 const CERT=typeof window.LasCert==="function"?window.LasCert():null;
 const SP=typeof window.LasStatus==="function"?window.LasStatus({resizable:makeResizable,get S(){return S},get mode(){return mode},CO,client,lvl}):null;
 newRun();titleScreen();requestAnimationFrame(frame);

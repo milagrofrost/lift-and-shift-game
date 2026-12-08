@@ -1,0 +1,184 @@
+blueprint:
+  name: Lift & Shift · home lights
+  description: >
+    Shows the Lift & Shift floor's mood on your lights. The game calls this automation's webhook with a level
+    whenever the floor changes: idle (menu), ok (all quiet, green), warn (yellow), trouble (orange), doom (red),
+    alert (outage or breach), win (client finished) and fired. While the game is open it repeats the level every
+    30 seconds; closing it sends bye. On bye, or when nothing has come for a while (a crash, a closed laptop), the
+    lights go to your rest preset: whatever they normally show.
+
+
+    Set it up in the game's terminal: `lights url <this Home Assistant's https address>`,
+    `lights hook <the webhook ID below>`, `lights on`, then `lights test`.
+
+
+    This version picks WLED presets by name through the WLED integration's Preset select (select.<name>_preset).
+    Make a preset in WLED for each level, or rename the preset names below to ones you already have.
+    For other lights, take control of the automation and swap the actions.
+  domain: automation
+  source_url: https://github.com/milagrofrost/lift-and-shift-game/blob/main/homeassistant/lift-and-shift-lights.yaml
+  input:
+    webhook_id:
+      name: Webhook ID
+      description: >
+        A long random ID only you know (it's the only secret: anyone with it can change these lights).
+        Paste the same ID into the game with `lights hook <id>`.
+      selector:
+        text:
+    local_only:
+      name: Only accept calls from my local network
+      description: >
+        Leave off if Home Assistant is behind Nabu Casa, a reverse proxy or a tunnel: those calls don't
+        look local to Home Assistant, so they'd be refused.
+      default: false
+      selector:
+        boolean:
+    preset_select:
+      name: WLED preset select
+      description: The WLED integration's Preset entity, like select.wled_preset.
+      selector:
+        entity:
+          filter:
+            - domain: select
+              integration: wled
+    rest_preset:
+      name: Rest preset (when the game is gone)
+      description: >
+        The preset to go back to when the game closes or stops checking in, like your everyday look.
+        Leave empty to leave the lights as they are.
+      default: ""
+      selector: {text: {}}
+    rest_after:
+      name: Back to rest after
+      description: >
+        If the game hasn't checked in for this long, go to the rest preset. It checks in every 30 seconds,
+        and a background tab can be slowed to once a minute, so keep this at 2 minutes or more.
+      default: 2
+      selector:
+        number:
+          min: 2
+          max: 60
+          unit_of_measurement: min
+    alert_off:
+      name: Switch off during an alert
+      description: >
+        Lights or switches to turn off while the game is in an outage or breach (the room goes dark, only the
+        alarm is left), and put back exactly as they were when it's over. Leave empty to skip.
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: [light, switch]
+    idle:
+      name: Preset for idle (menu, credits)
+      default: LaS Idle
+      selector: {text: {}}
+    ok:
+      name: Preset for ok (all quiet)
+      default: LaS OK
+      selector: {text: {}}
+    warn:
+      name: Preset for warn (yellow trouble coming)
+      default: LaS Warn
+      selector: {text: {}}
+    trouble:
+      name: Preset for trouble (orange)
+      default: LaS Trouble
+      selector: {text: {}}
+    doom:
+      name: Preset for doom (red)
+      default: LaS Doom
+      selector: {text: {}}
+    alert:
+      name: Preset for alert (outage or breach)
+      default: LaS Alert
+      selector: {text: {}}
+    win:
+      name: Preset for win (client finished)
+      default: LaS Win
+      selector: {text: {}}
+    fired:
+      name: Preset for fired
+      default: LaS Fired
+      selector: {text: {}}
+
+mode: restart
+max_exceeded: silent
+
+trigger:
+  - platform: webhook
+    webhook_id: !input webhook_id
+    allowed_methods: [POST]
+    local_only: !input local_only
+
+variables:
+  presets:
+    idle: !input idle
+    ok: !input ok
+    warn: !input warn
+    trouble: !input trouble
+    doom: !input doom
+    alert: !input alert
+    win: !input win
+    fired: !input fired
+  preset_entity: !input preset_select
+  alert_off: !input alert_off
+  snapshot: scene.las_alert_before
+  rest: !input rest_preset
+  level: "{{ trigger.query.level | default('') }}"
+  want: >-
+    {{ (rest if rest else presets.idle) if level == 'bye' else presets.get(level, '') }}
+
+condition:
+  - condition: template
+    value_template: "{{ want != '' }}"
+
+action:
+  # an alert switches alert_off off, after a snapshot (a scene) of how they were; any other level puts them back.
+  # A new scene reports "unknown" until used, so check that it exists, not its state.
+  - if:
+      - condition: template
+        value_template: "{{ level == 'alert' and alert_off | length > 0 and snapshot not in states.scene | map(attribute='entity_id') | list }}"
+    then:
+      - service: scene.create
+        data:
+          scene_id: las_alert_before
+          snapshot_entities: "{{ alert_off }}"
+      - service: homeassistant.turn_off
+        target:
+          entity_id: "{{ alert_off }}"
+  - if:
+      - condition: template
+        value_template: "{{ level != 'alert' and snapshot in states.scene | map(attribute='entity_id') | list }}"
+    then: &restore
+      - service: scene.turn_on
+        target:
+          entity_id: "{{ snapshot }}"
+      - service: scene.delete
+        target:
+          entity_id: "{{ snapshot }}"
+  # the heartbeat repeats the level: only switch when it changed, so an effect isn't restarted every 30 seconds
+  - if:
+      - condition: template
+        value_template: "{{ states(preset_entity) != want }}"
+    then:
+      - service: select.select_option
+        target:
+          entity_id: !input preset_select
+        data:
+          option: "{{ want }}"
+  # mode: restart cancels this wait at every call; if none comes, the game is gone
+  - condition: template
+    value_template: "{{ level != 'bye' and rest != '' }}"
+  - delay:
+      minutes: !input rest_after
+  - if:
+      - condition: template
+        value_template: "{{ snapshot in states.scene | map(attribute='entity_id') | list }}"
+    then: *restore
+  - service: select.select_option
+    target:
+      entity_id: !input preset_select
+    data:
+      option: "{{ rest }}"
