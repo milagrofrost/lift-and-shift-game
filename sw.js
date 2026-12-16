@@ -17,8 +17,9 @@
    v22: the install icons (icon-192, icon-512, icon-maskable-512, apple-touch-icon) redrawn from the new logo.
    v23: adds the Flying Swag screensaver (assets/screensaver.js).
    v26: adds Home lights (assets/homelights.js).
-   v27: the floor's new canvas art (server chassis, drawn icons, zone textures) and its short effects. */
-const CACHE = 'lift-shift-shell-v27';
+   v27: the floor's new canvas art (server chassis, drawn icons, zone textures) and its short effects.
+   v28: outlined people, drawn icons in the menus and light-mode floor text. */
+const CACHE = 'lift-shift-shell-v28';
 const GAME = '/lift-and-shift.html';
 const ASSETS = [GAME, '/pwa.js', '/manifest.webmanifest', '/assets/day2.js', '/assets/gitamp.js', '/assets/statuspage.js', '/assets/wiresnark.js', '/assets/grifana.js', '/assets/certificate.js', '/assets/racksurfers.js', '/assets/screensaver.js', '/assets/homelights.js',
   '/assets/lift-and-shift-logo.png', '/assets/lift-and-shift-logo-animated.svg', '/assets/lift-and-shift-logo.svg', '/assets/icon-192.png',
