@@ -42,6 +42,7 @@
   --bg:#0e1a23; --panel:#152634; --panel-2:#1c3243; --line:#2a4558;
   --ink:#e7eef3; --muted:#8ea5b4;
   --amber:#ffb547; --danger:#ff5d4d; --ok:#5fd38d; --leak:#45aefc; --ai:#b896ff;
+  --amber-ink:#ffb547; --danger-ink:#ff5d4d; --ok-ink:#5fd38d; --muted-ink:#8ea5b4; --ai-ink:#b896ff; /* text drawn straight on the floor: the same hues, deepened in light mode */
   --prem:#2a2321; --prem-2:#302724; --hall:#16232d; --hall-2:#1b2a35;
   --sky:#cde5f3; --sky-2:#e6f3fa; --sky-ink:#1d4058; --wall:#3f5a6c; --rack:#2c3a45; --rack-2:#384a57;
   --f-display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
@@ -55,6 +56,7 @@
   --bg:#e8edf1; --panel:#ffffff; --panel-2:#dbe3e9; --line:#b7c6d1;
   --ink:#15232d; --muted:#5c7080;
   --amber:#c27400; --danger:#d63828; --ok:#1d9351; --leak:#1b7cc4; --ai:#7a52d8;
+  --amber-ink:#744500; --danger-ink:#9a2216; --ok-ink:#0b5a2c; --muted-ink:#3a4d5c; --ai-ink:#5b35b8;
   --prem:#d8cfc3; --prem-2:#cfc5b8; --hall:#c8d2d9; --hall-2:#bcc8d0; --wall:#7d93a3;
   color-scheme:light;
 }
@@ -597,6 +599,7 @@ body.ovfront #rotate{z-index:45}
 .legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 18px;font-size:13.5px;line-height:1.4}
 .legend div{display:flex;gap:9px;align-items:flex-start;min-width:0}
 .legend .ic{font-size:18px;width:24px;flex:none;text-align:center}
+.dico{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em;background:center/contain no-repeat;color:transparent;overflow:hidden;white-space:nowrap}
 .legend b{font-weight:600}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .stat{background:var(--panel-2);border-radius:6px;padding:8px 10px}
@@ -2160,7 +2163,7 @@ function drawAfterparty(){apWith(()=>{
   drawCloudFires();
   drawFx();
   drawInbox();drawDesk();
-  for(const e of S.atk){ctx.fillStyle="rgba(255,93,77,.3)";ctx.beginPath();ctx.arc(e.x,e.y,18+3*Math.sin(decoT()*14),0,7);ctx.fill();ico("🚨",e.x,e.y,24);tx("ESCALATION",e.x,e.y+20,8.5,C.danger,{weight:600});}
+  for(const e of S.atk){ctx.fillStyle="rgba(255,93,77,.3)";ctx.beginPath();ctx.arc(e.x,e.y,18+3*Math.sin(decoT()*14),0,7);ctx.fill();ico("🚨",e.x,e.y,24);tx("ESCALATION",e.x,e.y+20,8.5,C.dangerInk,{weight:600});}
   drawApFloor();
   for(const u of AP.users)drawUser(u);
   for(const b of AP.bots)drawApBot(b);
@@ -2262,11 +2265,13 @@ function drawSpecials(){
   const T=S.temp;if(!T)return;
   // the temp: generic person in a teal shirt with a bright VISITOR badge
   ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(T.x,T.y+17,13,4,0,0,7);ctx.fill();
-  ctx.fillStyle="#2c8c86";ctx.beginPath();ctx.moveTo(T.x-14,T.y+16);ctx.quadraticCurveTo(T.x-14,T.y-1,T.x,T.y-1);ctx.quadraticCurveTo(T.x+14,T.y-1,T.x+14,T.y+16);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#2c8c86";ctx.beginPath();ctx.moveTo(T.x-14,T.y+16);ctx.quadraticCurveTo(T.x-14,T.y-1,T.x,T.y-1);ctx.quadraticCurveTo(T.x+14,T.y-1,T.x+14,T.y+16);ctx.closePath();ctx.fill();outline();
   ctx.fillStyle="#ff5fa2";rr(T.x-6,T.y+4,12,8,2);ctx.fill();tx("VISITOR",T.x,T.y+8,3.6,"#fff",{weight:700});
-  ctx.fillStyle="#a9b6c0";ctx.beginPath();ctx.arc(T.x,T.y-10,7.5,0,7);ctx.fill();
+  ctx.fillStyle="#a9b6c0";ctx.beginPath();ctx.arc(T.x,T.y-10,7.5,0,7);ctx.fill();outline();
   if(T.work>0&&T.tgt){ctx.strokeStyle="#4fd1c5";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(T.x,T.y,20,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,T.work/(T.tgt.kind==="desk"?1.4:2.2)));ctx.stroke();}
-  tx(T.quit?`${T.name.toUpperCase()} · QUIT`:`TEMP · ${T.name.toUpperCase()}${T.snack?" (SNACK BREAK)":T.nobadge?" (NO BADGE)":""} · ${Math.ceil(T.t)}s`,T.x,T.y+26,8,"#4fd1c5",{font:DISP,weight:700});
+  {const t=T.quit?`${T.name.toUpperCase()} · QUIT`:`TEMP · ${T.name.toUpperCase()}${T.snack?" (SNACK BREAK)":T.nobadge?" (NO BADGE)":""} · ${Math.ceil(T.t)}s`;
+    ctx.font=`700 8px ${DISP}`;const w=ctx.measureText(t).width+10;ctx.fillStyle="rgba(10,16,22,.85)";rr(T.x-w/2,T.y+20,w,12,3);ctx.fill(); // on a plate, so it reads on the light floor too
+    tx(t,T.x,T.y+26,8,"#4fd1c5",{font:DISP,weight:700});}
 }
 function tickShouts(dt){
   for(const u of S.users){if(u.byeT>0)u.byeT-=dt;if(u.shoutT>0)u.shoutT-=dt;
@@ -2395,7 +2400,7 @@ function tickSwag(dt){
 function drawVendorBody(u,noLabel){
   const{x,y}=u,V=u.vendor,col=V.col;
   ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x,y+17,13,4,0,0,7);ctx.fill();
-  ctx.fillStyle="#e6ecf0";ctx.beginPath();ctx.moveTo(x-14,y+16);ctx.quadraticCurveTo(x-14,y-1,x,y-1);ctx.quadraticCurveTo(x+14,y-1,x+14,y+16);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#e6ecf0";ctx.beginPath();ctx.moveTo(x-14,y+16);ctx.quadraticCurveTo(x-14,y-1,x,y-1);ctx.quadraticCurveTo(x+14,y-1,x+14,y+16);ctx.closePath();ctx.fill();outline();
   ctx.fillStyle=col;
   ctx.beginPath();ctx.moveTo(x-14,y+16);ctx.quadraticCurveTo(x-14,y-1,x-3,y-1);ctx.lineTo(x-1.2,y+16);ctx.closePath();ctx.fill();
   ctx.beginPath();ctx.moveTo(x+14,y+16);ctx.quadraticCurveTo(x+14,y-1,x+3,y-1);ctx.lineTo(x+1.2,y+16);ctx.closePath();ctx.fill();
@@ -2403,7 +2408,7 @@ function drawVendorBody(u,noLabel){
   ctx.fillStyle="#7a5230";rr(x+8,y+9,9,8,2);ctx.fill();
   ctx.strokeStyle="#14212b";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x-3,y-1);ctx.lineTo(x,y+6);ctx.lineTo(x+3,y-1);ctx.stroke();
   ctx.fillStyle="#f6f8fa";rr(x-3.5,y+6,7,8,1.5);ctx.fill();ctx.fillStyle=col;ctx.fillRect(x-3.5,y+6,7,2.5);
-  ctx.fillStyle="#a9b6c0";ctx.beginPath();ctx.arc(x,y-10,7.5,0,7);ctx.fill();
+  ctx.fillStyle="#a9b6c0";ctx.beginPath();ctx.arc(x,y-10,7.5,0,7);ctx.fill();outline();
   ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y-12,7.8,Math.PI,0);ctx.fill();rr(x+2,y-13.5,11,3,1.5);ctx.fill();
   ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x-1,y-16,1.6,0,7);ctx.fill();
   const CO=V.co.toUpperCase(),pill=(t,c)=>{ctx.font=`700 8px ${DISP}`;const w=ctx.measureText(t).width+10;ctx.fillStyle="rgba(10,16,22,.85)";rr(x-w/2,y+20,w,12,3);ctx.fill();tx(t,x,y+26,8,c,{font:DISP,weight:700});};
@@ -2846,13 +2851,13 @@ function tickManager(dt){
 function drawManager(){
   const M=S.mgr;if(!M)return;const x=M.x,y=M.y;
   ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x,y+17,13,4,0,0,7);ctx.fill();
-  ctx.fillStyle="#f3f5f7";ctx.beginPath();ctx.moveTo(x-14,y+16);ctx.quadraticCurveTo(x-14,y-1,x,y-1);ctx.quadraticCurveTo(x+14,y-1,x+14,y+16);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#f3f5f7";ctx.beginPath();ctx.moveTo(x-14,y+16);ctx.quadraticCurveTo(x-14,y-1,x,y-1);ctx.quadraticCurveTo(x+14,y-1,x+14,y+16);ctx.closePath();ctx.fill();outline();
   ctx.fillStyle="#7b2d3b";ctx.beginPath();ctx.moveTo(x-12,y+16);ctx.lineTo(x-12,y+3);ctx.lineTo(x-4,y+1);ctx.lineTo(x,y+10);ctx.lineTo(x+4,y+1);ctx.lineTo(x+12,y+3);ctx.lineTo(x+12,y+16);ctx.closePath();ctx.fill();
-  ctx.fillStyle="#a9b6c0";ctx.beginPath();ctx.arc(x,y-10,7.5,0,7);ctx.fill();
+  ctx.fillStyle="#a9b6c0";ctx.beginPath();ctx.arc(x,y-10,7.5,0,7);ctx.fill();outline();
   ctx.fillStyle="#d8c9a8";rr(x+9,y+2,8,11,1);ctx.fill();ctx.fillStyle="#8a6d3b";ctx.fillRect(x+11,y+1,4,2);
   if(M.state==="guard"){ctx.strokeStyle="rgba(255,181,71,.55)";ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(x,y,24,0,7);ctx.stroke();ctx.setLineDash([]);}
   if(M.state==="email"||M.state==="patch"){ctx.strokeStyle=C.amber;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,20,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,M.work/(M.state==="patch"?MGR_LOOK_TIME:1.2)));ctx.stroke();}
-  tx(`MANAGER${M.state==="guard"?" · ON GUARD":M.state==="chat"?" · CHATTING":M.state==="vendor"?(M.tgt&&M.tgt.mgrChat?" · IN A MEETING":" · TAKING A MEETING"):M.state==="patch"?" · JUST LOOKING":""}`,x,y+26,8,C.amber,{font:DISP,weight:700});
+  tx(`MANAGER${M.state==="guard"?" · ON GUARD":M.state==="chat"?" · CHATTING":M.state==="vendor"?(M.tgt&&M.tgt.mgrChat?" · IN A MEETING":" · TAKING A MEETING"):M.state==="patch"?" · JUST LOOKING":""}`,x,y+26,8,C.amberInk,{font:DISP,weight:700});
 }
 /* ==== Doors, badge readers, hallway users ==== */
 const doorOpen=z=>((S.doorG||{})[z]||0)>S.t;
@@ -2965,7 +2970,7 @@ function drawUserInner(u,hide){
   const k=!u.hunter&&!u.vendor&&crowd()&&crowd().scale;
   if(k){ctx.save();ctx.translate(u.x,u.y+17);ctx.scale(k,k);ctx.translate(-u.x,-u.y-17);}
   drawUserBody(u,!!k||hide);
-  if(k){ctx.restore();if(!hide)tx(rankName(u).toUpperCase(),u.x,u.y+26,8,C.muted,{font:DISP,weight:700});} // labels stay readable
+  if(k){ctx.restore();if(!hide)tx(rankName(u).toUpperCase(),u.x,u.y+26,8,C.mutedInk,{font:DISP,weight:700});} // labels stay readable
 }
 function drawUserBody(u,noLabel){
   if(u.vendor){drawVendorBody(u,noLabel);return;}
@@ -2974,14 +2979,14 @@ function drawUserBody(u,noLabel){
   // body: plain gray for the intern (the generic user icon), then shirt, then suits; the VP who hunts you wears a bright blue one
   const santa=u.hunter&&xmasOn(); // December's client: the VP came as Santa (red suit, belt, beard, hat)
   ctx.fillStyle=santa?"#c62828":u.hunter?"#2f63c4":["#8d9aa5","#6f9cc4","#e6ecf0","#46525e","#1f2a44","#141519"][r];
-  ctx.beginPath();ctx.moveTo(x-14,y+16);ctx.quadraticCurveTo(x-14,y-1,x,y-1);ctx.quadraticCurveTo(x+14,y-1,x+14,y+16);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(x-14,y+16);ctx.quadraticCurveTo(x-14,y-1,x,y-1);ctx.quadraticCurveTo(x+14,y-1,x+14,y+16);ctx.closePath();ctx.fill();outline();
   if(r>=3){ctx.fillStyle="#f3f5f7";ctx.beginPath();ctx.moveTo(x-4.5,y-1);ctx.lineTo(x+4.5,y-1);ctx.lineTo(x,y+11);ctx.closePath();ctx.fill();}
   if(r===0){ctx.strokeStyle="#4a8fd6";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-4,y);ctx.lineTo(x,y+8);ctx.lineTo(x+4,y);ctx.stroke();ctx.fillStyle="#f3f5f7";ctx.fillRect(x-3,y+8,6,5);}
   if(r===1){ctx.fillStyle="#f3f5f7";ctx.beginPath();ctx.moveTo(x-5,y-1);ctx.lineTo(x,y+4);ctx.lineTo(x+5,y-1);ctx.closePath();ctx.fill();}
   if(r>=2&&r<=4){ctx.fillStyle=["","","#c0504d","#a8432e","#d4a537"][r];ctx.beginPath();ctx.moveTo(x-2,y+1);ctx.lineTo(x+2,y+1);ctx.lineTo(x+3,y+11);ctx.lineTo(x,y+14);ctx.lineTo(x-3,y+11);ctx.closePath();ctx.fill();}
   if(r===5){ctx.fillStyle="#c0392b";ctx.beginPath();ctx.moveTo(x,y+2);ctx.lineTo(x-5,y-1);ctx.lineTo(x-5,y+5);ctx.closePath();ctx.moveTo(x,y+2);ctx.lineTo(x+5,y-1);ctx.lineTo(x+5,y+5);ctx.closePath();ctx.fill();}
   if(r>=4){ctx.fillStyle="#f3f5f7";ctx.beginPath();ctx.moveTo(x+6,y+5);ctx.lineTo(x+11,y+5);ctx.lineTo(x+8.5,y+2);ctx.closePath();ctx.fill();}
-  ctx.fillStyle=gray;ctx.beginPath();ctx.arc(x,y-10,7.5,0,7);ctx.fill();
+  ctx.fillStyle=gray;ctx.beginPath();ctx.arc(x,y-10,7.5,0,7);ctx.fill();outline();
   const elf=!u.hunter&&xmasOn(); // December's client: everyone's an elf (our hunting VP isn't)
   if(r===5&&!elf){ctx.fillStyle="#141519";ctx.fillRect(x-6,y-27,12,10);ctx.fillRect(x-9.5,y-18.5,19,2.5);ctx.fillStyle="#c0392b";ctx.fillRect(x-6,y-20,12,2);}
   if(r===4){ctx.fillStyle="#3b2a1e";ctx.beginPath();ctx.arc(x,y-12,7.5,Math.PI,0);ctx.fill();}
@@ -2989,11 +2994,11 @@ function drawUserBody(u,noLabel){
   if(santa){ctx.fillStyle="#141519";ctx.fillRect(x-13,y+9,26,3);ctx.fillStyle="#ffd23f";ctx.fillRect(x-2.5,y+8.5,5,4);
     ctx.fillStyle="#f3f5f7";ctx.beginPath();ctx.moveTo(x-7.5,y-11);ctx.quadraticCurveTo(x-8,y+1,x,y+4);ctx.quadraticCurveTo(x+8,y+1,x+7.5,y-11);ctx.quadraticCurveTo(x,y-6,x-7.5,y-11);ctx.fill();
     drawElfHat(x,y,5,gray,true);}
-  if(u.leaving)tx(`${rankName(u).toUpperCase()} · HEADING OUT`,x,y+26,8,C.muted,{font:DISP,weight:700});
+  if(u.leaving)tx(`${rankName(u).toUpperCase()} · HEADING OUT`,x,y+26,8,C.mutedInk,{font:DISP,weight:700});
   else if(u.hunter){
     ctx.fillStyle="rgba(255,93,77,.92)";rr(x-26,y-46,52,13,3);ctx.fill();tx("NO REPLY",x,y-39.5,8,"#fff",{font:DISP,weight:700});
-    tx(`${rankName(u).toUpperCase()} · LOOKING FOR YOU`,x,y+26,8,C.danger,{font:DISP,weight:700});
-  }else if(!noLabel)tx(rankName(u).toUpperCase(),x,y+26,8,C.muted,{font:DISP,weight:700});
+    tx(`${rankName(u).toUpperCase()} · LOOKING FOR YOU`,x,y+26,8,C.dangerInk,{font:DISP,weight:700});
+  }else if(!noLabel)tx(rankName(u).toUpperCase(),x,y+26,8,C.mutedInk,{font:DISP,weight:700});
 }
 /* December's elves: pointy ears, and a green elf hat with a red band (Senior Director and up wear Santa's red and white).
    Drawing only: hitboxes and holds don't change. */
@@ -3247,7 +3252,8 @@ function drawDesk(at=DESK){
 /* Light or dark mode (pause menu, saved). The canvas reads the same colour tokens, so switching re-reads them. */
 let THEME="dark";try{if(localStorage.getItem("liftshift-theme")==="light")THEME="light";}catch(e){}
 const C={};
-function readColors(){const cs=getComputedStyle(document.documentElement);["bg","panel","line","ink","muted","amber","danger","ok","leak","ai","prem","prem-2","hall","hall-2","sky","sky-2","sky-ink","wall","rack","rack-2"].forEach(k=>C[k]=cs.getPropertyValue("--"+k).trim());
+function readColors(){const cs=getComputedStyle(document.documentElement);["bg","panel","line","ink","muted","amber","danger","ok","leak","ai","amber-ink","danger-ink","ok-ink","muted-ink","ai-ink","prem","prem-2","hall","hall-2","sky","sky-2","sky-ink","wall","rack","rack-2"].forEach(k=>C[k]=cs.getPropertyValue("--"+k).trim());
+  C.amberInk=C["amber-ink"];C.dangerInk=C["danger-ink"];C.okInk=C["ok-ink"];C.mutedInk=C["muted-ink"];C.aiInk=C["ai-ink"];
   C.ink="#e7eef3";} // the floor's ink only sits on dark plates (racks, lane boxes, the prompt bubble), so it stays light in both modes
 function applyTheme(){const d=document.documentElement;if(THEME==="light")d.dataset.theme="light";else delete d.dataset.theme;
   const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=THEME==="light"?"#e8edf1":"#0e1a23";readColors();}
@@ -3256,7 +3262,7 @@ applyTheme();
 const EF="'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif";
 const MONO='"IBM Plex Mono",Consolas,monospace', DISP='"Chakra Petch","Segoe UI",sans-serif', BODY='"IBM Plex Sans","Segoe UI",sans-serif';
 
-const cv=$("c"),ctx=cv.getContext("2d");
+const cv=$("c");let ctx=cv.getContext("2d"); // let: iconURL draws an icon on a scratch canvas by swapping it for a moment
 function resize(){const d=Math.min(2,window.devicePixelRatio||1);cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);}
 resize();addEventListener("resize",resize);
 
@@ -4456,6 +4462,7 @@ function drawSeal(key,p){
 /* Floor icons: flat shapes with one dark 1.5px outline and a shared palette, in place of emoji. They're keyed by the
    emoji they replace, so data (EMAIL, doomList) keeps its names; size is the emoji's font size. Anything without a
    drawing (December's 🎁) falls back to the emoji. The avatar always uses em(). */
+const outline=()=>{ctx.strokeStyle=INK;ctx.lineWidth=1.5;ctx.lineJoin="round";ctx.stroke();ctx.lineJoin="miter";}; // the shared 1.5px ink line, for people
 const INK="#0f1115",ART={red:"#ff5d4d",amber:"#ffb547",blue:"#45aefc",green:"#5fd38d",gold:"#f4c542",bone:"#ece7da",paper:"#f4efe4",steel:"#a9b6c0",dark:"#56636f",wood:"#9a6431",card:"#c8955a",suit:"#3f6fd8"};
 function shape(fill){if(fill){ctx.fillStyle=fill;ctx.fill();}ctx.stroke();}
 function poly(u,pts,fill){ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x*u,y*u):ctx.moveTo(x*u,y*u));ctx.closePath();shape(fill);}
@@ -4519,7 +4526,27 @@ function ico(s,x,y,size,tint){
   const f=ICONS[s];if(!f)return em(s,x,y,size);
   ctx.save();ctx.translate(x,y);ctx.strokeStyle=INK;ctx.lineWidth=1.5;ctx.lineJoin="round";ctx.lineCap="round";ctx.setLineDash([]);f(size/2,tint);ctx.restore();
 }
+/* The same drawn icons in the menus and help screens: a floor icon is painted once on a scratch canvas and shown as the
+   background of a span that still holds the emoji (clipped and see-through), so copy, search and screen readers keep the
+   emoji while the picture matches the floor. Only emoji that have a drawn icon (ICONS) are swapped. */
+const ICO_URL={};
+function iconURL(k){
+  if(k in ICO_URL)return ICO_URL[k];
+  let url=null;try{const c=document.createElement("canvas");c.width=c.height=96;const real=ctx;ctx=c.getContext("2d");try{ico(k,48,48,64);}finally{ctx=real;}url=c.toDataURL();}catch(e){}
+  return ICO_URL[k]=url;
+}
+let ICO_RE=null;
+function iconify(root){
+  if(!ICO_RE)ICO_RE=new RegExp(Object.keys(ICONS).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|"),"g");
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest("textarea,select,option,script,style,.dico")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}),hit=[];
+  for(let n=w.nextNode();n;n=w.nextNode()){ICO_RE.lastIndex=0;if(ICO_RE.test(n.nodeValue))hit.push(n);}
+  for(const n of hit){const f=document.createDocumentFragment();let at=0;const t=n.nodeValue;ICO_RE.lastIndex=0;let m;
+    while((m=ICO_RE.exec(t))){const u=iconURL(m[0]);if(!u)continue;if(m.index>at)f.append(t.slice(at,m.index));
+      const sp=document.createElement("span");sp.className="dico";sp.style.backgroundImage=`url(${u})`;sp.textContent=m[0];f.append(sp);at=m.index+m[0].length;}
+    if(at){if(at<t.length)f.append(t.slice(at));n.replaceWith(f);}}
+}
 function ratioColor(r){return r>0.5?C.ok:r>0.25?C.amber:C.danger;}
+function ratioInk(r){return r>0.5?C.okInk:r>0.25?C.amberInk:C.dangerInk;} // the same, for text straight on the floor
 function drawFloor(){
   ctx.fillStyle=C.prem;ctx.fillRect(0,0,360,H);
   ctx.fillStyle=C["prem-2"];for(let x=0;x<360;x+=40)for(let y=0;y<H;y+=40)if(((x+y)/40)%2===0)ctx.fillRect(x,y,40,40);
@@ -4544,10 +4571,10 @@ function drawFloor(){
   for(const w of WALLS){ctx.fillStyle="rgba(255,255,255,.16)";ctx.fillRect(w.x,w.y,w.w,1.5);ctx.fillRect(w.x,w.y,1.5,w.h);ctx.fillStyle="rgba(0,0,0,.3)";ctx.fillRect(w.x+w.w-1.5,w.y,1.5,w.h);}
   ctx.fillStyle=C.amber;ctx.globalAlpha=.35;for(const x of[354,594])for(let y=DY0+6;y<DY1;y+=16)ctx.fillRect(x+3,y,6,8);ctx.globalAlpha=1;
   const late=overdue();
-  tx(late?`ON-PREM · LEASE OVERDUE (+${Math.round((leaseMult()-1)*100)}% COST)`:`ON-PREM · ${S.d2?D2.SITE:client().short.toUpperCase()}`,16,22,13,late?C.danger:C.amber,{font:DISP,align:"left",weight:700,max:330});
+  tx(late?`ON-PREM · LEASE OVERDUE (+${Math.round((leaseMult()-1)*100)}% COST)`:`ON-PREM · ${S.d2?D2.SITE:client().short.toUpperCase()}`,16,22,13,late?C.dangerInk:C.amberInk,{font:DISP,align:"left",weight:700,max:330});
   tx("CLOUD · us-east-1",944,22,13,C["sky-ink"],{font:DISP,align:"right",weight:700});
   if(S.lz)tx(`☁ landing zone: ${S.lz} apps`,944,54,10,C["sky-ink"],{align:"right",weight:600});
-  if(S.wave&&S.wave.length)tx(`🚚 ${S.wave.length} more servers still at the other building`,16,40,10,C.amber,{align:"left",weight:600});
+  if(S.wave&&S.wave.length)tx(`🚚 ${S.wave.length} more servers still at the other building`,16,40,10,C.amberInk,{align:"left",weight:600});
 }
 /* December's client: a garland of lights across the top of the floor and down the walls, a little tree in the hallway,
    and snow falling in us-east-1. Draw-only and no randomness: every bulb and flake has a fixed place, and the twinkle and
@@ -4658,7 +4685,7 @@ function drawRack(i,a){
     plate(x+3,p.y+8.5,w-6,13);tx(a.name,p.x,p.y+15,10.5,C.muted,{max:w-8,weight:600});
     tx(T.label,x+w-5,y+12,7.5,T.c,{align:"right",weight:600});
     if(a.prog>0)bar(x+6,y+h-10,w-12,5,a.prog/T.restore,C.ok,"#1a252d");
-    tx(a.prog>0?"restarting":"down",p.x,y+h+9,10,a.prog>0?C.ok:C.danger,{weight:600});
+    tx(a.prog>0?"restarting":"down",p.x,y+h+9,10,a.prog>0?C.okInk:C.dangerInk,{weight:600});
     drawLicense(a,p,y+h);drawLicSparkle(a,x,y,w,h);
     return;
   }
@@ -4677,7 +4704,7 @@ function drawRack(i,a){
   plate(x+3,p.y+8.5,w-6,13);tx(a.name,p.x,p.y+15,10.5,C.ink,{max:w-10,weight:600});
   bar(x+6,y+h-10,w-12,5,r,a.covered?C.ok:ratioColor(r),"#1a252d");
   if(!a.covered&&r<=0.5&&!a.fire){ctx.beginPath();ctx.arc(p.x,p.y,43+(RM?0:2*Math.sin(S.t*3)),0,Math.PI*2);ctx.strokeStyle=r<=0.25?C.danger:C.amber;ctx.lineWidth=1.5;ctx.stroke();}
-  tx(a.covered?"✓ COVERED":`${Math.ceil(a.timer)}s`,p.x,y+h+9,10,a.covered?C.ok:ratioColor(r),{weight:600});
+  tx(a.covered?"✓ COVERED":`${Math.ceil(a.timer)}s`,p.x,y+h+9,10,a.covered?C.okInk:ratioInk(r),{weight:600});
   if(a.fire>0)flames(x,y,w,h,a.fire,"red",i);
   if(a.botErr){
     // the Patch Bot gave up on this one: a human has to patch it
@@ -4760,12 +4787,12 @@ function drawLicSparkle(a,x,y,w,h){
   ctx.restore();
 }
 function drawLicense(a,p,bottom){
-  if(a.licenseExpired){tx("📜 EXPIRED · RENEWED",p.x,bottom+23,8,C.amber,{weight:600});return;}
+  if(a.licenseExpired){tx("📜 EXPIRED · RENEWED",p.x,bottom+23,8,C.amberInk,{weight:600});return;}
   if(!(a.lic>0))return;
   const urgent=a.lic<12,label=`📜 renews ${Math.ceil(a.lic)}s · $${licCost(a)}k`;
   ctx.font=`600 9.5px ${MONO}`;const w=ctx.measureText(label).width+10;
   ctx.fillStyle=urgent?`rgba(255,93,77,${0.75+0.25*Math.sin(decoT()*10)})`:"rgba(255,181,71,.18)";rr(p.x-w/2,bottom+16,w,14,3);ctx.fill();
-  tx(label,p.x,bottom+23,9.5,urgent?"#fff":C.amber,{weight:600});
+  tx(label,p.x,bottom+23,9.5,urgent?"#fff":C.amberInk,{weight:600});
 }
 // a cloud app on fire: the same flame and fire bar a burning rack shows, over its tile
 // (cloud fires burn blue: the same flame and fire bar a burning rack shows, in the cloud's colours)
@@ -4875,7 +4902,7 @@ function drawBot(b){
   ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,15,0,7);ctx.stroke();
   ico(b.kind==="patch"?"🤖":"🦾",b.x,b.y,20);
   if(ai){ctx.fillStyle="rgba(184,150,255,.35)";ctx.beginPath();ctx.arc(b.x,b.y,11,0,7);ctx.fill();drawGlitter(b.x,b.y);}
-  tx(b.kind==="patch"?(ai?"PATCH BOT · AI":"PATCH BOT"):(ai?"MOVER BOT · AI":"MOVER BOT"),b.x,b.y+23,8.5,ai?C.ai:C.ok,{weight:600});
+  tx(b.kind==="patch"?(ai?"PATCH BOT · AI":"PATCH BOT"):(ai?"MOVER BOT · AI":"MOVER BOT"),b.x,b.y+23,8.5,ai?C.aiInk:C.okInk,{weight:600});
   if(b.carry){const copy=liveCopy(b.carry);ctx.fillStyle="#3a2f20";cut(b.x-30,b.y-40,60,16);ctx.fill();if(copy)ico("📦",b.x-22,b.y-32,11);
     tx((copy?"":"OFF · ")+b.carry.name,b.x+(copy?6:0),b.y-32,9,copy?C.amber:"#cfd8df",{max:copy?44:56});}
 }
@@ -5407,7 +5434,7 @@ function hud(){
 const ov=$("overlay");
 function show(html){hideTip();nagHide();AP.min=false;ov.classList.remove("ovmin");{const b=$("apbar");if(b)b.hidden=true;}ov.innerHTML=`<div class="card" role="dialog" aria-modal="true">${K(html)}</div>`;ov.hidden=false;
   // open at the top: focus the first button without scrolling the card down to it
-  const b=ov.querySelector(".btn:not(:disabled)");if(b)b.focus({preventScroll:true});ov.scrollTop=0;ov.firstElementChild.scrollTop=0;}
+  const b=ov.querySelector(".btn:not(:disabled)");if(b)b.focus({preventScroll:true});ov.scrollTop=0;ov.firstElementChild.scrollTop=0;iconify(ov.firstElementChild);}
 /* Hover tips on the toolkit chips: the upgrade's description follows the mouse while it's over a chip. A tap shows it
    at your finger (tap again or anywhere else to close), and keyboard focus shows it under the chip. */
 const TIP=document.getElementById("tip");let tipFor=null;
