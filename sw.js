@@ -18,8 +18,9 @@
    v23: adds the Flying Swag screensaver (assets/screensaver.js).
    v26: adds Home lights (assets/homelights.js).
    v27: the floor's new canvas art (server chassis, drawn icons, zone textures) and its short effects.
-   v28: outlined people, drawn icons in the menus and light-mode floor text. */
-const CACHE = 'lift-shift-shell-v28';
+   v28: outlined people, drawn icons in the menus and light-mode floor text.
+   v29: CRT mode for the floor (pause menu). */
+const CACHE = 'lift-shift-shell-v29';
 const GAME = '/lift-and-shift.html';
 const ASSETS = [GAME, '/pwa.js', '/manifest.webmanifest', '/assets/day2.js', '/assets/gitamp.js', '/assets/statuspage.js', '/assets/wiresnark.js', '/assets/grifana.js', '/assets/certificate.js', '/assets/racksurfers.js', '/assets/screensaver.js', '/assets/homelights.js',
   '/assets/lift-and-shift-logo.png', '/assets/lift-and-shift-logo-animated.svg', '/assets/lift-and-shift-logo.svg', '/assets/icon-192.png',

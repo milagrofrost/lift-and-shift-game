@@ -357,6 +357,10 @@ a.learnlink{color:var(--amber);font-size:12.5px;white-space:nowrap}
 @keyframes alertb{from{box-shadow:0 0 0 2px var(--danger),0 0 8px rgba(255,93,77,.2)}to{box-shadow:0 0 0 3px var(--danger),0 0 30px rgba(255,93,77,.7)}}
 @media (prefers-reduced-motion:reduce){.stage.alert{animation:none}}
 canvas{display:block;width:100%;height:auto;aspect-ratio:960/560;touch-action:none}
+/* CRT mode: a WebGL copy of the floor drawn over it (#crt); the real canvas stays underneath and keeps the input */
+#crt{position:absolute;left:0;top:0;width:100%;height:100%;aspect-ratio:auto;pointer-events:none;display:none}
+.stage.crt #crt{display:block}
+.stage.crt #c{opacity:0}
 #toasts{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;flex-direction:column;gap:4px;align-items:center;pointer-events:none;width:min(94%,560px)}
 .toast{background:rgba(10,20,28,.93);border:1px solid var(--line);color:var(--ink);font-size:13px;line-height:1.35;padding:6px 11px;border-radius:6px;animation:toast 4.2s forwards;text-align:center}
 @keyframes toast{0%{opacity:0;transform:translateY(6px)}7%{opacity:1;transform:none}82%{opacity:1}100%{opacity:0}}
@@ -720,6 +724,7 @@ blockquote cite{display:block;font-style:normal;color:var(--muted);font-size:12p
   </div>
   <div class="stage">
     <canvas id="c" width="960" height="560" aria-label="Game floor: on-prem server room on the left, hallway in the middle, cloud on the right"></canvas>
+    <canvas id="crt" aria-hidden="true"></canvas>
     <div id="freeze-banner" aria-hidden="true"><b>CHANGE FREEZE</b></div>
     <div id="toasts" aria-live="polite"></div>
   </div>
@@ -7228,6 +7233,7 @@ const CLI={
   pwd:cli("Show where you are"),
   racksurfers:cli("Play the attention-retention clip (CAB approved)"),
   restore:cli("Go back to a restore point",{"<mm:ss>":cli("A 💾 time from journalctl")}),
+  crt:cli("Curved-glass CRT on the floor (on, off, or toggle)",{on:cli("Switch it on"),off:cli("Switch it off")}),
   screensaver:cli("Flying swag behind the game (on, off, or toggle)",{on:cli("Start it"),off:cli("Stop it")}),
   rm:cli("Delete files",{"-rf":cli("Without asking",{"/":cli("All of it")})}),
   spog:cli("Same as warroom: a single pane of glass (seven panes)"),
@@ -7333,6 +7339,7 @@ function cliRun(cmd,raw=cmd){
   const[h,...a]=cmd.split(" "),rest=a.join(" ");let out=null;
   const rawRest=raw.trim().replace(/^\S+\s*/,"");
   if(h==="warroom"||h==="spog"){const n=warroom();out=h==="spog"?`Single pane of glass, as promised. (Panes: ${n}.)`:`Joining the bridge… ${n} people are presenting. Nobody is driving.`;}
+  else if(h==="crt"){const v=setCrt(rest==="on"?true:rest==="off"?false:!CRT);out=v?"CRT on. Curved glass, scanlines, a faint hum you can only imagine. Look at the floor.":"CRT off. Flat panels, as the vendor intended.";}
   else if(h==="screensaver"&&SV){const v=rest==="on"?true:rest==="off"?false:!SV.isOn();SV.set(v);out=v?"Screensaver on. Flying swag behind the game, protecting your monitor from burn-in since 1989. Look beside the floor.":"Screensaver off. Your monitor is on its own now.";}
   else if((h==="lights"||h==="ha")&&HL)out=HL.cmd(rawRest)??"";
   else if(h==="gitamp"&&GA){GA.open();out="Opening Gitamp… It really whips the vendor's SaaS.";}
@@ -7456,6 +7463,70 @@ $("devterm").addEventListener("click",e=>{
 const LOG_TIPS=["Only incidents get text on the floor","Short hints and problems only","Every hint, result and odds","Everything. Labels on everything. Sorry."];
 function silentBtn(){return HAS_SESSION?`<button class="btn ghost" data-act="silentplay" aria-pressed="${AU.loud}" title="${AU.loud?"Sound plays even with your phone on silent, and pauses music from other apps":"Your phone's silent switch mutes the game, and other apps' music keeps playing"} (click to change)">Silent mode: ${AU.loud?"play sound":"muted"}</button>`:"";}
 // only on a touch screen, which has no Z key; with a keyboard, Z is the way
+// ==== CRT mode ====
+// Draw-only, outside S, no gameplay randomness. A WebGL pass redraws the floor canvas (#c) onto #crt through a
+// curved-glass warp (the picture's borders bow outward, the corners are cut by the bezel), scanlines, a phosphor
+// mask, a little glow and colour fringing, a vignette and a faint flicker. Only the floor: HUD, toasts and menus stay flat.
+let CRT=false,CRT_GL=null,CRT_RUN=false;try{CRT=localStorage.getItem("liftshift-crt")==="1"||/[?&]crt\b/.test(location.search);}catch(e){}
+const CRT_VS="attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}";
+const CRT_FS=`precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec2 res;uniform float time,flick;
+const float KX=.0255,KY=.0345;
+vec3 tap(vec2 u,float o){return vec3(texture2D(t,u+vec2(o,0.)).r,texture2D(t,u).g,texture2D(t,u-vec2(o,0.)).b);}
+void main(){
+  vec2 p=v*2.-1.;p*=vec2(1.+p.y*p.y*KX,1.+p.x*p.x*KY);vec2 u=p*.5+.5;
+  vec2 e=min(u,1.-u)*res;float m=clamp(min(e.x,e.y),0.,1.);
+  if(m<=0.){gl_FragColor=vec4(0.,0.,0.,1.);return;}
+  float o=.0007+.0012*dot(p,p);
+  vec3 c=tap(u,o);
+  vec2 px=vec2(1./960.,1./560.);
+  vec3 g=(tap(u+vec2(px.x*2.,0.),o)+tap(u-vec2(px.x*2.,0.),o)+tap(u+vec2(0.,px.y*2.),o)+tap(u-vec2(0.,px.y*2.),o))*.25;
+  c=c*.88+g*.16;
+  float per=max(3.,floor(res.y/560.*2.+.5));float s=.5+.5*cos(floor(gl_FragCoord.y)/per*6.28318);c*=.74+.26*s;
+  float x=mod(gl_FragCoord.x,3.);c*=.9+.1*vec3(step(x,1.),step(1.,x)*step(x,2.),step(2.,x))*3.;
+  c*=1.-.28*dot(p*.62,p*.62);
+  c*=1.1+flick*(.012*sin(time*95.)+.03*smoothstep(.97,1.,sin(u.y*3.-time*.8)));
+  gl_FragColor=vec4(c*m,1.);
+}`;
+function crtInit(){
+  if(CRT_GL)return CRT_GL;
+  try{
+    const cv=$("crt"),gl=cv.getContext("webgl",{alpha:false,antialias:false});if(!gl)return null;
+    const sh=(ty,src)=>{const s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;};
+    const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,CRT_VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,CRT_FS));gl.linkProgram(pr);
+    if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error("link");
+    gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+    const a=gl.getAttribLocation(pr,"a");gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+    const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);
+    for(const [k,val] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,val);
+    CRT_GL={cv,gl,res:gl.getUniformLocation(pr,"res"),time:gl.getUniformLocation(pr,"time"),flick:gl.getUniformLocation(pr,"flick")};
+  }catch(err){CRT_GL=null;}
+  return CRT_GL;
+}
+function crtFrame(t){
+  if(!CRT){CRT_RUN=false;return;}
+  const g=CRT_GL;
+  if(g){
+    const dpr=Math.min(window.devicePixelRatio||1,2),w=Math.max(1,Math.round(g.cv.clientWidth*dpr)),h=Math.max(1,Math.round(g.cv.clientHeight*dpr));
+    if(g.cv.width!==w||g.cv.height!==h){g.cv.width=w;g.cv.height=h;}
+    const gl=g.gl;gl.viewport(0,0,w,h);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,$("c"));
+    gl.uniform2f(g.res,w,h);gl.uniform1f(g.time,t/1000);gl.uniform1f(g.flick,RM?0:1);
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  }
+  requestAnimationFrame(crtFrame);
+}
+function setCrt(on){
+  on=!!on;
+  if(on&&!crtInit()){on=false;toast("📺 CRT mode needs WebGL, and this browser didn't give us any.");}
+  CRT=on;
+  document.querySelector(".stage").classList.toggle("crt",CRT);
+  try{localStorage.setItem("liftshift-crt",CRT?"1":"0");}catch(e){}
+  if(CRT&&!CRT_RUN){CRT_RUN=true;requestAnimationFrame(crtFrame);}
+  return CRT;
+}
+function crtBtn(){return `<button class="btn ghost" data-act="crt" aria-pressed="${CRT}" title="CRT mode: the floor on a curved glass screen with scanlines. Only the floor; the HUD and menus stay flat">📺 CRT: ${CRT?"on":"off"}</button>`;}
+if(CRT)setCrt(true);
 function zoomBtn(){return !TOUCH.matches?"":`<button class="btn ghost" data-act="zoom" aria-pressed="${ZOOM}" title="Zoom mode (Z): the camera follows you up close, arrows on the edges point at trouble off screen, and the inbox and ticket queue are pinned top and bottom">🔍 Zoom: ${ZOOM?"on":"off"}</button>`;}
 // once, at the first career start on a touch screen that's zoomed in by default: where the rest of the floor went
 function zoomTip(){
@@ -7569,11 +7640,11 @@ function togglePause(){
 function pauseScreen(){
   const fb=`<button class="btn ghost" data-act="feedback">📝 Feedback</button>`;
   if(S.d2){mode="paused";show(`<h2>Paused</h2><p>${D2.pauseText()}</p>
-    <div class="row"><button class="btn" data-act="resume">Resume</button>${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="d2retry">Restart this handover</button><button class="btn ghost" data-act="menu">Leave Day 2</button>${fb}</div>${premiumAd()}${themeBtn()}`);}
+    <div class="row"><button class="btn" data-act="resume">Resume</button>${crtBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="d2retry">Restart this handover</button><button class="btn ghost" data-act="menu">Leave Day 2</button>${fb}</div>${premiumAd()}${themeBtn()}`);}
   else if(S.tut){mode="paused";show(`<h2>Paused</h2><p>The paperclip will wait. It's very patient. It's a paperclip.</p>
-    <div class="row"><button class="btn" data-act="resume">Resume</button>${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="menu">Leave tutorial</button>${fb}</div>${premiumAd()}${themeBtn()}`);}
+    <div class="row"><button class="btn" data-act="resume">Resume</button>${crtBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="menu">Leave tutorial</button>${fb}</div>${premiumAd()}${themeBtn()}`);}
   else{mode="paused";show(`<h2>Paused</h2><p>The fires are paused too. This is the only time that happens.</p>
-    <div class="row"><button class="btn" data-act="resume">Resume</button>${zoomBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="restart">Restart run</button><button class="btn ghost" data-act="quit">Give up</button>${fb}</div>
+    <div class="row"><button class="btn" data-act="resume">Resume</button>${zoomBtn()}${crtBtn()}${logLevelBtn()}${silentBtn()}<button class="btn ghost" data-act="restart">Restart run</button><button class="btn ghost" data-act="quit">Give up</button>${fb}</div>
     <p style="font-size:12.5px;color:var(--muted)">Restart throws this run away and starts a new one. Giving up means handing in your notice.</p>${premiumAd()}${toolkitHtml()}${themeBtn()}`);}
 }
 // typing or pasting an emoji takes effect right away; anything else waits for the change event, which puts the old one back
@@ -7612,6 +7683,7 @@ ov.addEventListener("click",e=>{
   else if(a==="silentplay"){setSilentPlay(!AU.loud);audio();b.outerHTML=silentBtn();ov.querySelector('[data-act=silentplay]').focus();}
   else if(a==="theme"){const l=setTheme(THEME==="light"?"dark":"light")==="light";if(l){sfx("glare");const g=$("glare");if(g){g.classList.remove("on");void g.offsetWidth;g.classList.add("on");}}else sfx("click");
     b.outerHTML=themeBtn();ov.querySelector('[data-act=theme]').focus();}
+  else if(a==="crt"){setCrt(!CRT);sfx("click");b.outerHTML=crtBtn();ov.querySelector('[data-act=crt]').focus();}
   else if(a==="zoom"){setZoom(!ZOOM);sfx("click");b.outerHTML=zoomBtn();ov.querySelector('[data-act=zoom]').focus();}
   else if(a==="loglevel"){setLogLevel(LOGLV+1);b.outerHTML=logLevelBtn();ov.querySelector('[data-act=loglevel]').focus();}
   else if(a==="retire")showEnd(null);
